@@ -124,7 +124,8 @@ add_action(
 		if ( '' === $target_base ) {
 			wp_die( 'KG_FRONTEND_URL nincs beállítva.', 'Konfigurációs hiba', array( 'response' => 503 ) );
 		}
-		$target_url = esc_url_raw( $target_base . $request_uri );
+		$target_url = kg_headless_append_payment_notices_to_redirect( $target_base . $request_uri );
+		$target_url = esc_url_raw( $target_url );
 
 		wp_redirect( $target_url, 302, 'KGoblin-Headless' );
 		exit;
@@ -133,8 +134,246 @@ add_action(
 );
 
 /**
- * 4. Rendelés-visszaigazoló és jelszó-visszaállító URL-ek átírása a Next.js storefront domainjére.
+ * Sikertelen vagy megszakított fizetési visszatéréskor a WooCommerce sessionben maradt
+ * hibaállapotot zárt hibakódként (`cancelled` | `timeout` | `declined` | `failed`) és az esetleges
+ * SimplePay `transactionId`-t query paraméterben továbbítja a Next.js storefront felé (ADR-0017).
+ *
+ * A `wp_redirect` filteren is fut, mert a `?wc-api=...` gateway return handlerek a `parse_request`
+ * fázisban `wp_safe_redirect` + `exit`-tel kilépnek a `template_redirect` előtt; így még ugyanabban
+ * a PHP kérésben (ahol a `$_GET['r']` és az in-memory `wc_get_notices('error')` él) átírja a belső
+ * WP `/kosar` (`cancel_order=true`) vagy `/penztar` célokat a `KG_FRONTEND_URL/penztar` címre.
+ *
+ * @param string     $target_url Cél URL.
+ * @param array|null $query_vars Opcionális bemeneti query tömb (alapértelmezetten `$_GET`).
+ * @return string Kibővített / átírt cél URL.
  */
+function kg_headless_append_payment_notices_to_redirect( string $target_url, ?array $query_vars = null ): string {
+	if ( str_contains( $target_url, 'payment_error=' ) ) {
+		return $target_url;
+	}
+
+	$get_vars       = is_array( $query_vars ) ? $query_vars : ( isset( $_GET ) && is_array( $_GET ) ? $_GET : array() );
+	$error_code     = '';
+	$transaction_id = '';
+
+	// Ha maga a redirect cél vagy a kérés `cancel_order` jelzést hordoz (pl. Barion megszakítás -> cancel URL)
+	$target_query_str = (string) ( wp_parse_url( $target_url, PHP_URL_QUERY ) ?? '' );
+	$target_query     = array();
+	if ( '' !== $target_query_str ) {
+		parse_str( $target_query_str, $target_query );
+	}
+	if (
+		( isset( $target_query['cancel_order'] ) && ( 'true' === $target_query['cancel_order'] || '1' === $target_query['cancel_order'] ) ) ||
+		( isset( $get_vars['cancel_order'] ) && ( 'true' === $get_vars['cancel_order'] || '1' === $get_vars['cancel_order'] ) )
+	) {
+		$error_code = 'cancelled';
+	}
+
+	// 1. SimplePay v2.1 base64 `r` válaszparaméter ellenőrzése (`{"e":"FAIL"|"CANCEL"|"TIMEOUT","t":12345}`)
+	if ( isset( $get_vars['r'] ) && is_string( $get_vars['r'] ) && '' !== $get_vars['r'] ) {
+		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
+		$decoded_r = base64_decode( (string) wp_unslash( $get_vars['r'] ), true );
+		if ( is_string( $decoded_r ) && '' !== $decoded_r ) {
+			$parsed_r = json_decode( $decoded_r, true );
+			if ( is_array( $parsed_r ) ) {
+				$sp_event = strtoupper( (string) ( $parsed_r['e'] ?? '' ) );
+				if ( 'CANCEL' === $sp_event ) {
+					$error_code = 'cancelled';
+				} elseif ( 'TIMEOUT' === $sp_event ) {
+					$error_code = 'timeout';
+				} elseif ( 'FAIL' === $sp_event ) {
+					$error_code = 'declined';
+				}
+				if ( isset( $parsed_r['t'] ) && is_scalar( $parsed_r['t'] ) ) {
+					$candidate_tid = trim( (string) $parsed_r['t'] );
+					if ( preg_match( '/^[A-Za-z0-9_-]{4,64}$/', $candidate_tid ) ) {
+						$transaction_id = $candidate_tid;
+					}
+				}
+			}
+		}
+	}
+
+	// 2. WooCommerce error notice-ok vizsgálata és törlése a WP-sessionből
+	if ( function_exists( 'wc_get_notices' ) ) {
+		$error_notices = wc_get_notices( 'error' );
+		if ( is_array( $error_notices ) && ! empty( $error_notices ) ) {
+			$combined = '';
+			foreach ( $error_notices as $entry ) {
+				$raw       = is_array( $entry ) && isset( $entry['notice'] )
+					? (string) $entry['notice']
+					: ( is_string( $entry ) ? $entry : '' );
+				$clean     = trim( preg_replace( '/\s+/', ' ', strip_tags( $raw ) ) ?? '' );
+				$combined .= ' ' . $clean;
+			}
+			if ( function_exists( 'wc_clear_notices' ) ) {
+				wc_clear_notices();
+			}
+
+			$lower = function_exists( 'mb_strtolower' )
+				? mb_strtolower( $combined, 'UTF-8' )
+				: strtolower( $combined );
+			if ( '' === $error_code ) {
+				if ( str_contains( $lower, 'timeout' ) || str_contains( $lower, 'időtúllép' ) || str_contains( $lower, 'lejárt' ) ) {
+					$error_code = 'timeout';
+				} elseif ( str_contains( $lower, 'cancel' ) || str_contains( $lower, 'megszakít' ) || str_contains( $lower, 'visszavon' ) ) {
+					$error_code = 'cancelled';
+				} elseif ( str_contains( $lower, 'declin' ) || str_contains( $lower, 'elutasít' ) || str_contains( $lower, 'sikertelen' ) ) {
+					$error_code = 'declined';
+				} elseif ( '' !== trim( $combined ) ) {
+					$error_code = 'failed';
+				}
+			}
+
+			if ( '' === $transaction_id && preg_match( '/\btransaction(?:_?id)?[:=\s#]+([A-Za-z0-9_-]{4,64})/i', $combined, $m ) ) {
+				$transaction_id = $m[1];
+			}
+		}
+	}
+
+	if ( '' === $error_code ) {
+		return $target_url;
+	}
+
+	// Ha a cél egy belső WP kosár/pénztár/cancel URL (nem wp-admin), irányítsuk egyenesen a Next.js `/penztar` oldalra.
+	$frontend = kg_headless_get_frontend_url();
+	if ( '' !== $frontend ) {
+		$fe_host     = strtolower( (string) ( wp_parse_url( $frontend, PHP_URL_HOST ) ?? '' ) );
+		$target_host = strtolower( (string) ( wp_parse_url( $target_url, PHP_URL_HOST ) ?? '' ) );
+		$target_path = (string) ( wp_parse_url( $target_url, PHP_URL_PATH ) ?? '' );
+		$is_wp_front = ( '' === $target_host || $target_host !== $fe_host )
+			&& ! str_starts_with( $target_path, '/wp-admin' )
+			&& ! str_starts_with( $target_path, '/wp-login.php' );
+
+		if (
+			$is_wp_front &&
+			( str_starts_with( $target_path, '/kosar' ) ||
+				str_starts_with( $target_path, '/penztar' ) ||
+				isset( $target_query['cancel_order'] ) )
+		) {
+			$target_url = $frontend . '/penztar';
+		} elseif ( '' !== $fe_host && $target_host === $fe_host && str_starts_with( $target_path, '/kosar' ) && isset( $target_query['cancel_order'] ) ) {
+			$target_url = $frontend . '/penztar';
+		}
+	}
+
+	$params = array(
+		'payment_error' => $error_code,
+	);
+	if ( '' !== $transaction_id ) {
+		$params['transactionId'] = $transaction_id;
+	}
+
+	$sep = str_contains( $target_url, '?' ) ? '&' : '?';
+	return $target_url . $sep . http_build_query( $params );
+}
+
+function kg_headless_is_wc_api_request(): bool {
+	if ( isset( $_GET['wc-api'] ) && is_string( $_GET['wc-api'] ) && '' !== $_GET['wc-api'] ) {
+		return true;
+	}
+	if ( function_exists( 'get_query_var' ) && '' !== (string) get_query_var( 'wc-api' ) ) {
+		return true;
+	}
+	$request_uri = isset( $_SERVER['REQUEST_URI'] ) && is_string( $_SERVER['REQUEST_URI'] )
+		? (string) ( wp_parse_url( $_SERVER['REQUEST_URI'], PHP_URL_PATH ) ?? '' )
+		: '';
+	return 1 === preg_match( '#^/(?:[^/]+/)?wc-api(?:/|$)#', $request_uri );
+}
+
+add_filter(
+	'wp_redirect',
+	static function ( string $location ): string {
+		if ( is_admin() || '' === $location ) {
+			return $location;
+		}
+		$frontend = kg_headless_get_frontend_url();
+		if ( '' === $frontend ) {
+			return $location;
+		}
+		$fe_host   = strtolower( (string) ( wp_parse_url( $frontend, PHP_URL_HOST ) ?? '' ) );
+		$loc_host  = strtolower( (string) ( wp_parse_url( $location, PHP_URL_HOST ) ?? '' ) );
+		$is_wc_api = kg_headless_is_wc_api_request();
+		if ( ! $is_wc_api && $loc_host !== $fe_host ) {
+			return $location;
+		}
+		return kg_headless_append_payment_notices_to_redirect( $location );
+	},
+	10,
+	1
+);
+
+/**
+ * Store API kosárürítés kifizetett rendelés után (ADR-0017, KG-13):
+ * A WooCommerce natív `wc_clear_cart_after_payment()` csak a klasszikus `template_redirect` hookon fut,
+ * a Store API `GET /wc/store/v1/cart` végponton nem. Ha az `order_awaiting_payment` vagy a Store API
+ * `store_api_draft_order` rendelése már fizetett/feldolgozás alatti státuszba lépett és a `cart_hash`
+ * megegyezik (tehát a vásárló nem rakott össze azóta új kosarat), kiürítjük a kosarat.
+ *
+ * @param mixed $cart Opcionális `WC_Cart` példány.
+ */
+function kg_headless_maybe_clear_paid_cart_in_store_api( mixed $cart = null ): void {
+	if ( ! ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
+		return;
+	}
+	if ( ! function_exists( 'WC' ) || ! WC()->session || ! function_exists( 'wc_get_order' ) ) {
+		return;
+	}
+	$active_cart = ( is_object( $cart ) && method_exists( $cart, 'is_empty' ) ) ? $cart : WC()->cart;
+	if ( ! is_object( $active_cart ) || ! method_exists( $active_cart, 'is_empty' ) || $active_cart->is_empty() ) {
+		return;
+	}
+	$session_keys    = array( 'order_awaiting_payment', 'store_api_draft_order' );
+	$unpaid_statuses = array( 'pending', 'failed', 'cancelled', 'checkout-draft' );
+
+	foreach ( $session_keys as $session_key ) {
+		$order_id = (int) WC()->session->get( $session_key );
+		if ( $order_id <= 0 ) {
+			continue;
+		}
+		$order = wc_get_order( $order_id );
+		if ( ! is_object( $order ) || ! method_exists( $order, 'get_status' ) ) {
+			WC()->session->set( $session_key, null );
+			continue;
+		}
+		if ( in_array( (string) $order->get_status(), $unpaid_statuses, true ) ) {
+			continue;
+		}
+		if (
+			method_exists( $order, 'has_cart_hash' ) &&
+			method_exists( $active_cart, 'get_cart_hash' ) &&
+			$order->has_cart_hash( (string) $active_cart->get_cart_hash() )
+		) {
+			$active_cart->empty_cart();
+		}
+		WC()->session->set( $session_key, null );
+	}
+}
+
+add_action( 'woocommerce_cart_loaded_from_session', 'kg_headless_maybe_clear_paid_cart_in_store_api', 20, 1 );
+
+/**
+ * 4. Rendelés-visszaigazoló és jelszó-visszaállító URL-ek átírása a Next.js storefront domainjére,
+ *    valamint a storefront host engedélyezése a `wp_safe_redirect` számára (Stripe/SimplePay visszatérés).
+ */
+add_filter(
+	'allowed_redirect_hosts',
+	static function ( mixed $hosts ): array {
+		$list     = is_array( $hosts ) ? $hosts : array();
+		$frontend = kg_headless_get_frontend_url();
+		if ( '' === $frontend ) {
+			return $list;
+		}
+		$host = wp_parse_url( $frontend, PHP_URL_HOST );
+		if ( is_string( $host ) && '' !== $host ) {
+			$normalized = strtolower( $host );
+			if ( ! in_array( $normalized, array_map( 'strtolower', $list ), true ) ) {
+				$list[] = $normalized;
+			}
+		}
+		return $list;
+	}
+);
 add_filter(
 	'woocommerce_get_checkout_order_received_url',
 	function ( string $url, \WC_Order $order ): string {

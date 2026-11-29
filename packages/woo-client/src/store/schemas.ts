@@ -283,10 +283,81 @@ export const paymentDetailSchema = z.object({
   value: z.string(),
 });
 
+function isLocalhostHostname(hostname: string): boolean {
+  const normalized = hostname.trim().toLowerCase().replace(/\.$/, "");
+  return normalized === "localhost" || normalized.endsWith(".localhost");
+}
+
+function defaultAllowLocalHttp(): boolean {
+  const appEnv = process.env.NEXT_PUBLIC_APP_ENV;
+  if (appEnv) {
+    return appEnv === "local";
+  }
+  return process.env.NODE_ENV === "development" || process.env.NODE_ENV === "test";
+}
+
+/**
+ * Ellenőrzi, hogy a `payment_result.redirect_url` csak biztonságos protokollt használ-e:
+ * élesben kizárólag `https:`; helyi/teszt környezetben a `http://localhost` és `http://*.localhost` is elfogadott.
+ */
+export function isSafeRedirectUrlProtocol(
+  value: string,
+  allowLocalHttp: boolean = defaultAllowLocalHttp(),
+): boolean {
+  if (value === "") return true;
+  let parsed: URL;
+  try {
+    parsed = new URL(value);
+  } catch {
+    return false;
+  }
+  if (parsed.username || parsed.password) {
+    return false;
+  }
+  if (parsed.protocol === "https:") {
+    return true;
+  }
+  if (allowLocalHttp && parsed.protocol === "http:" && isLocalhostHostname(parsed.hostname)) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Ellenőrzi, hogy a `redirect_url` protokollja és hostja is szerepel-e a brand engedélyezett hostlistáján.
+ */
+export function isRedirectUrlAllowedForHosts(
+  value: string,
+  allowedHosts: readonly string[],
+  options?: { allowLocalHttp?: boolean },
+): boolean {
+  if (value === "") return true;
+  if (!isSafeRedirectUrlProtocol(value, options?.allowLocalHttp)) {
+    return false;
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(value);
+  } catch {
+    return false;
+  }
+  const hostname = parsed.hostname.trim().toLowerCase().replace(/\.$/, "");
+  return allowedHosts.some((allowed) => {
+    const normalizedAllowed = allowed.trim().toLowerCase().replace(/:\d+$/, "").replace(/\.$/, "");
+    return normalizedAllowed === hostname;
+  });
+}
+
 export const paymentResultSchema = z.object({
-  payment_status: z.enum(["success", "failure", "pending", "error"]),
+  payment_status: z.enum(["success", "failure", "pending", "error", ""]),
   payment_details: z.array(paymentDetailSchema).default([]),
-  redirect_url: z.string().default(""),
+  redirect_url: z
+    .string()
+    .default("")
+    .refine(
+      (value) => isSafeRedirectUrlProtocol(value),
+      "A payment_result.redirect_url csak https (vagy helyi környezetben http://*.localhost) URL lehet.",
+    ),
 });
 
 export const checkoutResponseSchema = z.object({
@@ -298,7 +369,55 @@ export const checkoutResponseSchema = z.object({
   billing_address: storeAddressSchema,
   shipping_address: storeAddressSchema,
   payment_method: z.string(),
-  payment_result: paymentResultSchema.optional(),
+  payment_result: paymentResultSchema.nullable().optional(),
+  extensions: z.record(z.string(), z.unknown()).default({}),
+});
+
+export const orderItemTotalsSchema = z.object({
+  line_subtotal: signedMinorAmount.default("0"),
+  line_total: signedMinorAmount.default("0"),
+  currency_code: z.string().length(3),
+  currency_minor_unit: z.number().int().min(0),
+});
+
+export const orderItemSchema = z.object({
+  id: z.number().int().positive(),
+  quantity: z.number().int().min(1),
+  name: z.string(),
+  sku: z.string().default(""),
+  images: z.array(imageSchema).default([]),
+  totals: orderItemTotalsSchema,
+});
+
+export const orderTotalsSchema = z.object({
+  subtotal: signedMinorAmount.default("0"),
+  total_items: signedMinorAmount.optional(),
+  total_discount: signedMinorAmount.default("0"),
+  total_shipping: signedMinorAmount
+    .nullable()
+    .optional()
+    .transform((v) => v ?? "0"),
+  total_fees: signedMinorAmount.default("0"),
+  total_tax: signedMinorAmount.default("0"),
+  total_price: signedMinorAmount,
+  currency_code: z.string().length(3),
+  currency_minor_unit: z.number().int().min(0),
+});
+
+export const orderSchema = z.object({
+  id: z.number().int().positive(),
+  status: z.string(),
+  order_key: z.string().default(""),
+  order_number: z.string().optional(),
+  needs_payment: z.boolean().default(false),
+  needs_shipping: z.boolean().default(false),
+  payment_method: z.string().default(""),
+  payment_method_title: z.string().default(""),
+  billing_address: storeAddressSchema,
+  shipping_address: storeAddressSchema,
+  items: z.array(orderItemSchema).default([]),
+  totals: orderTotalsSchema,
+  errors: z.array(cartErrorSchema).default([]),
   extensions: z.record(z.string(), z.unknown()).default({}),
 });
 
@@ -308,6 +427,7 @@ export const wooApiErrorBodySchema = z.object({
   data: z
     .object({
       status: z.number().optional(),
+      params: z.record(z.string(), z.string()).optional(),
     })
     .optional(),
 });
@@ -329,3 +449,5 @@ export type StoreShippingPackage = z.infer<typeof shippingPackageSchema>;
 export type StoreCart = z.infer<typeof cartSchema>;
 export type StoreAddress = z.infer<typeof storeAddressSchema>;
 export type StoreCheckoutResponse = z.infer<typeof checkoutResponseSchema>;
+export type StoreOrderItem = z.infer<typeof orderItemSchema>;
+export type StoreOrder = z.infer<typeof orderSchema>;

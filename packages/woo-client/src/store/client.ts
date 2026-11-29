@@ -9,6 +9,7 @@ import {
   cartSchema,
   categoryListSchema,
   checkoutResponseSchema,
+  orderSchema,
   productListSchema,
   productSchema,
   slugRedirectSchema,
@@ -18,6 +19,7 @@ import {
   type StoreCart,
   type StoreCategory,
   type StoreCheckoutResponse,
+  type StoreOrder,
   type StoreProduct,
 } from "./schemas";
 
@@ -147,6 +149,23 @@ export type SubmitCheckoutInput = {
   };
 };
 
+export type GetOrderInput = {
+  orderId: number;
+  key: string;
+  billingEmail?: string;
+};
+
+export type PayOrderInput = {
+  orderId: number;
+  key: string;
+  billingEmail?: string;
+  payment_method: string;
+  payment_data?: Array<{ key: string; value: unknown }>;
+  billing_address: CheckoutAddressInput;
+  shipping_address: CheckoutAddressInput;
+  extensions?: SubmitCheckoutInput["extensions"];
+};
+
 export type StoreClient = {
   getProducts(query?: ProductQuery, cache?: FetchCacheOptions): Promise<StoreProduct[]>;
   getProductsPage(query?: ProductQuery, cache?: FetchCacheOptions): Promise<ProductPageResult>;
@@ -174,6 +193,8 @@ export type StoreClient = {
   updateCustomer(input: UpdateCustomerInput, session?: CartSession): Promise<StoreCartResult>;
   getCheckout(session: CartSession): Promise<StoreCheckoutResult>;
   submitCheckout(input: SubmitCheckoutInput, session: CartSession): Promise<StoreCheckoutResult>;
+  getOrder(input: GetOrderInput): Promise<StoreOrder>;
+  payOrder(input: PayOrderInput, session?: CartSession): Promise<StoreCheckoutResult>;
 };
 
 export type WooStoreClient = StoreClient & {
@@ -267,12 +288,33 @@ export function createStoreClient({
       const rawError = await response.json().catch(() => undefined);
       const parsedError = wooApiErrorBodySchema.safeParse(rawError);
       const wooCode = parsedError.success ? parsedError.data.code : undefined;
+
+      // A Woo `CheckoutTrait::prepare_item_for_response` sikertelen gateway fizetésnél (`payment_status: "failure"`)
+      // HTTP 400-at ad vissza teljes `CheckoutSchema` törzzsel, felső szintű `code` mező nélkül (M5).
+      if (
+        !wooCode &&
+        options.errorContext === "checkout" &&
+        rawError &&
+        typeof rawError === "object" &&
+        "payment_result" in rawError
+      ) {
+        const pr = (rawError as { payment_result?: { payment_status?: unknown } }).payment_result;
+        if (pr && (pr.payment_status === "failure" || pr.payment_status === "error")) {
+          throw new WooError(
+            "CHECKOUT.PAYMENT_DECLINED",
+            `Store API fizetés sikertelen (${response.status}): ${options.path}`,
+            { status: response.status, wooCode: "woocommerce_rest_checkout_process_payment_error" },
+          );
+        }
+      }
+
       const mappedCode = mapWooErrorCode(
         wooCode,
         response.status,
         options.errorContext ?? "catalog",
       );
       const wooMessage = parsedError.success ? parsedError.data.message : undefined;
+      const wooParams = parsedError.success ? parsedError.data.data?.params : undefined;
 
       throw new WooError(
         mappedCode,
@@ -280,6 +322,7 @@ export function createStoreClient({
         {
           status: response.status,
           ...(wooCode ? { wooCode } : {}),
+          ...(wooParams ? { wooParams } : {}),
         },
       );
     }
@@ -544,6 +587,57 @@ export function createStoreClient({
     },
     submitCheckout(input, session) {
       return requestCheckout("POST", session, input);
+    },
+    async getOrder({ orderId, key, billingEmail }) {
+      const result = await rawRequest({
+        method: "GET",
+        path: `/order/${orderId}`,
+        params: {
+          key,
+          ...(billingEmail ? { billing_email: billingEmail } : {}),
+        },
+        schema: orderSchema,
+        noStore: true,
+        errorContext: "checkout",
+      });
+      return result!.data;
+    },
+    async payOrder({ orderId, key, billingEmail, ...body }, session) {
+      // A Woo `CheckoutOrder` az `AbstractCartRoute`-ból örököl: ha nincs érvényes `Cart-Token`,
+      // megköveteli a Store API `Nonce` fejlécet, ezért szükség esetén kérünk egy friss sessiont.
+      let activeSession = session;
+      if (!activeSession?.cartToken && !activeSession?.nonce) {
+        const bootstrap = await requestCart("GET", "/cart");
+        activeSession = {
+          cartToken: bootstrap.cartToken,
+          nonce: bootstrap.nonce,
+        };
+      }
+
+      const result = await rawRequest({
+        method: "POST",
+        path: `/checkout/${orderId}`,
+        params: {
+          key,
+          ...(billingEmail ? { billing_email: billingEmail } : {}),
+        },
+        session: activeSession,
+        body: {
+          ...body,
+          order_id: orderId,
+          key,
+          ...(billingEmail ? { billing_email: billingEmail } : {}),
+        },
+        schema: checkoutResponseSchema,
+        noStore: true,
+        errorContext: "checkout",
+      });
+      const nextSession = readSessionHeaders(result!.response, activeSession);
+      return {
+        checkout: result!.data,
+        cartToken: nextSession.cartToken,
+        nonce: nextSession.nonce,
+      };
     },
   };
 }

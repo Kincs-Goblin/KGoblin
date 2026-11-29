@@ -1,0 +1,45 @@
+import type { ReturnedPaymentErrorCode } from "@/entities/order";
+
+export const orderReceivedTexts = {
+  title: "Rendelés állapota",
+  description: "Rendelés visszaigazolása és fizetési státusza.",
+  loadErrorFallback: "A rendelés nem tölthető be.",
+  emailPromptTitle: "Add meg a rendeléshez tartozó email-címet",
+  emailPromptBody:
+    "Biztonsági okokból a vendégrendelés részleteinek megtekintéséhez erősítsd meg a számlázási email-címedet.",
+  emailLabel: "Számlázási email-cím",
+  emailSubmit: "Rendelés megtekintése",
+  loading: "Betöltés...",
+  statusLabels: {
+    processing: "Fizetve / Feldolgozás alatt",
+    completed: "Teljesítve",
+    pending: "Fizetésre vár",
+    "on-hold": "Függőben (visszaigazolásra vár)",
+    failed: "Sikertelen fizetés",
+    cancelled: "Megszakítva",
+  } as Record<string, string>,
+  orderNumberLabel: "Rendelésszám",
+  paymentMethodLabel: "Fizetési mód",
+  paymentMethodFallback: "-",
+  itemsTitle: "Rendelt tételek",
+  subtotalLabel: "Részösszeg",
+  discountLabel: "Kedvezmény",
+  shippingLabel: "Szállítás",
+  totalLabel: "Végösszeg",
+  pendingRefreshHint:
+    "Ha a fizetést már jóváhagytad a szolgáltatónál, a visszaigazolás néhány másodpercet igénybe vehet.",
+  refreshStatusButton: "Státusz frissítése",
+  refreshingStatusButton: "Frissítés...",
+  retrySectionTitle: "Fizetés újrapróbálása",
+  retrySectionBody: "A rendelés még nincs kifizetve. Válassz fizetési módot és próbáld meg újra.",
+  retryButton: "Fizetés újrapróbálása",
+  retryingButton: "Indítás...",
+  returnedErrors: {
+    cancelled: "A fizetési folyamatot megszakítottad.",
+    timeout: "A fizetési időablak lejárt.",
+    declined: "A fizetés elutasításra került.",
+    failed: "A fizetés nem fejeződött be.",
+  } satisfies Record<ReturnedPaymentErrorCode, string>,
+  transactionIdLabel: "Tranzakció azonosító",
+  backToShop: "Vissza a főoldalra",
+} as const;

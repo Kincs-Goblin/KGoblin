@@ -9,7 +9,8 @@ export type WooErrorCode =
   | "CART.SHIPPING_UNAVAILABLE"
   | "CART.SESSION_INVALID"
   | "CHECKOUT.VALIDATION_FAILED"
-  | "CHECKOUT.PAYMENT_DECLINED";
+  | "CHECKOUT.PAYMENT_DECLINED"
+  | "CHECKOUT.ORDER_NOT_FOUND";
 
 export type WooErrorContext = "catalog" | "cart" | "checkout" | "rest";
 
@@ -21,17 +22,24 @@ export class WooError extends Error {
   readonly code: WooErrorCode;
   readonly status: number | undefined;
   readonly wooCode: string | undefined;
+  readonly wooParams: Record<string, string> | undefined;
 
   constructor(
     code: WooErrorCode,
     message: string,
-    options?: { status?: number; wooCode?: string; cause?: unknown },
+    options?: {
+      status?: number;
+      wooCode?: string;
+      wooParams?: Record<string, string>;
+      cause?: unknown;
+    },
   ) {
     super(message, { cause: options?.cause });
     this.name = "WooError";
     this.code = code;
     this.status = options?.status;
     this.wooCode = options?.wooCode;
+    this.wooParams = options?.wooParams;
   }
 }
 
@@ -60,6 +68,17 @@ export function mapWooErrorCode(
     (normalized.includes("cart_token") || normalized.includes("nonce"))
   ) {
     return "CART.SESSION_INVALID";
+  }
+
+  // A Store API `OrderAuthorizationTrait` 401/403/404 státusszal jelzi a hibás order key-t,
+  // a hiányzó/nem egyező `billing_email`-t vagy a más felhasználóhoz tartozó rendelést.
+  if (
+    context === "checkout" &&
+    (normalized === "woocommerce_rest_invalid_billing_email" ||
+      normalized === "woocommerce_rest_invalid_order" ||
+      normalized === "woocommerce_rest_invalid_user")
+  ) {
+    return "CHECKOUT.ORDER_NOT_FOUND";
   }
 
   // Minden más 401/403 (pl. WAF-blokk vagy challenge a szerver-szerver hívásra) upstream hiba: a kosár

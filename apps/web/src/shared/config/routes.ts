@@ -4,6 +4,8 @@ export const routes = {
   products: "/termekek",
   search: "/kereses",
   cart: "/kosar",
+  checkout: "/penztar",
+  orderReceived: (id: number) => `/rendeles-visszaigazolas/${id}`,
   category: (slug: string) => `/kategoria/${slug}`,
   product: (slug: string) => `/termek/${slug}`,
 } as const;

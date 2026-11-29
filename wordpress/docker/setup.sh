@@ -97,9 +97,36 @@ fi
 docker compose exec -T "$CLI_SERVICE" wp plugin install redis-cache --activate --path=/var/www/html
 docker compose exec -T "$CLI_SERVICE" wp redis enable --path=/var/www/html >/dev/null 2>&1 || true
 
+echo "=== [4b/6] Fizetési gateway pluginek telepítése rögzített verzióval (ADR-0017) ==="
+install_pinned_plugin() {
+  local slug="$1"
+  local ver="$2"
+  local current
+  current="$(docker compose exec -T "$CLI_SERVICE" wp plugin get "$slug" --field=version --path=/var/www/html 2>/dev/null | tr -d '\r' || true)"
+  if [[ "$current" != "$ver" ]]; then
+    docker compose exec -T "$CLI_SERVICE" wp plugin install "$slug" --version="$ver" --force --activate --path=/var/www/html
+  else
+    docker compose exec -T "$CLI_SERVICE" wp plugin activate "$slug" --path=/var/www/html
+  fi
+}
+install_pinned_plugin "woocommerce-gateway-stripe" "11.2.0"
+install_pinned_plugin "pay-via-barion-for-woocommerce" "3.10.2"
+install_pinned_plugin "wpxpert-payment-gateway-for-simplepay" "0.2.1"
+
 echo "=== [5/6] kg-headless bővítmény aktiválása és gamer tesztadatok betöltése ==="
 docker compose exec -T "$CLI_SERVICE" wp plugin activate kg-headless --path=/var/www/html
-docker compose exec -T -e KG_BRAND="$BRAND" -e KG_FRONTEND_URL="$FRONTEND_URL" -e KG_WEBHOOK_SECRET="$WEBHOOK_SECRET" "$CLI_SERVICE" wp eval-file /var/www/seed/seed-brand.php --path=/var/www/html
+docker compose exec -T \
+  -e KG_BRAND="$BRAND" \
+  -e KG_FRONTEND_URL="$FRONTEND_URL" \
+  -e KG_WEBHOOK_SECRET="$WEBHOOK_SECRET" \
+  -e STRIPE_TEST_PUBLISHABLE_KEY="${STRIPE_TEST_PUBLISHABLE_KEY:-}" \
+  -e STRIPE_TEST_SECRET_KEY="${STRIPE_TEST_SECRET_KEY:-}" \
+  -e STRIPE_TEST_WEBHOOK_SECRET="${STRIPE_TEST_WEBHOOK_SECRET:-}" \
+  -e BARION_TEST_POSKEY="${BARION_TEST_POSKEY:-}" \
+  -e BARION_TEST_PAYEE_EMAIL="${BARION_TEST_PAYEE_EMAIL:-}" \
+  -e SIMPLEPAY_SANDBOX_MERCHANT_HUF="${SIMPLEPAY_SANDBOX_MERCHANT_HUF:-}" \
+  -e SIMPLEPAY_SANDBOX_SECRET_HUF="${SIMPLEPAY_SANDBOX_SECRET_HUF:-}" \
+  "$CLI_SERVICE" wp eval-file /var/www/seed/seed-brand.php --path=/var/www/html
 
 echo "=== [6/6] Állapot ellenőrzése ==="
 docker compose exec -T "$CLI_SERVICE" wp plugin list --path=/var/www/html

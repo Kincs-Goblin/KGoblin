@@ -29,6 +29,8 @@ Brandenként egy típusos objektum (Zod-dal validálva build időben):
 | `texts` | brandhang, SEO-alapszövegek | a slice `config/texts.ts` szövegeinek brandenkénti felülírása a 2. brand bevezetésekor (M6) épül ki |
 | `merchandising` | `rarityThresholds`, opcionális `freeShippingThresholdMinor` | megjelenítési szabályok és belföldi ingyenes szállítási sáv küszöbe minor unitban |
 | `payments` | `["stripe", "barion", "simplepay"]` | csak megjelenítési sorrend és engedélyezés; a forrás a Woo |
+| `stripePublishableKeyEnv` | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY_GAMER` | opcionális; a publikus Stripe kulcs env-neve (egyedi brandenként, `shared/config/env.ts` oldja fel) |
+| `paymentRedirectHosts` | `["custom.gateway.hu"]` | opcionális extra engedélyezett külső fizetési redirect hostok (a brand domainjein és gateway alaplistáján felül, `getAllowedPaymentRedirectHosts`) |
 | `analytics` | Meta pixel ID, PostHog projekt, GA/Merchant ID | publikus ID-k; a CAPI-token env-ben. Még nincs a sémában: a mérés bekötésekor kerül be |
 | `search` | Meilisearch index neve | `products_<brand>` |
 | `billingo` | `{ apiKeyEnv: "BILLINGO_GAMER_API_KEY", blockId }` | a kulcs értéke csak Trigger.dev env-ben; még nincs a sémában: a `KG-16` számlázás bekötésekor kerül be (ADR-0015) |

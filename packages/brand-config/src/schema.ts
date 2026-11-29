@@ -96,6 +96,13 @@ export const brandSchema = z.object({
     footerNote: z.string().min(1),
   }),
   payments: z.array(z.enum(["stripe", "barion", "simplepay"])),
+  /** Opcionális publikus Stripe publishable key env-változó neve (`NEXT_PUBLIC_*`). */
+  stripePublishableKeyEnv: z
+    .string()
+    .regex(/^NEXT_PUBLIC_[A-Z0-9_]+$/)
+    .optional(),
+  /** Brand-specifikus engedélyezett fizetési redirect hostok (a brand domainjein és gatewayeken felül). */
+  paymentRedirectHosts: z.array(z.string().min(1)).optional(),
   /**
    * Megjelenítési szabályok. A ritkaság elsősorban Woo-tagből jön (`ritkasag-<szint>`); ha nincs ilyen tag,
    * a normál ár (minor unit) sávjai döntenek. Csak megjelenítés, nem árszámítás.

@@ -215,9 +215,13 @@ export function CartDrawer({ locale }: { locale?: string } = {}) {
           >
             {cartDrawerTexts.viewCart}
           </Link>
-          <Button size="lg" variant="outline" disabled className="h-10">
+          <Link
+            href={routes.checkout}
+            onClick={() => setOpen(false)}
+            className={buttonVariants({ size: "lg", variant: "outline", className: "h-10 w-full" })}
+          >
             {cartDrawerTexts.checkout}
-          </Button>
+          </Link>
           <SheetClose render={<Button variant="ghost" />}>{cartDrawerTexts.continue}</SheetClose>
         </SheetFooter>
       </SheetContent>

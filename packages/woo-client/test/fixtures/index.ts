@@ -3,10 +3,14 @@ import { z } from "zod";
 import { WooError } from "../../src/errors";
 import type {
   CartSession,
+  GetOrderInput,
+  PayOrderInput,
   ProductPageResult,
   ProductQuery,
   StoreCartResult,
+  StoreCheckoutResult,
   StoreClient,
+  SubmitCheckoutInput,
 } from "../../src/store/client";
 import {
   attributeListSchema,
@@ -19,6 +23,8 @@ import {
   type StoreCart,
   type StoreCartCoupon,
   type StoreCartItem,
+  type StoreCheckoutResponse,
+  type StoreOrder,
   type StoreProduct,
   type StoreShippingRate,
 } from "../../src/store/schemas";
@@ -101,10 +107,66 @@ const fixtureTokenSnapshotSchema = z.object({
   s: z.tuple([z.string().max(8), z.string().max(32), z.string().max(120)]).optional(),
 });
 
-const fixtureSessions = new Map<string, FixtureCartSessionState>();
+const FIXTURE_MAX_ORDERS = 500;
+const FIXTURE_TAX_NUMBER_PATTERN = /^(\d{8}-[1-5]-\d{2}|\d{11})$/;
+
+type FixtureStoreMemory = {
+  sessions: Map<string, FixtureCartSessionState>;
+  orders: Map<string, StoreOrder>;
+  orderCartSessions: Map<string, string>;
+  orderSeq: number;
+};
+
+const FIXTURE_MEMORY_SYMBOL = Symbol.for("kg.wooClient.fixtureMemory");
+
+/**
+ * Next.js production/dev buildben az API route és az RSC oldal külön szerver-chunkból
+ * töltheti be a fixture modult; a `globalThis`-es megosztás garantálja, hogy a checkoutkor
+ * létrejött rendelést a `/rendeles-visszaigazolas/[id]` SSR oldal is lássa.
+ */
+function getFixtureMemory(): FixtureStoreMemory {
+  const host = globalThis as typeof globalThis & { [FIXTURE_MEMORY_SYMBOL]?: FixtureStoreMemory };
+  if (!host[FIXTURE_MEMORY_SYMBOL]) {
+    host[FIXTURE_MEMORY_SYMBOL] = {
+      sessions: new Map<string, FixtureCartSessionState>(),
+      orders: new Map<string, StoreOrder>(),
+      orderCartSessions: new Map<string, string>(),
+      orderSeq: 5000,
+    };
+  }
+  return host[FIXTURE_MEMORY_SYMBOL];
+}
+
+const fixtureMemory = getFixtureMemory();
+const fixtureSessions = fixtureMemory.sessions;
+const fixtureOrders = fixtureMemory.orders;
+const fixtureOrderCartSessions = fixtureMemory.orderCartSessions;
+
+function nextFixtureOrderId(): number {
+  fixtureMemory.orderSeq += 1;
+  return fixtureMemory.orderSeq;
+}
+
+function setBoundedFixtureOrder(key: string, order: StoreOrder, cartSessionKey?: string): void {
+  if (fixtureOrders.has(key)) {
+    fixtureOrders.delete(key);
+  } else if (fixtureOrders.size >= FIXTURE_MAX_ORDERS) {
+    const oldestKey = fixtureOrders.keys().next().value;
+    if (oldestKey !== undefined) {
+      fixtureOrders.delete(oldestKey);
+      fixtureOrderCartSessions.delete(oldestKey);
+    }
+  }
+  fixtureOrders.set(key, order);
+  if (cartSessionKey) {
+    fixtureOrderCartSessions.set(key, cartSessionKey);
+  }
+}
 
 export function resetFixtureCartSessions(): void {
   fixtureSessions.clear();
+  fixtureOrders.clear();
+  fixtureOrderCartSessions.clear();
 }
 
 function buildFixtureLineKey(
@@ -635,10 +697,6 @@ export function createFixtureStoreClient(options: FixtureStoreClientOptions = {}
     };
   }
 
-  const unsupported = (method: string): never => {
-    throw new WooError("WOO.UNAVAILABLE", `Fixture módban nem támogatott művelet: ${method}`);
-  };
-
   return {
     async getProducts(query = {}) {
       return filterAndPaginateFixtureProducts(fixtureProducts, query).products;
@@ -805,11 +863,223 @@ export function createFixtureStoreClient(options: FixtureStoreClientOptions = {}
       }
       return toResult(state, true);
     },
-    async getCheckout() {
-      return unsupported("getCheckout");
+    async getCheckout(session) {
+      const state = resolveSession(session);
+      const cart = buildFixtureCart(state);
+      return {
+        checkout: {
+          order_id: 0,
+          status: "checkout-draft",
+          order_key: "",
+          customer_note: "",
+          billing_address: cart.billing_address ?? defaultAddress(),
+          shipping_address: cart.shipping_address ?? defaultAddress(),
+          payment_method: "stripe",
+          extensions: {},
+        },
+        cartToken: state.cartToken,
+        nonce: String(++state.nonceCounter),
+      };
     },
-    async submitCheckout() {
-      return unsupported("submitCheckout");
+    async submitCheckout(
+      input: SubmitCheckoutInput,
+      session: CartSession,
+    ): Promise<StoreCheckoutResult> {
+      const state = resolveSession(session);
+      const cart = buildFixtureCart(state);
+      if (cart.items.length === 0) {
+        throw new WooError("CHECKOUT.VALIDATION_FAILED", "A kosár üres.", {
+          status: 400,
+          wooCode: "woocommerce_rest_cart_empty",
+        });
+      }
+
+      const kgExt = input.extensions?.kg_headless;
+      if (!kgExt?.accept_terms) {
+        throw new WooError("CHECKOUT.VALIDATION_FAILED", "ÁSZF elfogadása kötelező.", {
+          status: 400,
+          wooCode: "kg_terms_not_accepted",
+        });
+      }
+      if (!kgExt?.accept_payment_obligation) {
+        throw new WooError(
+          "CHECKOUT.VALIDATION_FAILED",
+          "Fizetési kötelezettség elfogadása kötelező.",
+          {
+            status: 400,
+            wooCode: "kg_payment_obligation_not_accepted",
+          },
+        );
+      }
+      if (kgExt.is_company) {
+        if (!kgExt.company_name?.trim()) {
+          throw new WooError("CHECKOUT.VALIDATION_FAILED", "Cégnév kötelező.", {
+            status: 400,
+            wooCode: "kg_missing_company_name",
+          });
+        }
+        if (!kgExt.tax_number?.trim()) {
+          throw new WooError("CHECKOUT.VALIDATION_FAILED", "Adószám kötelező.", {
+            status: 400,
+            wooCode: "kg_missing_tax_number",
+          });
+        }
+        if (!FIXTURE_TAX_NUMBER_PATTERN.test(kgExt.tax_number.trim())) {
+          throw new WooError("CHECKOUT.VALIDATION_FAILED", "Érvénytelen magyar adószám.", {
+            status: 400,
+            wooCode: "kg_invalid_tax_number",
+          });
+        }
+      }
+
+      const note = (input.customer_note ?? "").toLowerCase();
+      if (note.includes("fixture:decline")) {
+        throw new WooError("CHECKOUT.PAYMENT_DECLINED", "Fixture fizetés elutasítva.", {
+          status: 402,
+          wooCode: "woocommerce_rest_checkout_process_payment_error",
+        });
+      }
+
+      const orderId = nextFixtureOrderId();
+      const orderKey = `wc_order_fixture_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
+      const isPending = note.includes("fixture:pending");
+      const orderStatus = isPending ? "pending" : "processing";
+      const billingAddress = { ...defaultAddress(), ...input.billing_address };
+      const shippingAddress = { ...defaultAddress(), ...input.shipping_address };
+
+      const order: StoreOrder = {
+        id: orderId,
+        status: orderStatus,
+        order_key: orderKey,
+        order_number: String(orderId),
+        needs_payment: isPending,
+        needs_shipping: cart.needs_shipping,
+        payment_method: input.payment_method,
+        payment_method_title: input.payment_method,
+        billing_address: billingAddress,
+        shipping_address: shippingAddress,
+        items: cart.items.map((item) => ({
+          id: item.id,
+          quantity: item.quantity,
+          name: item.name,
+          sku: item.sku,
+          images: item.images,
+          totals: {
+            line_subtotal: item.totals.line_subtotal,
+            line_total: item.totals.line_total,
+            currency_code: item.totals.currency_code,
+            currency_minor_unit: item.totals.currency_minor_unit,
+          },
+        })),
+        totals: {
+          subtotal: cart.totals.total_items,
+          total_discount: cart.totals.total_discount,
+          total_shipping: cart.totals.total_shipping ?? "0",
+          total_fees: cart.totals.total_fees,
+          total_tax: cart.totals.total_tax,
+          total_price: cart.totals.total_price,
+          currency_code: cart.totals.currency_code,
+          currency_minor_unit: cart.totals.currency_minor_unit,
+        },
+        errors: [],
+        extensions: input.extensions ?? {},
+      };
+
+      const orderMapKey = `${brandId}:${orderId}`;
+      const cartSessionKey = `${brandId}:${state.sessionId}`;
+      setBoundedFixtureOrder(orderMapKey, order, cartSessionKey);
+      if (!isPending) {
+        state.items = [];
+        state.coupons = [];
+      }
+
+      const checkout: StoreCheckoutResponse = {
+        order_id: orderId,
+        status: orderStatus,
+        order_key: orderKey,
+        order_number: String(orderId),
+        customer_note: input.customer_note ?? "",
+        billing_address: billingAddress,
+        shipping_address: shippingAddress,
+        payment_method: input.payment_method,
+        payment_result: {
+          payment_status: isPending ? "pending" : "success",
+          payment_details: [],
+          redirect_url: "",
+        },
+        extensions: input.extensions ?? {},
+      };
+
+      return {
+        checkout,
+        cartToken: state.cartToken,
+        nonce: String(++state.nonceCounter),
+      };
+    },
+    async getOrder({ orderId, key, billingEmail }: GetOrderInput): Promise<StoreOrder> {
+      const order = fixtureOrders.get(`${brandId}:${orderId}`);
+      if (!order || order.order_key !== key) {
+        throw new WooError("CHECKOUT.ORDER_NOT_FOUND", "A rendelés nem található.", {
+          status: 404,
+          wooCode: "woocommerce_rest_invalid_order",
+        });
+      }
+      const expectedEmail = order.billing_address.email.trim().toLowerCase();
+      const providedEmail = (billingEmail ?? "").trim().toLowerCase();
+      if (expectedEmail && expectedEmail !== providedEmail) {
+        throw new WooError("CHECKOUT.ORDER_NOT_FOUND", "Érvénytelen email-cím a rendeléshez.", {
+          status: 401,
+          wooCode: "woocommerce_rest_invalid_billing_email",
+        });
+      }
+      return order;
+    },
+    async payOrder({
+      orderId,
+      key,
+      billingEmail,
+      payment_method,
+    }: PayOrderInput): Promise<StoreCheckoutResult> {
+      const existing = await this.getOrder({ orderId, key, billingEmail });
+      const updated: StoreOrder = {
+        ...existing,
+        status: "processing",
+        needs_payment: false,
+        payment_method,
+        payment_method_title: payment_method,
+      };
+      const orderMapKey = `${brandId}:${orderId}`;
+      setBoundedFixtureOrder(orderMapKey, updated);
+      const linkedCartKey = fixtureOrderCartSessions.get(orderMapKey);
+      if (linkedCartKey) {
+        const linkedSession = fixtureSessions.get(linkedCartKey);
+        if (linkedSession) {
+          linkedSession.items = [];
+          linkedSession.coupons = [];
+          linkedSession.nonceCounter += 1;
+        }
+        fixtureOrderCartSessions.delete(orderMapKey);
+      }
+      return {
+        checkout: {
+          order_id: orderId,
+          status: "processing",
+          order_key: existing.order_key,
+          order_number: existing.order_number,
+          customer_note: "",
+          billing_address: existing.billing_address,
+          shipping_address: existing.shipping_address,
+          payment_method,
+          payment_result: {
+            payment_status: "success",
+            payment_details: [],
+            redirect_url: "",
+          },
+          extensions: existing.extensions,
+        },
+        cartToken: undefined,
+        nonce: undefined,
+      };
     },
   };
 }

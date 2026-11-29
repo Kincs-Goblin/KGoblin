@@ -111,6 +111,60 @@ $cod_settings['instructions']       = 'Készpénzzel és bankkártyával is fize
 $cod_settings['enable_for_virtual'] = 'yes';
 update_option( 'woocommerce_cod_settings', $cod_settings );
 
+// 3b. Fizetési gatewayek (Stripe, Barion, SimplePay) sandbox/teszt alapbeállítása env-változókból (ADR-0017, KG-13).
+// Titkos kulcs soha nincs kódba égetve: ha az env-kulcs meg van adva, a seed engedélyezi és beállítja a teszt módot.
+$stripe_pub_key = trim( (string) ( getenv( 'STRIPE_TEST_PUBLISHABLE_KEY' ) ?: '' ) );
+$stripe_sec_key = trim( (string) ( getenv( 'STRIPE_TEST_SECRET_KEY' ) ?: '' ) );
+$stripe_wh_sec  = trim( (string) ( getenv( 'STRIPE_TEST_WEBHOOK_SECRET' ) ?: '' ) );
+$stripe_opts    = get_option( 'woocommerce_stripe_settings', array() );
+if ( ! is_array( $stripe_opts ) ) {
+	$stripe_opts = array();
+}
+$stripe_opts['testmode']                       = 'yes';
+$stripe_opts['upe_checkout_experience_enabled'] = 'yes';
+if ( '' !== $stripe_pub_key && '' !== $stripe_sec_key ) {
+	$stripe_opts['enabled']              = 'yes';
+	$stripe_opts['test_publishable_key'] = $stripe_pub_key;
+	$stripe_opts['test_secret_key']      = $stripe_sec_key;
+	if ( '' !== $stripe_wh_sec ) {
+		$stripe_opts['test_webhook_secret'] = $stripe_wh_sec;
+	}
+	echo "Stripe teszt gateway engedélyezve (env kulcsokkal).\n";
+}
+update_option( 'woocommerce_stripe_settings', $stripe_opts );
+
+$barion_poskey = trim( (string) ( getenv( 'BARION_TEST_POSKEY' ) ?: '' ) );
+$barion_payee  = trim( (string) ( getenv( 'BARION_TEST_PAYEE_EMAIL' ) ?: '' ) );
+$barion_opts   = get_option( 'woocommerce_barion_settings', array() );
+if ( ! is_array( $barion_opts ) ) {
+	$barion_opts = array();
+}
+$barion_opts['environment'] = 'test';
+if ( '' !== $barion_poskey ) {
+	$barion_opts['enabled'] = 'yes';
+	$barion_opts['poskey']  = $barion_poskey;
+	if ( '' !== $barion_payee ) {
+		$barion_opts['payee'] = $barion_payee;
+	}
+	echo "Barion teszt gateway engedélyezve (env POSKey-jel).\n";
+}
+update_option( 'woocommerce_barion_settings', $barion_opts );
+
+$sp_merchant = trim( (string) ( getenv( 'SIMPLEPAY_SANDBOX_MERCHANT_HUF' ) ?: '' ) );
+$sp_secret   = trim( (string) ( getenv( 'SIMPLEPAY_SANDBOX_SECRET_HUF' ) ?: '' ) );
+$sp_opts     = get_option( 'woocommerce_simplepay_settings', array() );
+if ( ! is_array( $sp_opts ) ) {
+	$sp_opts = array();
+}
+$sp_opts['sandbox'] = 'yes';
+if ( '' !== $sp_merchant && '' !== $sp_secret ) {
+	$sp_opts['enabled']             = 'yes';
+	$sp_opts['huf_sandbox_merchant'] = $sp_merchant;
+	$sp_opts['huf_sandbox_secret']   = $sp_secret;
+	echo "SimplePay sandbox gateway engedélyezve (env kulcsokkal).\n";
+}
+update_option( 'woocommerce_simplepay_settings', $sp_opts );
+
 // 4. Szállítási zóna és módok biztosítása (Magyarország: házhozszállítás, csomagautomata, ingyenes szállítás 25 000 Ft felett)
 if ( class_exists( 'WC_Shipping_Zones' ) ) {
 	$hu_zone_name = 'Magyarország';

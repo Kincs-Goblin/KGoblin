@@ -151,6 +151,7 @@ describe("Cart BFF route handlerek", () => {
     expect(addRes.status).toBe(200);
     expect(addJson.ok).toBe(true);
     expect(addJson.cart.itemsCount).toBe(2);
+    expect(addJson.cart.paymentMethods).toEqual(["stripe", "barion", "simplepay"]);
 
     const updatedCookie = addRes.cookies.get(getCartCookieName("gamer"))!.value;
     expect(updatedCookie).not.toBe(cookie!.value); // Nonce frissült

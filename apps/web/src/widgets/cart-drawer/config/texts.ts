@@ -15,6 +15,6 @@ export const cartDrawerTexts = {
   shippingFree: "Ingyenes",
   total: "Végösszeg",
   viewCart: "Kosár megtekintése",
-  checkout: "Pénztár hamarosan",
+  checkout: "Tovább a pénztárhoz",
   continue: "Vásárlás folytatása",
 } as const;

@@ -16,7 +16,9 @@ import {
   CART_RATE_LIMIT_BINDING,
   CART_RATE_LIMIT_PERIOD_SECONDS,
   checkBffRateLimit,
+  clearCartCookie,
   getBffClientIp,
+  getCartCookieName,
   getStoreClient,
   isMutatingOriginAllowed,
   isSecureBffCookie,
@@ -31,7 +33,12 @@ import { errorCatalog, type ErrorCode } from "@/shared/lib/errors";
 import { MAX_QUANTITY_PER_LINE } from "../model/cart-optimistic";
 import { createEmptyCartDto, type CartDto, type CartFreeShippingProgressDto } from "../model/types";
 
-export { CART_RATE_LIMIT_BINDING, CART_RATE_LIMIT_PERIOD_SECONDS };
+export {
+  CART_RATE_LIMIT_BINDING,
+  CART_RATE_LIMIT_PERIOD_SECONDS,
+  clearCartCookie,
+  getCartCookieName,
+};
 export type CartRateLimitDecision = BffRateLimitDecision;
 export type CartRateLimiter = BffRateLimiter;
 
@@ -104,10 +111,6 @@ export function resetCartRateLimiter(): void {
   resetBffRateLimiter();
 }
 
-export function getCartCookieName(brandId: string): string {
-  return `kg_${brandId}_cart`;
-}
-
 function encodeCartCookie(session: { cartToken: string; nonce?: string }): string {
   const payload = session.nonce
     ? { cartToken: session.cartToken, nonce: session.nonce }
@@ -115,7 +118,7 @@ function encodeCartCookie(session: { cartToken: string; nonce?: string }): strin
   return Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
 }
 
-function decodeCartCookie(raw: string | undefined): CartSession | undefined {
+export function decodeCartCookie(raw: string | undefined): CartSession | undefined {
   if (!raw) return undefined;
   try {
     const decoded = Buffer.from(raw, "base64url").toString("utf8");
@@ -250,6 +253,7 @@ export function mapStoreCartToDto(cart: StoreCart, brand?: Brand): CartDto {
     itemsCount: cart.items_count,
     needsShipping: cart.needs_shipping,
     needsPayment: cart.needs_payment,
+    paymentMethods: cart.payment_methods,
     freeShippingProgress: brand ? computeFreeShippingProgress(cart, brand) : null,
   };
 }
@@ -273,7 +277,7 @@ function jsonError(
   );
 }
 
-function applyCartCookie(
+export function applyCartCookie(
   response: NextResponse,
   brandId: string,
   session: { cartToken?: string; nonce?: string },
@@ -294,16 +298,6 @@ function applyCartCookie(
       maxAge: COOKIE_MAX_AGE_SECONDS,
     },
   );
-}
-
-function clearCartCookie(response: NextResponse, brandId: string, secure: boolean): void {
-  response.cookies.set(getCartCookieName(brandId), "", {
-    httpOnly: true,
-    sameSite: "lax",
-    secure,
-    path: "/",
-    maxAge: 0,
-  });
 }
 
 function mapWooCodeToErrorCode(code: string): ErrorCode {

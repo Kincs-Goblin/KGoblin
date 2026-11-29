@@ -23,6 +23,7 @@ export function validateBrands(rawBrands: readonly Brand[]): readonly Brand[] {
   const seenDomains = new Map<string, string>();
   const seenWooEnvs = new Map<string, string>();
   const seenSearchIndexes = new Map<string, string>();
+  const seenStripePubEnvs = new Map<string, string>();
 
   for (const brand of parsed) {
     if (seenIds.has(brand.id)) {
@@ -64,6 +65,17 @@ export function validateBrands(rawBrands: readonly Brand[]): readonly Brand[] {
         seenDomains.set(key, brand.id);
       }
     }
+
+    if (brand.stripePublishableKeyEnv) {
+      const stripeEnvKey = brand.stripePublishableKeyEnv.trim();
+      const stripeOwner = seenStripePubEnvs.get(stripeEnvKey);
+      if (stripeOwner && stripeOwner !== brand.id) {
+        throw new Error(
+          `Duplikált stripePublishableKeyEnv a brand-configban (${brand.stripePublishableKeyEnv}): már a(z) "${stripeOwner}" brandhez tartozik.`,
+        );
+      }
+      seenStripePubEnvs.set(stripeEnvKey, brand.id);
+    }
   }
 
   return parsed;
@@ -76,6 +88,56 @@ export const brandIds = brands.map((brand) => brand.id);
 
 export function getBrandById(id: string): Brand | undefined {
   return brands.find((brand) => brand.id === id);
+}
+
+/** Alapértelmezett engedélyezett külső fizetési redirect hostok gatewayenként (ADR-0017, KG-128). */
+export const DEFAULT_PAYMENT_GATEWAY_REDIRECT_HOSTS: Record<
+  Brand["payments"][number],
+  readonly string[]
+> = {
+  stripe: ["checkout.stripe.com", "hooks.stripe.com"],
+  barion: ["secure.barion.com", "secure.test.barion.com"],
+  simplepay: ["secure.simplepay.hu", "sandbox.simplepay.hu"],
+};
+
+/**
+ * Visszaadja a brandhez engedélyezett fizetési `redirect_url` hostok kisbetűs listáját
+ * (a brand saját domainjei + az engedélyezett gatewayek hostjai + opcionális brand override).
+ */
+export function getAllowedPaymentRedirectHosts(brand: Brand): string[] {
+  const hosts = new Set<string>();
+  const addHost = (raw: string): void => {
+    const normalized = normalizeDomain(raw);
+    if (normalized) {
+      hosts.add(normalized);
+    }
+  };
+
+  const addBrandDomainWithWww = (raw: string): void => {
+    const normalized = normalizeDomain(raw);
+    if (!normalized) return;
+    const bare = stripWww(normalized);
+    hosts.add(normalized);
+    hosts.add(bare);
+    hosts.add(`www.${bare}`);
+  };
+
+  for (const domain of brand.domains) {
+    addBrandDomainWithWww(domain);
+  }
+  if (brand.canonicalDomain) {
+    addBrandDomainWithWww(brand.canonicalDomain);
+  }
+  for (const gateway of brand.payments) {
+    for (const gatewayHost of DEFAULT_PAYMENT_GATEWAY_REDIRECT_HOSTS[gateway]) {
+      addHost(gatewayHost);
+    }
+  }
+  for (const extraHost of brand.paymentRedirectHosts ?? []) {
+    addHost(extraHost);
+  }
+
+  return [...hosts];
 }
 
 /** Host header (port nélkül vagy porttal, `www.` változattal) alapján; ismeretlen hostra `undefined` (fail-closed). */

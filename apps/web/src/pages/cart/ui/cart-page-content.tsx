@@ -214,9 +214,12 @@ export function CartPageContent({ locale }: { locale: string }) {
           </dl>
 
           <div className="mt-5 flex flex-col gap-2">
-            <Button size="lg" disabled className="h-12 w-full">
+            <Link
+              href={routes.checkout}
+              className={buttonVariants({ size: "lg", className: "h-12 w-full" })}
+            >
               {cartPageTexts.checkoutSoon}
-            </Button>
+            </Link>
             <Link
               href={routes.products}
               className={buttonVariants({ variant: "ghost", className: "w-full" })}

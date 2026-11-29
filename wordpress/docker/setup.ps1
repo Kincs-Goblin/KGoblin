@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     KGoblin lokális headless WordPress + WooCommerce környezet telepítő (Windows PowerShell).
 .DESCRIPTION
@@ -122,9 +122,42 @@ if ($CurrentWoo -ne $WooVersion) {
 docker compose exec -T $CliService wp plugin install redis-cache --activate --path=/var/www/html
 docker compose exec -T $CliService wp redis enable --path=/var/www/html >$null 2>&1
 
+Write-Host "=== [4b/6] Fizetési gateway pluginek telepítése rögzített verzióval (ADR-0017) ===" -ForegroundColor Cyan
+$GatewayPlugins = @(
+    @{ Slug = "woocommerce-gateway-stripe"; Version = "11.2.0" },
+    @{ Slug = "pay-via-barion-for-woocommerce"; Version = "3.10.2" },
+    @{ Slug = "wpxpert-payment-gateway-for-simplepay"; Version = "0.2.1" }
+)
+foreach ($Gw in $GatewayPlugins) {
+    $CurrentGwVer = (docker compose exec -T $CliService wp plugin get $Gw.Slug --field=version --path=/var/www/html 2>$null | Out-String).Trim()
+    if ($CurrentGwVer -ne $Gw.Version) {
+        docker compose exec -T $CliService wp plugin install $Gw.Slug --version=$($Gw.Version) --force --activate --path=/var/www/html
+    } else {
+        docker compose exec -T $CliService wp plugin activate $Gw.Slug --path=/var/www/html
+    }
+}
+
 Write-Host "=== [5/6] kg-headless bővítmény aktiválása és gamer tesztadatok betöltése ===" -ForegroundColor Cyan
 docker compose exec -T $CliService wp plugin activate kg-headless --path=/var/www/html
-docker compose exec -T -e KG_BRAND=$Brand -e KG_FRONTEND_URL=$FrontendUrl -e KG_WEBHOOK_SECRET=$WebhookSecret $CliService wp eval-file /var/www/seed/seed-brand.php --path=/var/www/html
+$StripePub = if ($envVars["STRIPE_TEST_PUBLISHABLE_KEY"]) { $envVars["STRIPE_TEST_PUBLISHABLE_KEY"] } else { "" }
+$StripeSec = if ($envVars["STRIPE_TEST_SECRET_KEY"]) { $envVars["STRIPE_TEST_SECRET_KEY"] } else { "" }
+$StripeWh  = if ($envVars["STRIPE_TEST_WEBHOOK_SECRET"]) { $envVars["STRIPE_TEST_WEBHOOK_SECRET"] } else { "" }
+$BarionKey = if ($envVars["BARION_TEST_POSKEY"]) { $envVars["BARION_TEST_POSKEY"] } else { "" }
+$BarionPay = if ($envVars["BARION_TEST_PAYEE_EMAIL"]) { $envVars["BARION_TEST_PAYEE_EMAIL"] } else { "" }
+$SpMerch   = if ($envVars["SIMPLEPAY_SANDBOX_MERCHANT_HUF"]) { $envVars["SIMPLEPAY_SANDBOX_MERCHANT_HUF"] } else { "" }
+$SpSec     = if ($envVars["SIMPLEPAY_SANDBOX_SECRET_HUF"]) { $envVars["SIMPLEPAY_SANDBOX_SECRET_HUF"] } else { "" }
+docker compose exec -T `
+    -e KG_BRAND=$Brand `
+    -e KG_FRONTEND_URL=$FrontendUrl `
+    -e KG_WEBHOOK_SECRET=$WebhookSecret `
+    -e STRIPE_TEST_PUBLISHABLE_KEY=$StripePub `
+    -e STRIPE_TEST_SECRET_KEY=$StripeSec `
+    -e STRIPE_TEST_WEBHOOK_SECRET=$StripeWh `
+    -e BARION_TEST_POSKEY=$BarionKey `
+    -e BARION_TEST_PAYEE_EMAIL=$BarionPay `
+    -e SIMPLEPAY_SANDBOX_MERCHANT_HUF=$SpMerch `
+    -e SIMPLEPAY_SANDBOX_SECRET_HUF=$SpSec `
+    $CliService wp eval-file /var/www/seed/seed-brand.php --path=/var/www/html
 
 Write-Host "=== [6/6] Állapot ellenőrzése ===" -ForegroundColor Cyan
 docker compose exec -T $CliService wp plugin list --path=/var/www/html

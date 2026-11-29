@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   brands,
+  getAllowedPaymentRedirectHosts,
   getBrandCanonicalOrigin,
   resolveBrandByHost,
   themeSchema,
@@ -91,6 +92,17 @@ describe("validateBrands", () => {
 
     expect(() => validateBrands([first, second])).toThrow(/Duplikált Meilisearch index/);
   });
+
+  it("elutasítja a duplikált stripePublishableKeyEnv értéket két brand között", () => {
+    const first = structuredClone(brands[0]!);
+    const second = structuredClone(brands[0]!);
+    second.id = "masodik";
+    second.domains = ["masodik.localhost"];
+    second.woo.baseUrlEnv = "WOO_MASODIK_URL";
+    second.search.index = "products_masodik";
+
+    expect(() => validateBrands([first, second])).toThrow(/Duplikált stripePublishableKeyEnv/);
+  });
 });
 
 describe("getBrandCanonicalOrigin", () => {
@@ -108,5 +120,23 @@ describe("getBrandCanonicalOrigin", () => {
     const localOnly = structuredClone(brands[0]!);
     localOnly.domains = ["gamer.localhost"];
     expect(getBrandCanonicalOrigin(localOnly)).toBe("http://gamer.localhost");
+  });
+});
+
+describe("getAllowedPaymentRedirectHosts", () => {
+  it("tartalmazza a brand domainjeit, az engedélyezett gatewayek hostjait és az extra hostokat", () => {
+    const custom = structuredClone(brands[0]!);
+    custom.payments = ["barion"];
+    custom.paymentRedirectHosts = ["custom.gateway.hu:443"];
+
+    const hosts = getAllowedPaymentRedirectHosts(custom);
+    expect(hosts).toContain("gamer.localhost");
+    expect(hosts).toContain("www.gamer.localhost");
+    expect(hosts).toContain("kincsgoblin.devdemos.workers.dev");
+    expect(hosts).toContain("www.kincsgoblin.devdemos.workers.dev");
+    expect(hosts).toContain("secure.barion.com");
+    expect(hosts).toContain("secure.test.barion.com");
+    expect(hosts).toContain("custom.gateway.hu");
+    expect(hosts).not.toContain("secure.simplepay.hu");
   });
 });
