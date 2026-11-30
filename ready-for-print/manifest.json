@@ -4,11 +4,7 @@
   "print_mode": "front-only",
   "dpi": 300,
   "color_profile": "sRGB",
-  "recommended_garment_colors": [
-    "Black",
-    "Charcoal / Pepper",
-    "Off-white / Natural"
-  ],
+  "recommended_garment_colors": ["Black", "Charcoal / Pepper", "Off-white / Natural"],
   "suggested_prices_huf": {
     "tee": 12990,
     "hoodie": 22990

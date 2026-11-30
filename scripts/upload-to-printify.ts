@@ -1,5 +1,5 @@
-import fs from 'node:fs';
-import path from 'node:path';
+import fs from "node:fs";
+import path from "node:path";
 
 interface ManifestDesign {
   id: string;
@@ -39,32 +39,31 @@ interface PrintifyVariant {
 }
 
 function loadEnvLocal(rootDir: string): void {
-  for (const fileName of ['.env.local', '.env']) {
+  for (const fileName of [".env.local", ".env"]) {
     const envPath = path.join(rootDir, fileName);
     if (!fs.existsSync(envPath)) continue;
-    const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
+    const lines = fs.readFileSync(envPath, "utf8").split(/\r?\n/);
     for (const line of lines) {
       const trimmed = line.trim();
-      if (!trimmed || trimmed.startsWith('#')) continue;
-      const eq = trimmed.indexOf('=');
+      if (!trimmed || trimmed.startsWith("#")) continue;
+      const eq = trimmed.indexOf("=");
       if (eq === -1) continue;
       const key = trimmed.slice(0, eq).trim();
-      const val = trimmed.slice(eq + 1).trim().replace(/^["']|["']$/g, '');
+      const val = trimmed
+        .slice(eq + 1)
+        .trim()
+        .replace(/^["']|["']$/g, "");
       if (!process.env[key]) process.env[key] = val;
     }
   }
 }
 
-async function printifyRequest<T>(
-  endpoint: string,
-  token: string,
-  init?: RequestInit,
-): Promise<T> {
+async function printifyRequest<T>(endpoint: string, token: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`https://api.printify.com/v1${endpoint}`, {
     ...init,
     headers: {
       Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
+      "Content-Type": "application/json",
       ...(init?.headers ?? {}),
     },
   });
@@ -81,15 +80,15 @@ async function main(): Promise<void> {
 
   const token = process.env.PRINTIFY_API_TOKEN?.trim();
   if (!token) {
-    throw new Error('Missing PRINTIFY_API_TOKEN in environment or .env.local');
+    throw new Error("Missing PRINTIFY_API_TOKEN in environment or .env.local");
   }
 
-  const manifestPath = path.join(rootDir, 'ready-for-print', 'manifest.json');
-  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as Manifest;
+  const manifestPath = path.join(rootDir, "ready-for-print", "manifest.json");
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8")) as Manifest;
 
-  const shops = await printifyRequest<Array<{ id: number; title: string }>>('/shops.json', token);
+  const shops = await printifyRequest<Array<{ id: number; title: string }>>("/shops.json", token);
   if (shops.length === 0) {
-    throw new Error('No Printify shops found for this token');
+    throw new Error("No Printify shops found for this token");
   }
   const shop = shops[0];
   console.log(`Using Printify shop: ${shop.id} (${shop.title})`);
@@ -97,8 +96,8 @@ async function main(): Promise<void> {
   // Gildan 5000 (blueprint 6) @ OPT OnDemand CZ (print_provider 30)
   const blueprintId = 6;
   const printProviderId = 30;
-  const targetColors = new Set(['Black', 'Dark Heather', 'Natural']);
-  const targetSizes = new Set(['S', 'M', 'L', 'XL', '2XL']);
+  const targetColors = new Set(["Black", "Dark Heather", "Natural"]);
+  const targetSizes = new Set(["S", "M", "L", "XL", "2XL"]);
   const defaultPriceCents = 2599; // ~9 990 Ft
 
   const variantData = await printifyRequest<{ variants: PrintifyVariant[] }>(
@@ -115,9 +114,11 @@ async function main(): Promise<void> {
     }));
 
   if (selectedVariants.length === 0) {
-    throw new Error('No matching variants found for target colors and sizes');
+    throw new Error("No matching variants found for target colors and sizes");
   }
-  console.log(`Selected ${selectedVariants.length} variants (Black, Dark Heather, Natural / S–2XL)`);
+  console.log(
+    `Selected ${selectedVariants.length} variants (Black, Dark Heather, Natural / S–2XL)`,
+  );
 
   for (const design of manifest.designs) {
     if (design.printify?.tee_product_id) {
@@ -132,11 +133,13 @@ async function main(): Promise<void> {
       ? { file_name: fileName, url: design.kittl_upscaled_url }
       : {
           file_name: fileName,
-          contents: fs.readFileSync(path.join(rootDir, design.files.tee_front.path)).toString('base64'),
+          contents: fs
+            .readFileSync(path.join(rootDir, design.files.tee_front.path))
+            .toString("base64"),
         };
 
-    const uploaded = await printifyRequest<{ id: string }>('/uploads/images.json', token, {
-      method: 'POST',
+    const uploaded = await printifyRequest<{ id: string }>("/uploads/images.json", token, {
+      method: "POST",
       body: JSON.stringify(uploadPayload),
     });
 
@@ -145,7 +148,7 @@ async function main(): Promise<void> {
       id: string;
       images?: Array<{ src: string }>;
     }>(`/shops/${shop.id}/products.json`, token, {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify({
         title: design.title,
         description: `${manifest.brand} — ${manifest.collection}. Prémium fantasy-streetwear grafika, első oldali (front-only) DTG nyomtatás. Tervezett eladási ár: ${manifest.suggested_prices_huf.tee} Ft.`,
@@ -157,7 +160,7 @@ async function main(): Promise<void> {
             variant_ids: selectedVariants.map((v) => v.id),
             placeholders: [
               {
-                position: 'front',
+                position: "front",
                 images: [
                   {
                     id: uploaded.id,
@@ -182,12 +185,12 @@ async function main(): Promise<void> {
     console.log(`Created product ${product.id} for ${design.id}`);
   }
 
-  fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
-  console.log('Updated ready-for-print/manifest.json with Printify tee product IDs.');
+  fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+  console.log("Updated ready-for-print/manifest.json with Printify tee product IDs.");
 
   // Gildan SF500 Hoodie (blueprint 1525) @ OPT OnDemand CZ (print_provider 30)
   const hoodieBlueprintId = 1525;
-  const hoodieColors = new Set(['Black', 'Charcoal', 'White']);
+  const hoodieColors = new Set(["Black", "Charcoal", "White"]);
   const hoodiePriceCents = 4999; // ~19 990 Ft
 
   const hoodieVariantData = await printifyRequest<{ variants: PrintifyVariant[] }>(
@@ -204,13 +207,17 @@ async function main(): Promise<void> {
     }));
 
   if (selectedHoodieVariants.length === 0) {
-    throw new Error('No matching hoodie variants found');
+    throw new Error("No matching hoodie variants found");
   }
-  console.log(`Selected ${selectedHoodieVariants.length} hoodie variants (Black, Charcoal, White / S–2XL)`);
+  console.log(
+    `Selected ${selectedHoodieVariants.length} hoodie variants (Black, Charcoal, White / S–2XL)`,
+  );
 
   for (const design of manifest.designs) {
     if (design.printify?.hoodie_product_id) {
-      console.log(`Skipping hoodie ${design.id} (already uploaded: ${design.printify.hoodie_product_id})`);
+      console.log(
+        `Skipping hoodie ${design.id} (already uploaded: ${design.printify.hoodie_product_id})`,
+      );
       continue;
     }
 
@@ -224,7 +231,7 @@ async function main(): Promise<void> {
       id: string;
       images?: Array<{ src: string }>;
     }>(`/shops/${shop.id}/products.json`, token, {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify({
         title: `${design.title} — Hoodie`,
         description: `${manifest.brand} — ${manifest.collection}. Gildan SF500 Softstyle Fleece Hoodie, első oldali (front-only) DTG nyomtatás.`,
@@ -236,7 +243,7 @@ async function main(): Promise<void> {
             variant_ids: selectedHoodieVariants.map((v) => v.id),
             placeholders: [
               {
-                position: 'back',
+                position: "back",
                 images: [
                   {
                     id: imageId,
@@ -261,8 +268,8 @@ async function main(): Promise<void> {
     console.log(`Created hoodie product ${hoodieProduct.id} for ${design.id}`);
   }
 
-  fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
-  console.log('Updated ready-for-print/manifest.json with Printify hoodie product IDs.');
+  fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+  console.log("Updated ready-for-print/manifest.json with Printify hoodie product IDs.");
 }
 
 main().catch((err) => {
