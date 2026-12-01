@@ -64,6 +64,7 @@ Stack-változást csendben, „mellékesen” bevezetni tilos. Részletek: `kg-s
 | `apps/jobs/` | Trigger.dev taskok (lapos szerkezet: `src/trigger/`, `src/domain/`, `src/adapters/`) |
 | `packages/woo-client/` | Store API + REST v3 kliens, Zod-sémák, webhook-aláírás |
 | `packages/brand-config/` | brandek: domainek, tokenek, Woo-végpontok, fizetési módok |
+| `packages/emails/` | React Email sablonok: közös brand-layout, render (HTML + plain-text), előnézet |
 | `packages/config/` | közös tsconfig, ESLint, Prettier presetek |
 | `wordpress/plugins/kg-headless/` | saját headless WooCommerce bővítmény (Store API checkout validáció, Omnibus, redirect) |
 | `wordpress/seed/` | brandenként paraméterezhető WP-CLI tesztadat-seed (`seed-brand.php`) és PHP unit-tesztek |
