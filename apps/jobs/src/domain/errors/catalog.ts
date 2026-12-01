@@ -78,6 +78,56 @@ export const jobErrorCatalog = {
     retryable: true,
     message: "Váratlan hiba történt a háttérjob futása közben.",
   },
+  "BILLINGO.UNAVAILABLE": {
+    status: 503,
+    retryable: true,
+    message: "A Billingo API átmenetileg nem érhető el.",
+  },
+  "BILLINGO.INVALID_RESPONSE": {
+    status: 502,
+    retryable: true,
+    message: "Érvénytelen válasz érkezett a Billingo API-tól.",
+  },
+  "BILLINGO.RATE_LIMITED": {
+    status: 429,
+    retryable: true,
+    message: "A Billingo API kéréskorlátja átmenetileg betelt.",
+  },
+  "BILLINGO.AUTH_FAILED": {
+    status: 401,
+    retryable: false,
+    message: "A Billingo API elutasította a hitelesítést vagy hiányzik az előfizetés.",
+  },
+  "BILLINGO.REJECTED": {
+    status: 422,
+    retryable: false,
+    message: "A Billingo API elutasította a kérést (érvénytelen adat).",
+  },
+  "INVOICE.ORDER_NOT_FOUND": {
+    status: 404,
+    retryable: false,
+    message: "A számlázandó rendelés nem található a WooCommerce-ben.",
+  },
+  "INVOICE.ORDER_NOT_PAID": {
+    status: 409,
+    retryable: false,
+    message: "A rendelés nincs fizetett állapotban, ezért nem számlázható.",
+  },
+  "INVOICE.MAPPING_FAILED": {
+    status: 422,
+    retryable: false,
+    message: "A rendelés adataiból nem állítható elő pontos számla; kézi ellenőrzés szükséges.",
+  },
+  "INVOICE.UNCERTAIN": {
+    status: 504,
+    retryable: false,
+    message: "A Billingo-számla kiállításának eredménye bizonytalan; kézi ellenőrzés szükséges.",
+  },
+  "INVOICE.PDF_NOT_READY": {
+    status: 503,
+    retryable: true,
+    message: "A Billingo-számla elkészült, de a nyilvános linkje még nem érhető el.",
+  },
 } as const satisfies Record<string, { status: number; retryable: boolean; message: string }>;
 
 export type JobErrorCode = keyof typeof jobErrorCatalog;

@@ -52,16 +52,114 @@ export const restProductBatchResponseSchema = z.object({
   delete: z.array(restBatchProductItemSchema).default([]),
 });
 
+/**
+ * A rendelés pénzösszegei a REST v3-ban stringek (adó nélküli nettó értékek, az adó külön mezőben, legfeljebb
+ * 6 tizedessel). Számlázás (KG-80) ezekből képzi a bruttó tételeket; a végösszeg forrása mindig a Woo.
+ */
+const restMoneySchema = z.string().default("0");
+
+/** Tételsoronkénti adóbontás: `id` a `tax_lines[].rate_id`-re mutat. */
+export const restOrderLineTaxSchema = z.object({
+  id: z.number().int(),
+  total: z.string().default(""),
+  subtotal: z.string().default(""),
+});
+
+export const restOrderAddressSchema = z.object({
+  first_name: z.string().default(""),
+  last_name: z.string().default(""),
+  company: z.string().default(""),
+  address_1: z.string().default(""),
+  address_2: z.string().default(""),
+  city: z.string().default(""),
+  state: z.string().default(""),
+  postcode: z.string().default(""),
+  country: z.string().default(""),
+  email: z.string().nullable().default(""),
+  phone: z.string().default(""),
+});
+
+export const restOrderLineItemSchema = z.object({
+  id: z.number().int().positive(),
+  name: z.string(),
+  product_id: z.number().int().nonnegative().default(0),
+  variation_id: z.number().int().nonnegative().default(0),
+  quantity: z.number(),
+  tax_class: z.string().default(""),
+  /** Kedvezmény előtti nettó sorösszeg. */
+  subtotal: restMoneySchema,
+  subtotal_tax: restMoneySchema,
+  /** Kedvezmény utáni nettó sorösszeg. */
+  total: restMoneySchema,
+  total_tax: restMoneySchema,
+  taxes: z.array(restOrderLineTaxSchema).default([]),
+  sku: z.string().nullable().default(""),
+  meta_data: z.array(restMetaDataSchema).default([]),
+});
+
+export const restOrderCouponLineSchema = z.object({
+  id: z.number().int().positive(),
+  code: z.string(),
+  /** A kupon nettó kedvezménye (adó nélkül). */
+  discount: restMoneySchema,
+  discount_tax: restMoneySchema,
+});
+
+export const restOrderShippingLineSchema = z.object({
+  id: z.number().int().positive(),
+  method_title: z.string().default(""),
+  method_id: z.string().default(""),
+  total: restMoneySchema,
+  total_tax: restMoneySchema,
+  taxes: z.array(restOrderLineTaxSchema).default([]),
+});
+
+export const restOrderFeeLineSchema = z.object({
+  id: z.number().int().positive(),
+  name: z.string(),
+  tax_class: z.string().default(""),
+  tax_status: z.string().default("taxable"),
+  total: restMoneySchema,
+  total_tax: restMoneySchema,
+  taxes: z.array(restOrderLineTaxSchema).default([]),
+});
+
+export const restOrderTaxLineSchema = z.object({
+  id: z.number().int().positive(),
+  rate_id: z.number().int(),
+  rate_code: z.string().default(""),
+  label: z.string().default(""),
+  compound: z.boolean().default(false),
+  tax_total: restMoneySchema,
+  shipping_tax_total: restMoneySchema,
+  /** WooCommerce 5.7+; hiányában az ÁFA-kulcs nem határozható meg. */
+  rate_percent: z.number().nonnegative().optional(),
+});
+
 export const restOrderSchema = z.object({
   id: z.number().int().positive(),
   number: z.string().default(""),
   order_key: z.string().default(""),
   status: z.string(),
   currency: z.string().length(3),
+  prices_include_tax: z.boolean().default(false),
+  /** A bolt időzónájában (`YYYY-MM-DDTHH:mm:ss`), fizetés előtt `null`. */
+  date_paid: z.string().nullable().default(null),
+  discount_total: restMoneySchema,
+  discount_tax: restMoneySchema,
+  shipping_total: restMoneySchema,
+  shipping_tax: restMoneySchema,
   total: z.string(),
+  total_tax: restMoneySchema,
   customer_id: z.number().int().nonnegative().default(0),
+  billing: restOrderAddressSchema.optional(),
   payment_method: z.string().default(""),
   transaction_id: z.string().default(""),
+  line_items: z.array(restOrderLineItemSchema).default([]),
+  tax_lines: z.array(restOrderTaxLineSchema).default([]),
+  shipping_lines: z.array(restOrderShippingLineSchema).default([]),
+  fee_lines: z.array(restOrderFeeLineSchema).default([]),
+  coupon_lines: z.array(restOrderCouponLineSchema).default([]),
   meta_data: z.array(restMetaDataSchema).default([]),
 });
 
@@ -78,4 +176,11 @@ export type RestBatchError = z.infer<typeof restBatchErrorSchema>;
 export type RestBatchProductItem = z.infer<typeof restBatchProductItemSchema>;
 export type RestProductBatchResponse = z.infer<typeof restProductBatchResponseSchema>;
 export type RestOrder = z.infer<typeof restOrderSchema>;
+export type RestOrderAddress = z.infer<typeof restOrderAddressSchema>;
+export type RestOrderLineTax = z.infer<typeof restOrderLineTaxSchema>;
+export type RestOrderLineItem = z.infer<typeof restOrderLineItemSchema>;
+export type RestOrderCouponLine = z.infer<typeof restOrderCouponLineSchema>;
+export type RestOrderShippingLine = z.infer<typeof restOrderShippingLineSchema>;
+export type RestOrderFeeLine = z.infer<typeof restOrderFeeLineSchema>;
+export type RestOrderTaxLine = z.infer<typeof restOrderTaxLineSchema>;
 export type RestOrderNote = z.infer<typeof restOrderNoteSchema>;

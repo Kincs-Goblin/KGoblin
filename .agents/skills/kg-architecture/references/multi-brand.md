@@ -31,7 +31,7 @@ Brandenként egy típusos objektum (Zod-dal validálva build időben):
 | `payments` | `["stripe", "barion", "simplepay"]` | csak megjelenítési sorrend és engedélyezés; a forrás a Woo |
 | `analytics` | Meta pixel ID, PostHog projekt, GA/Merchant ID | publikus ID-k; a CAPI-token env-ben. Még nincs a sémában: a mérés bekötésekor kerül be |
 | `search` | Meilisearch index neve | `products_<brand>` |
-| `billingo` | `{ apiKeyEnv: "BILLINGO_GAMER_API_KEY", blockId }` | a kulcs értéke csak Trigger.dev env-ben; még nincs a sémában: a `KG-16` számlázás bekötésekor kerül be (ADR-0015) |
+| `billingo` | `{ apiKeyEnv: "BILLINGO_GAMER_API_KEY", blockId }` | a kulcs értéke csak Trigger.dev env-ben; a sémában opcionális (`KG-80`), nélküle a brand nem számláz (fail-closed); a gamer `blockId` a `KG-83` sandbox-beüzemeléskor kerül be (ADR-0015) |
 
 ## Elkülönítés (kockázatos terület)
 

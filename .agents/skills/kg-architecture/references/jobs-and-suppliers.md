@@ -43,11 +43,12 @@ apps/jobs/src/
 
 ## Billingo
 
-A számlázás a Trigger.dev `issue-invoice` taskjában fut majd (`apps/jobs/src/adapters/billingo/`, `KG-16`), a Billingo API
-v3-mal (ADR-0015); Woo Billingo-plugint nem használunk:
+A számlázás a Trigger.dev `issue-invoice` taskjában fut (`apps/jobs/src/trigger/issue-invoice.ts`, adapter:
+`apps/jobs/src/adapters/billingo/`, logika: `apps/jobs/src/domain/invoice/`; `KG-80`), a Billingo API v3-mal
+(ADR-0015); Woo Billingo-plugint nem használunk. Részletek és meta-kulcsok: `apps/jobs/README.md`.
 
 - **Idempotencia és bizonytalan eset:** Trigger.dev kulcs (`issue-invoice:<brand>:<orderId>`) és Billingo `vendor_id`
-  egyedi kulcs; bizonytalan `POST /documents` válasz után előzetes ellenőrzés a `GET /documents/vendor/{vendor_id}`
+  egyedi kulcs (`kg-<brand>-<orderId>`); bizonytalan `POST /documents` válasz után előzetes ellenőrzés a `GET /documents/vendor/{vendor_id}`
   végponton. Ha maga a `vendor_id` lekérdezés is hibás vagy bizonytalan, nincs vak automatikus újralétrehozás:
   a rendelés `invoice_uncertain` állapotba kerül, riasztás megy, és kézi ellenőrzés következik.
 - **Céges adatok és tételek:** a Woo REST v3-ból beolvasott `kg-headless` HPOS-mezőkkel (`_billing_is_company`,

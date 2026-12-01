@@ -17,4 +17,9 @@ export default defineConfig({
     },
   },
   dirs: ["./src/trigger"],
+  build: {
+    // A `@kg/woo-client/rest` belépési pontja `server-only`; szerveroldali futásként a `react-server`
+    // feltétellel a csomag üres modulra oldódik fel (a böngészős bundle-ben továbbra is hibát dob).
+    conditions: ["react-server"],
+  },
 });
