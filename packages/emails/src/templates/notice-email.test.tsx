@@ -75,13 +75,22 @@ describe("EmailLayout", () => {
     }
   });
 
-  it("sötét módhoz a brand sötét palettáját adja meg a prefers-color-scheme blokkban", async () => {
+  it("a gomb csak https/mailto/tel linket fogad el, a javascript: sémát elutasítja", async () => {
     const props = sampleNoticeProps(base.id);
-    const { html } = await renderEmail(<NoticeEmail {...props} />);
+    await expect(
+      renderEmail(
+        <NoticeEmail {...props} action={{ label: "Katt", href: "javascript:alert(1)" }} />,
+      ),
+    ).rejects.toThrow(/Nem engedélyezett séma/);
+  });
 
-    expect(html).toContain('name="color-scheme" content="light dark"');
-    expect(html).toContain("@media (prefers-color-scheme: dark)");
-    expect(html).toContain(props.brand.palette.dark.background);
+  it("a gomb href-jében az idézőjel nem tör ki az attribútumból", async () => {
+    const props = sampleNoticeProps(base.id);
+    const href = 'https://example.com/?q="><script>alert(1)</script>';
+    const { html } = await renderEmail(<NoticeEmail {...props} action={{ label: "Katt", href }} />);
+
+    expect(html).not.toContain('"><script>');
+    expect(html).toContain("https://example.com/?q=&quot;&gt;&lt;script&gt;");
   });
 
   it("a sablonadatot escape-eli (felhasználói név nem injektálhat HTML-t)", async () => {

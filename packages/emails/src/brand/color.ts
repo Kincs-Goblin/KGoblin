@@ -1,9 +1,10 @@
 /**
  * A brand-téma `oklch()` tokenjei a levelezőkliensekben nem működnek, ezért a layout hexre váltja őket.
- * Az alfa-csatornát elhagyjuk: emailben csak fedő szín megbízható.
+ * Az alfa-csatornát elhagyjuk: emailben csak fedő szín megbízható. Támogatott alak: `oklch(L[%] C H[deg])`,
+ * a hue negatív is lehet; `turn`, `none` és százalékos chroma nem.
  */
 const OKLCH_PATTERN =
-  /^oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)(?:deg)?\s*(?:\/\s*[\d.]+%?\s*)?\)$/i;
+  /^oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+(-?[\d.]+)(?:deg)?\s*(?:\/\s*[\d.]+%?\s*)?\)$/i;
 const HEX_PATTERN = /^#[0-9a-f]{6}$/i;
 
 function toSrgbChannel(linear: number): number {
@@ -15,13 +16,16 @@ function toHexByte(value: number): string {
   return value.toString(16).padStart(2, "0");
 }
 
-/** `oklch(L C H [/ A])` vagy `#rrggbb` → `#rrggbb`; más formátumra `undefined` (a hívó alapértéket ad). */
-export function cssColorToHex(value: string): string | undefined {
+/**
+ * `oklch(L C H [/ A])` vagy `#rrggbb` → `#rrggbb`. Más alakra hibát dob: egy nem várt téma-token ne essen
+ * csendben alapszínre, hanem a brandek tesztjén bukjon el.
+ */
+export function cssColorToHex(value: string): string {
   const trimmed = value.trim();
   if (HEX_PATTERN.test(trimmed)) return trimmed.toLowerCase();
 
   const match = OKLCH_PATTERN.exec(trimmed);
-  if (!match) return undefined;
+  if (!match) throw new Error(`Emailhez nem konvertálható színérték: ${trimmed}`);
   const [, rawL, percent, rawC, rawH] = match;
   const lightness = Number(rawL) / (percent ? 100 : 1);
   const chroma = Number(rawC);

@@ -127,6 +127,7 @@ pnpm format:check                          # Prettier (a CI is futtatja)
 pnpm turbo run typecheck lint test build   # quality gate; a web lintje a Steigert is futtatja
 # CI=1 mellett (CI, sok agent-harness) a build, a dev és a start is kéri: helyben NEXT_PUBLIC_APP_ENV=local
 pnpm --filter @kg/web test:e2e             # Playwright smoke (desktop + mobil)
+pnpm --filter @kg/emails preview           # React Email előnézet: http://localhost:3010
 ```
 
 A CI (GitHub Actions, `.github/workflows/ci.yml`) ugyanezt futtatja minden `main`-re és `demo`-ra menő PR-on

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Button, Heading, Text } from "react-email";
 
 import { useEmailBrand } from "./brand-context";
+import { assertSafeHref } from "./safe-href";
 
 /** Tartalom-elemek a layout palettájával; a sablonok (KG-86) ezekből épülnek, nem saját színből. */
 export function EmailHeading({ children }: { children: ReactNode }) {
@@ -46,7 +47,7 @@ export function EmailButton({ href, children }: { href: string; children: ReactN
   const { light } = brand.palette;
   return (
     <Button
-      href={href}
+      href={assertSafeHref(href)}
       className="kg-button"
       style={{
         display: "inline-block",

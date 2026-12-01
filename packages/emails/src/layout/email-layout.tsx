@@ -1,6 +1,6 @@
 import type { EmailPalette } from "@kg/brand-config";
 import type { ReactNode } from "react";
-import { Body, Container, Head, Hr, Html, Img, Link, Preview, Section, Text } from "react-email";
+import { Container, Head, Hr, Html, Img, Link, Preview, Section, Text } from "react-email";
 
 import type { EmailBrand } from "../brand/email-brand";
 import { layoutTexts } from "../texts";
@@ -17,21 +17,25 @@ export interface EmailLayoutProps {
  * Sötét mód: a világos alap inline stílusban van (Outlook és Gmail ezt látja), a `prefers-color-scheme`-et
  * ismerő kliensek (Apple Mail, iOS, Outlook.com egy része) a brand sötét palettájára váltanak. Mobil: 600 px-es
  * fluid konténer, keskeny kijelzőn kisebb belső margó. A paletta értékei sémával validált hexek.
+ *
+ * Minden elem, amelynek inline háttér-, szöveg- vagy keretszíne van, `kg-*` osztályt kap, és ide tartozik
+ * hozzá sötét szabály (a teszt ellenőrzi). A react-email `Section`/`Container` a paddinget a belső `<td>`-re
+ * teszi, ezért a mobil-szabály a `tdClassName`-re (`*-inner`) vonatkozik.
  */
 function layoutCss(dark: EmailPalette): string {
   return `
 :root { color-scheme: light dark; supported-color-schemes: light dark; }
 @media (prefers-color-scheme: dark) {
   .kg-body { background-color: ${dark.background} !important; }
-  .kg-surface { background-color: ${dark.surface} !important; border-color: ${dark.border} !important; }
+  .kg-surface { background-color: ${dark.surface} !important; border-color: ${dark.border} !important; border-top-color: ${dark.primary} !important; }
   .kg-text { color: ${dark.text} !important; }
   .kg-muted { color: ${dark.mutedText} !important; }
   .kg-rule { border-color: ${dark.border} !important; }
   .kg-button { background-color: ${dark.primary} !important; color: ${dark.primaryText} !important; }
 }
 @media only screen and (max-width: 620px) {
-  .kg-container { padding: 16px 8px !important; }
-  .kg-surface { padding: 24px 16px !important; }
+  .kg-container-inner { padding: 16px 8px !important; }
+  .kg-surface-inner { padding: 24px 16px !important; }
 }`;
 }
 
@@ -39,7 +43,11 @@ function BrandHeader({ brand }: { brand: EmailBrand }) {
   const { light } = brand.palette;
   return (
     <Section style={{ padding: "8px 0 16px", textAlign: "center" }}>
-      <Link href={brand.origin} style={{ textDecoration: "none" }}>
+      <Link
+        className="kg-text"
+        href={brand.origin}
+        style={{ color: light.text, textDecoration: "none" }}
+      >
         {brand.logo ? (
           <Img
             src={brand.logo.src}
@@ -141,36 +149,47 @@ export function EmailLayout({ brand, preview, children }: EmailLayoutProps) {
           <style>{layoutCss(dark)}</style>
         </Head>
         <Preview>{preview}</Preview>
-        <Body
+        {/*
+          Nem a react-email `Body`-t használjuk: az a háttérszínt egy osztály nélküli belső `<td>`-re is ráteszi,
+          amit a sötét szabály nem ér el. A háttér a `<body>`-n (a tartalom alatti sáv) és a teljes szélességű
+          wrapper-táblán is ott van (a Gmail a `<body>` stílusát eldobja), mindkettő `kg-body` osztállyal.
+        */}
+        <body
           lang={brand.lang}
+          dir="ltr"
           className="kg-body"
-          style={{
-            margin: 0,
-            backgroundColor: light.background,
-            fontFamily: brand.fonts.body,
-          }}
+          style={{ margin: 0, padding: 0, backgroundColor: light.background }}
         >
-          <Container
-            className="kg-container"
-            style={{ width: "100%", maxWidth: "600px", padding: "24px 12px" }}
+          <Section
+            className="kg-body"
+            style={{ backgroundColor: light.background, fontFamily: brand.fonts.body }}
           >
-            <BrandHeader brand={brand} />
-            <Section
-              className="kg-surface"
-              style={{
-                backgroundColor: light.surface,
-                border: `1px solid ${light.border}`,
-                borderTop: `4px solid ${light.primary}`,
-                borderRadius: "8px",
-                padding: "32px 28px",
-              }}
+            <Container
+              tdClassName="kg-container-inner"
+              style={{ width: "100%", maxWidth: "600px", padding: "24px 12px" }}
             >
-              {children}
-            </Section>
-            <Hr className="kg-rule" style={{ borderColor: light.border, margin: "24px 0 0" }} />
-            <BrandFooter brand={brand} />
-          </Container>
-        </Body>
+              <BrandHeader brand={brand} />
+              <Section
+                className="kg-surface"
+                tdClassName="kg-surface-inner"
+                style={{
+                  backgroundColor: light.surface,
+                  border: `1px solid ${light.border}`,
+                  borderTop: `4px solid ${light.primary}`,
+                  borderRadius: "8px",
+                  padding: "32px 28px",
+                }}
+              >
+                {children}
+              </Section>
+              <Hr
+                className="kg-rule"
+                style={{ borderTop: `1px solid ${light.border}`, margin: "24px 0 0" }}
+              />
+              <BrandFooter brand={brand} />
+            </Container>
+          </Section>
+        </body>
       </Html>
     </EmailBrandContext.Provider>
   );

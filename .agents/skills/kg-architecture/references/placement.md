@@ -72,7 +72,8 @@ A React Email sablonok saját workspace-csomagban vannak, nem az `apps/jobs/src/
 - **Előnézet és teszt önállóan:** a `react-email dev` szerver (`pnpm --filter @kg/emails preview`, port 3010) és
   a snapshot-tesztek Trigger.dev nélkül futnak; a sablonnal dolgozónak nem kell a jobs környezete.
 - **Tiszta határ:** a csomag csak renderel (`renderEmail` → `{ html, text }`), nem küld, nem ír logot és nem
-  ismer titkot. A küldés, az idempotencia és a Resend-kulcs az `apps/jobs` (`adapters/resend`, `send-email`).
+  ismer titkot. A küldés, az idempotencia és a Resend-kulcs az `apps/jobs`-ban lesz (tervezett:
+  `adapters/resend` és `send-email` task, KG-85).
 - **Brand a configból:** a layout a `packages/brand-config` téma-tokenjeiből és opcionális `email` blokkjából
   (logó, jogi adat, elérhetőség, színfelülírás) dolgozik; a hiányzó mezőt alapérték pótolja.
 

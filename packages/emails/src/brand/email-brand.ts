@@ -36,28 +36,17 @@ const fontStacks: Record<FontKey, string> = {
 };
 
 /** Semleges, világos alap: a témák többsége sötét, a világos levél viszont minden kliensben olvasható. */
-const neutralLight: EmailPalette = {
+const neutralLight: Omit<EmailPalette, "primary" | "primaryText"> = {
   background: "#f4f1ea",
   surface: "#ffffff",
   text: "#1f1a14",
   mutedText: "#5c534a",
-  primary: "#1f1a14",
-  primaryText: "#ffffff",
   border: "#e2dccf",
 };
 
-const neutralDark: EmailPalette = {
-  background: "#16130f",
-  surface: "#221d18",
-  text: "#f2ede4",
-  mutedText: "#c2b8aa",
-  primary: "#f2ede4",
-  primaryText: "#16130f",
-  border: "#4a4036",
-};
-
-function themeHex(brand: Brand, token: ColorTokenName, fallback: string): string {
-  return cssColorToHex(brand.theme.colors[token]) ?? fallback;
+/** Nem konvertálható tokenre hibát dob (lásd `cssColorToHex`); a brandek kontraszttesztje ezt megfogja. */
+function themeHex(brand: Brand, token: ColorTokenName): string {
+  return cssColorToHex(brand.theme.colors[token]);
 }
 
 /**
@@ -65,18 +54,18 @@ function themeHex(brand: Brand, token: ColorTokenName, fallback: string): string
  * semleges, csak az elsődleges (gomb) szín jön a témából. A `brand.email.colors` mindkettőt felülírhatja.
  */
 function resolvePalette(brand: Brand): EmailBrand["palette"] {
-  const primary = themeHex(brand, "primary", neutralLight.primary);
-  const primaryText = themeHex(brand, "primary-foreground", neutralLight.primaryText);
+  const primary = themeHex(brand, "primary");
+  const primaryText = themeHex(brand, "primary-foreground");
 
   const light: EmailPalette = { ...neutralLight, primary, primaryText };
   const dark: EmailPalette = {
-    background: themeHex(brand, "background", neutralDark.background),
-    surface: themeHex(brand, "card", neutralDark.surface),
-    text: themeHex(brand, "card-foreground", neutralDark.text),
-    mutedText: themeHex(brand, "muted-foreground", neutralDark.mutedText),
+    background: themeHex(brand, "background"),
+    surface: themeHex(brand, "card"),
+    text: themeHex(brand, "card-foreground"),
+    mutedText: themeHex(brand, "muted-foreground"),
     primary,
     primaryText,
-    border: themeHex(brand, "border", neutralDark.border),
+    border: themeHex(brand, "border"),
   };
 
   return {

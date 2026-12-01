@@ -1,18 +1,21 @@
 # packages/emails
 
 React Email sablonrendszer (KG-84): közös brand-layout, HTML + plain-text render, előnézeti szerver. A csomag
-csak renderel; a küldés (Resend) az `apps/jobs` `send-email` taskjában van (KG-85). Helyének indoklása:
+csak renderel; a küldés (Resend) az `apps/jobs` tervezett `send-email` taskjában lesz (KG-85). Helyének indoklása:
 `.agents/skills/kg-architecture/references/placement.md` → „Email-sablonok”.
 
 - **`resolveEmailBrand(brand)`:** a brand-configból a layout bemenete. A sötét paletta a téma `oklch()`
   tokenjeiből hexre számolódik (a levelezőkliensek nem ismerik az `oklch()`-t), a világos semleges alap a téma
-  elsődleges színével. A `brand.email` blokk (logó, `colors.light`/`colors.dark`, `legal`, `contact`) opcionális:
+  elsődleges színével. Nem konvertálható token (pl. `turn`, `none`, `rgb()`) hibát dob, nem esik csendben
+  alapszínre. A `brand.email` blokk (logó, `colors.light`/`colors.dark`, `legal`, `contact`) opcionális:
   logó nélkül a brand neve a fejléc, jogi adat nélkül a lábléc csak a webshop linkjét és a `footerNote`-ot mutatja.
 - **`EmailLayout`:** fejléc (logó vagy név, a webshopra linkelve), tartalomkártya, lábléc jogi adatokkal és
   elérhetőséggel. Világos alap inline stílusban; `prefers-color-scheme: dark` blokk a brand sötét palettájával;
-  600 px-es fluid konténer, keskeny kijelzőn kisebb margó.
+  600 px-es fluid konténer, keskeny kijelzőn kisebb margó. Minden inline színes elemhez `kg-*` osztály és sötét
+  szabály tartozik; a teszt szerkezetileg ellenőrzi.
 - **`EmailHeading`, `EmailText`, `EmailButton`:** a layout palettáját használó tartalom-elemek; sablonban
-  saját szín helyett ezeket használd.
+  saját szín helyett ezeket használd. Az `EmailButton` csak abszolút `https:`, `mailto:` vagy `tel:` linket fogad
+  el, más sémánál a render hibát dob.
 - **`renderEmail(element)`:** `{ html, text }`; a plain-text ugyanabból a sablonból készül (az előnézeti sor
   kimarad belőle). Nem logol, mert a sablonadat személyes adatot tartalmazhat.
 - **`NoticeEmail`:** minta sablon a rendszerhez; a konkrét tranzakciós sablonok a KG-86-ban készülnek.
