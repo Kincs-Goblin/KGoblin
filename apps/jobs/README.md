@@ -28,3 +28,12 @@ Tervezett taskok, idempotencia, újrapróba és beszállítói szabályok:
    ```bash
    pnpm --filter @kg/jobs run deploy
    ```
+
+## Beszállítói adapter
+
+A beszállító-független szerződés a `src/domain/suppliers/` alatt van (`SupplierPort`: `fetchCatalog`, `placeOrder`,
+`getOrderStatus`; műveletenként engedett `SUPPLIER.*` hibakódok). A `placeOrder` küldés utáni hibája
+`SUPPLIER.ORDER_FORWARD_UNCERTAIN`: ilyenkor nincs vak újrapróba. Az adaptert a `SUPPLIER_ADAPTER` változó
+választja ki: üresen lokálisan és tesztben a determinisztikus fake fut (`src/adapters/suppliers/fake/`,
+konfigurálható hibákkal), `NODE_ENV=production` mellett a változó kötelező. Valódi beszállító csak kifejezett
+beállításra.

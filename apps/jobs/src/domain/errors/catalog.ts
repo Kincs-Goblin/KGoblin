@@ -78,6 +78,26 @@ export const jobErrorCatalog = {
     retryable: true,
     message: "Váratlan hiba történt a háttérjob futása közben.",
   },
+  "SUPPLIER.UNAVAILABLE": {
+    status: 503,
+    retryable: true,
+    message: "A beszállító átmenetileg nem érhető el.",
+  },
+  "SUPPLIER.INVALID_RESPONSE": {
+    status: 502,
+    retryable: true,
+    message: "Érvénytelen válasz érkezett a beszállítótól.",
+  },
+  "SUPPLIER.ORDER_REJECTED": {
+    status: 409,
+    retryable: false,
+    message: "A beszállító elutasította a rendelést.",
+  },
+  "SUPPLIER.ORDER_NOT_FOUND": {
+    status: 404,
+    retryable: false,
+    message: "A rendelés nem található a beszállítónál.",
+  },
 } as const satisfies Record<string, { status: number; retryable: boolean; message: string }>;
 
 export type JobErrorCode = keyof typeof jobErrorCatalog;
