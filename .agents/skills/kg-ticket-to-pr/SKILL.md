@@ -161,7 +161,8 @@ Eredménysor a PR-ba: `Review: <modell>, friss session, normál - 2/3 kör, jóv
   ellenőrzött; ami még nincs meg, jövő időben és követő ticketre hivatkozva szerepel (kulcs, vagy ha még nincs:
   javasolt cím a PR-leírásban; a Jira-ticket létrehozása kifejezett kérésre).
 - A **Stack-változás** jelölőnégyzetet pipáld, ha a PR ADR-t vagy `kg-stack` módosítást tartalmaz.
-- Reviewer: a másik fejlesztő (CODEOWNERS), opcionálisan; a merge-hez nem kell a jóváhagyása. WIP-limit:
+- Review: a szerző felel érte (a 4-5. lépés AI review-ciklusa); GitHub-reviewert ne kérj fel, a másik
+  fejlesztőt csak kifejezett kérésre. WIP-limit:
   fejlesztőnként legfeljebb 2 nyitott PR.
 
 ## 7. PR után

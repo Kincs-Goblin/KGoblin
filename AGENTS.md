@@ -10,7 +10,7 @@ további niche-shopok jönnek ugyanarra a kódbázisra. Egy Next.js frontend dom
 brandeket; minden brand mögött saját WordPress + WooCommerce backend van.
 
 - Csapat: **SMark2256** és **ricsmond12**, egyenrangú szerepben: mindketten bármilyen ticketet, release-t,
-  demót és hotfixet vihetnek. A szerep PR-onként dől el: aki nyitja, a **szerző**; a **másik fejlesztő**
+  demót és hotfixet vihetnek. A szerep PR-onként dől el: aki nyitja, a **szerző**, és a review-ért is ő felel; a **másik fejlesztő**
   opcionálisan review-zhat.
 - **Merge-kapu:** zöld CI (a `main`-re és a `demo`-ra menő PR-okon; ADR-0011) + lezárt
   független AI review-ciklus + **bármelyik fejlesztő kifejezett „mehet”-je** (a szerzőé is elég). A másik
