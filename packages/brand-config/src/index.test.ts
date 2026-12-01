@@ -139,4 +139,26 @@ describe("pricingSchema", () => {
       }).success,
     ).toBe(false);
   });
+
+  it("a kerekítési sávok határán nem engedi visszaugrani az árat", () => {
+    // 9 999 → 10 990, de 10 000 → 10 000: az olcsóbb beszerzés drágább lenne.
+    expect(
+      pricingSchema.safeParse({
+        defaultRule: { percentBasisPoints: 0 },
+        rounding: [
+          { belowMinor: 10000, step: 1000, ending: 990 },
+          { step: 10, ending: 0 },
+        ],
+      }).success,
+    ).toBe(false);
+    expect(
+      pricingSchema.safeParse({
+        defaultRule: { percentBasisPoints: 0 },
+        rounding: [
+          { belowMinor: 10000, step: 100, ending: 90 },
+          { step: 1000, ending: 990 },
+        ],
+      }).success,
+    ).toBe(true);
+  });
 });

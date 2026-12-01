@@ -3,7 +3,7 @@
 Brandenként egy típusos, Zod-dal validált config (`src/brands/<id>.ts`), a `src/index.ts`-ben regisztrálva.
 Mezők: `id`, `name`, `domains`, `woo.baseUrlEnv` (csak az env-változó neve), `locale`, `currency`,
 `theme` (szín-, radius-, árnyék- és font-tokenek), `texts`, `payments`, `search`, opcionális `pricing` (árrés,
-ÁFA, kerekítés; az `apps/jobs` `domain/pricing` használja, alapértékek: `pricingDefaults`). Titok nem kerül ide.
+ÁFA, kerekítés; az `apps/jobs` `domain/pricing` használja, alapértékek: `pricingDefaults`). Titok nem kerül ide; a `pricing` blokk üzleti adat, kliens-komponens nem kaphatja meg.
 
 - `resolveBrandByHost(host)`: a `proxy.ts` ezzel választ brandet; ismeretlen hostra `undefined` (fail-closed).
 - `themeToCssVars(theme)`: a tokenekből CSS-változók; az `apps/web` a brand-layoutban teszi a lapra, a

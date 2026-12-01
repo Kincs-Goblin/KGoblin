@@ -105,6 +105,27 @@ const roundingTierSchema = z
   })
   .refine((tier) => tier.ending < tier.step, "A kerekítési végződés kisebb a lépésköznél");
 
+/** Az `apps/jobs` `domain/pricing` `roundUpToEnding` tükre (a brand-config nem importálhat a jobsból). */
+function roundUpToEnding(amount: number, step: number, ending: number): number {
+  return amount + ((ending - (amount % step) + step) % step);
+}
+
+/**
+ * A sávot a nem kerekített ár választja, a kerekítés felfelé visz, ezért sávhatáron az ár visszaugorhat (olcsóbb
+ * beszerzés, drágább eladási ár). Sávon belül a kerekítés monoton, így elég a szomszédos határokat összevetni.
+ */
+function isMonotonicRounding(tiers: readonly z.infer<typeof roundingTierSchema>[]): boolean {
+  return tiers.every((tier, index) => {
+    const next = tiers[index + 1];
+    if (!next || tier.belowMinor === undefined) return true;
+    const limit = tier.belowMinor;
+    return (
+      roundUpToEnding(limit - 1, tier.step, tier.ending) <=
+      roundUpToEnding(limit, next.step, next.ending)
+    );
+  });
+}
+
 export const pricingSchema = z
   .object({
     /** A beszállítói ár tartalmazza-e az ÁFA-t (alapértelmezés: nem, nettó). */
@@ -143,6 +164,10 @@ export const pricingSchema = z
                 (index === 0 || tier.belowMinor > tiers[index - 1]!.belowMinor!),
           ),
         "A kerekítési sávok felső határa növekvő, és csak az utolsó sáv határ nélküli",
+      )
+      .refine(
+        isMonotonicRounding,
+        "A kerekítési sávok határán a kerekített ár nem csökkenhet (drágább beszerzés nem lehet olcsóbb)",
       )
       .optional(),
   })
