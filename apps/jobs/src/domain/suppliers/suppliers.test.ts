@@ -142,6 +142,9 @@ describe("suppliers domain: resolveSupplierAdapterName", () => {
 
   it.each<[string, NodeJS.ProcessEnv]>([
     ["hiányzó változó élesben (fail-closed)", { NODE_ENV: "production" }],
+    ["hiányzó változó staging környezetben", { NODE_ENV: "staging" }],
+    ["hiányzó változó NODE_ENV nélkül", {}],
+    ["üres változó élesben", { NODE_ENV: "production", SUPPLIER_ADAPTER: "  " }],
     ["ismeretlen adapter", { NODE_ENV: "test", SUPPLIER_ADAPTER: "acme" }],
   ])("%s → JOB.CONFIG_MISSING", (_case, env) => {
     const error = catchError(() => resolveSupplierAdapterName(env));

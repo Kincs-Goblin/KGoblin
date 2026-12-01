@@ -5,21 +5,25 @@ export const supplierAdapterNames = ["fake"] as const;
 
 export type SupplierAdapterName = (typeof supplierAdapterNames)[number];
 
+/** Csak ezekben a `NODE_ENV` értékekben van a `SUPPLIER_ADAPTER`-nek alapértéke (fake). */
+const fakeDefaultEnvs: ReadonlySet<string> = new Set(["development", "test"]);
+
 function isSupplierAdapterName(value: string): value is SupplierAdapterName {
   return (supplierAdapterNames as readonly string[]).includes(value);
 }
 
 /**
  * A használt beszállítói adapter a `SUPPLIER_ADAPTER` változóból.
- * Lokálisan és tesztben üres értéknél a fake fut, így valódi beszállító csak kifejezett beállításra.
- * `NODE_ENV=production` mellett nincs alapérték (fail-closed): ott kötelező kimondani, melyik adapter fut.
+ * Üres értéknél csak `NODE_ENV=development` vagy `test` mellett fut a fake, így valódi beszállító csak kifejezett
+ * beállításra. Minden más környezetben (hiányzó, `production`, `staging` stb. `NODE_ENV`) nincs alapérték
+ * (fail-closed): ott kötelező kimondani, melyik adapter fut, így deployolt workerben sem megy csendben a fake-hez rendelés.
  */
 export function resolveSupplierAdapterName(
   raw: NodeJS.ProcessEnv = process.env,
 ): SupplierAdapterName {
   const value = raw.SUPPLIER_ADAPTER?.trim().toLowerCase();
   if (!value) {
-    if (raw.NODE_ENV === "production") {
+    if (!fakeDefaultEnvs.has(raw.NODE_ENV ?? "")) {
       throw new AppError("JOB.CONFIG_MISSING", {
         internalReason: "Hiányzó kötelező környezeti változó: SUPPLIER_ADAPTER",
       });

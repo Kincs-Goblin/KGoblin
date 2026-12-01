@@ -323,4 +323,13 @@ describe("beszállítói adapter kiválasztása", () => {
     const catalog = await adapter.fetchCatalog();
     expect(catalog.items.every((item) => item.supplierSku.startsWith("FAKE-"))).toBe(true);
   });
+
+  it.each<[string, NodeJS.ProcessEnv]>([
+    ["élesben", { NODE_ENV: "production" }],
+    ["NODE_ENV nélkül", {}],
+  ])("hiányzó SUPPLIER_ADAPTER %s → JOB.CONFIG_MISSING, nincs csendes fake", (_case, env) => {
+    expect(() => createSupplierAdapterFromEnv(env)).toThrowError(
+      expect.objectContaining({ code: "JOB.CONFIG_MISSING" }),
+    );
+  });
 });

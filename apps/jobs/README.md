@@ -34,6 +34,8 @@ Tervezett taskok, idempotencia, újrapróba és beszállítói szabályok:
 A beszállító-független szerződés a `src/domain/suppliers/` alatt van (`SupplierPort`: `fetchCatalog`, `placeOrder`,
 `getOrderStatus`; műveletenként engedett `SUPPLIER.*` hibakódok). A `placeOrder` küldés utáni hibája
 `SUPPLIER.ORDER_FORWARD_UNCERTAIN`: ilyenkor nincs vak újrapróba. Az adaptert a `SUPPLIER_ADAPTER` változó
-választja ki: üresen lokálisan és tesztben a determinisztikus fake fut (`src/adapters/suppliers/fake/`,
-konfigurálható hibákkal), `NODE_ENV=production` mellett a változó kötelező. Valódi beszállító csak kifejezett
-beállításra.
+választja ki: üresen csak `NODE_ENV=development` vagy `test` mellett fut a determinisztikus fake
+(`src/adapters/suppliers/fake/`, konfigurálható hibákkal), minden más környezetben (deployolt Trigger.dev worker, demo,
+éles) a változó kötelező, a demóban `SUPPLIER_ADAPTER=fake`. A fake állapota példányonként él: a
+`createSupplierAdapterFromEnv` minden híváskor új példányt ad, ezért a taskok közti lokális E2E-hez (KG-73, KG-74)
+közös példány kell. Valódi beszállító csak kifejezett beállításra.
