@@ -135,8 +135,8 @@ Eredménysor a PR-ba: `Review: <modell>, friss session, normál - 2/3 kör, jóv
   Változások együtt legfeljebb kb. 10 sor. Az üres template-kommenteket töröld; a „Figyelni” rész csak
   akkor kell, ha van benne valami.
 - A **Stack-változás** jelölőnégyzetet pipáld, ha a PR ADR-t vagy `kg-stack` módosítást tartalmaz.
-- Reviewer: a PR szerzője (a 4-5. lépés AI review-ciklusával); automatikus review-kérés nincs, a másik
-  fejlesztőt ne add hozzá reviewerként. WIP-limit:
+- Review: a szerző felel érte (a 4-5. lépés AI review-ciklusa); GitHub-reviewert ne kérj fel, a másik
+  fejlesztőt csak kifejezett kérésre. WIP-limit:
   fejlesztőnként legfeljebb 2 nyitott PR.
 
 ## 7. PR után
