@@ -1,8 +1,15 @@
 import { gamer } from "./brands/gamer";
 import { brandSchema, colorTokenNames, type Brand, type BrandTheme } from "./schema";
 
-export { brandSchema, colorTokenNames, fontKeys, themeSchema } from "./schema";
-export type { Brand, BrandTheme, ColorTokenName, FontKey } from "./schema";
+export {
+  brandSchema,
+  colorTokenNames,
+  fontKeys,
+  pricingDefaults,
+  pricingSchema,
+  themeSchema,
+} from "./schema";
+export type { Brand, BrandPricing, BrandTheme, ColorTokenName, FontKey } from "./schema";
 
 function normalizeDomain(domain: string): string {
   return domain.trim().toLowerCase().replace(/:\d+$/, "").replace(/\.$/, "");

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   brands,
   getBrandCanonicalOrigin,
+  pricingSchema,
   resolveBrandByHost,
   themeSchema,
   themeToCssVars,
@@ -108,5 +109,34 @@ describe("getBrandCanonicalOrigin", () => {
     const localOnly = structuredClone(brands[0]!);
     localOnly.domains = ["gamer.localhost"];
     expect(getBrandCanonicalOrigin(localOnly)).toBe("http://gamer.localhost");
+  });
+});
+
+describe("pricingSchema", () => {
+  it("a pricing blokk opcionális, és a minimális blokk is érvényes", () => {
+    expect(brands[0]!.pricing).toBeUndefined();
+    const withPricing = structuredClone(brands[0]!);
+    withPricing.pricing = { defaultRule: { percentBasisPoints: 3000 } };
+    expect(validateBrands([withPricing])[0]!.pricing).toEqual({
+      defaultRule: { percentBasisPoints: 3000 },
+    });
+  });
+
+  it("elutasítja a float arányt, a hibás kerekítési sávot és a többször szereplő kategóriát", () => {
+    expect(pricingSchema.safeParse({ defaultRule: { percentBasisPoints: 0.3 } }).success).toBe(
+      false,
+    );
+    expect(
+      pricingSchema.safeParse({
+        defaultRule: { percentBasisPoints: 3000 },
+        rounding: [{ step: 1000, ending: 1000 }],
+      }).success,
+    ).toBe(false);
+    expect(
+      pricingSchema.safeParse({
+        defaultRule: { percentBasisPoints: 3000 },
+        categoryRules: [{ categories: ["kartya", "kartya"] }],
+      }).success,
+    ).toBe(false);
   });
 });
