@@ -33,7 +33,16 @@ apps/jobs/src/
 - **Port + adapter + fake:** minden beszállító ugyanazt a `SupplierPort`-ot valósítja meg (`fetchCatalog`,
   `placeOrder`, `getOrderStatus`). A tesztek és a lokális fejlesztés a fake adapterrel futnak; a valódi
   beszállítót lokálisan csak kifejezett kérésre hívjuk.
-- **Stabil kulcs:** a beszállítói SKU vagy EAN köti össze a feedet és a Woo-terméket (Woo meta mezőben).
+- **Stabil kulcs:** a beszállítói SKU vagy EAN köti össze a feedet és a Woo-terméket (Woo meta mezőben:
+  `_kg_supplier` + `_kg_supplier_sku`, mellette `_kg_ean`, amit a kg-headless `gtin`-ként is ad).
+- **Feed-szinkron (`supplier-feed-sync`, `KG-70`):** brandenként és beszállítónként a brand `supplierSync` blokkja
+  szerint; törlés nincs, a 0 készletű vagy eltűnt termék „nincs készleten” vagy piszkozat (a szinkron által
+  piszkozatba tett terméket `_kg_supplier_unavailable` jelöli, csak azt teszi vissza közzétettre). Meglévő terméknél
+  csak az árat, a készletet, az EAN-t és az elérhetőséget írja; a nevet, a kategóriát, az attribútumot és az akciós
+  árat a bolt gondozza. Reindex: a módosult termékekre batchenként `reindex-search`; storefront-revalidálás: a REST-írás
+  által kiváltott Woo `product.*` webhook. Brand+beszállító szerint sorosítva fut; a bizonytalan batch-írás
+  (időtúllépés) és a Woo-válaszból hiányzó `_kg_*` meta nem újrapróbálható hiba (`CATALOG_SYNC.*`), mert a vak retry
+  duplikált terméket hozhatna létre.
 - **Árazás:** a beszállítói árból az eladási árat a `domain/pricing` számolja (árrés, kerekítés), és a Woo-ba
   már a végleges ár kerül. A frontend nem számol árat. Egész (minor unit, bázispont) aritmetika, float nélkül; a
   config a brand `pricing` blokkja. Akciós ár csak `0 < akciós < normál` esetén megy a Woo-ba (a kg-headless

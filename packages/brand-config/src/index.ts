@@ -9,12 +9,14 @@ export {
   fontKeys,
   pricingDefaults,
   pricingSchema,
+  supplierSyncSchema,
   themeSchema,
 } from "./schema";
 export type {
   Brand,
   BrandEmail,
   BrandPricing,
+  BrandSupplierSync,
   BrandTheme,
   ColorTokenName,
   EmailPalette,

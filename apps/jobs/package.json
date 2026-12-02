@@ -21,6 +21,7 @@
     "@kg/config": "workspace:*",
     "@types/node": "^22.0.0",
     "eslint": "9.39.5",
+    "msw": "3.0.4",
     "trigger.dev": "4.8.5",
     "typescript": "6.0.3",
     "vitest": "5.1.0"
