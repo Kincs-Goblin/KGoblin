@@ -1,6 +1,11 @@
 import { getBrandById, type Brand } from "@kg/brand-config";
 import { isWooError } from "@kg/woo-client";
-import type { RestFulfillmentOrder, RestOrderUpdateInput } from "@kg/woo-client/rest";
+import type {
+  RestFulfillmentOrder,
+  RestListProductsQuery,
+  RestOrderUpdateInput,
+  RestProduct,
+} from "@kg/woo-client/rest";
 import { z } from "zod";
 
 import { AppError, isAppError } from "../errors";
@@ -14,7 +19,8 @@ import { buildSupplierOrderRequest } from "./supplier-request";
 
 /**
  * A `forward-order` task payloadja. Szerződés az indítóval (`apps/web` Woo-webhook): `{ brandId, orderId }`.
- * A `manualRetry`-t csak a runbook szerinti kézi újraküldés állítja be (Trigger.dev dashboard).
+ * A `manualRetry`-t csak a runbook szerinti kézi újraküldés állítja be (Trigger.dev dashboard); a task csak a futás első
+ * kísérletében veszi figyelembe (`trigger/forward-order.ts`).
  */
 export const forwardOrderPayloadSchema = z.object({
   brandId: z.string().min(1),
@@ -46,10 +52,28 @@ export const FORWARD_STATUS = {
 /** Csak fizetett, teljesítésre váró rendelés továbbítható. */
 const FORWARDABLE_ORDER_STATUS = "processing";
 
+/**
+ * Lezárt, nem teljesítendő rendelés: ha a webhook és a futás között ide váltott, a futás hiba és riasztás nélkül
+ * kihagyja. Más nem fizetett állapot (pl. `pending`, `on-hold`, `completed`) továbbra is riaszt.
+ */
+const CLOSED_ORDER_STATUSES: ReadonlySet<string> = new Set([
+  "cancelled",
+  "refunded",
+  "failed",
+  "trash",
+]);
+
+/** A REST v3 `per_page` felső korlátja; ennyi termék-azonosító mehet egy `include` kérésbe. */
+const PRODUCTS_PER_REQUEST = 100;
+
+/** A `forward_not_sent` jelölés írása ennyiszer próbálkozik egy kísérleten belül (lásd `markNotSent`). */
+const NOT_SENT_WRITE_ATTEMPTS = 3;
+
 const RUNBOOK = "docs/runbooks/forward-order.md";
 
 export type ForwardOrderWooPort = {
   getFulfillmentOrder(id: number): Promise<RestFulfillmentOrder | null>;
+  listProducts(query: RestListProductsQuery): Promise<RestProduct[]>;
   updateOrder(id: number, input: RestOrderUpdateInput): Promise<unknown>;
   addOrderNote(orderId: number, note: string): Promise<unknown>;
 };
@@ -57,6 +81,8 @@ export type ForwardOrderWooPort = {
 export type ForwardOrderDeps = {
   woo: ForwardOrderWooPort;
   supplier: SupplierPort;
+  /** A futó beszállítói adapter neve (`SUPPLIER_ADAPTER`); a termék `_kg_supplier` metájával vetjük össze. */
+  supplierName: string;
   now?: () => Date;
 };
 
@@ -64,12 +90,14 @@ export type ForwardOrderResult = {
   brandId: string;
   orderId: number;
   orderReference: string;
-  supplierOrderId: string;
+  /** `null`, ha a futás a lezárt rendelést kihagyta (`skipped_closed`). */
+  supplierOrderId: string | null;
   /**
    * `forwarded`: most jött létre; `recovered`: a beszállító már ismerte a hivatkozást (kézi újraküldésnél vagy
-   * idempotens beszállítónál); `already_forwarded`: a Woo-meta szerint kész, beszállítói hívás nem történt.
+   * idempotens beszállítónál); `already_forwarded`: a Woo-meta szerint kész, beszállítói hívás nem történt;
+   * `skipped_closed`: a rendelés közben lezárult (pl. `cancelled`), beszállítói hívás nem történt.
    */
-  outcome: "forwarded" | "recovered" | "already_forwarded";
+  outcome: "forwarded" | "recovered" | "already_forwarded" | "skipped_closed";
 };
 
 export function parseForwardOrderPayload(payload: unknown): ForwardOrderPayload & { brand: Brand } {
@@ -125,6 +153,39 @@ function setStatus(woo: ForwardOrderWooPort, orderId: number, status: string): P
   return woo.updateOrder(orderId, { meta_data: [{ key: FORWARD_META.status, value: status }] });
 }
 
+/**
+ * A `forward_not_sent` jelölés néhány próbával: ha nem sikerül, a következő kísérlet `forward_pending`-et lát, és a
+ * biztosan meg nem történt küldésből is bizonytalan eset (kézi munka) lesz. Ez biztonságos, de kerülendő.
+ */
+async function markNotSent(woo: ForwardOrderWooPort, orderId: number): Promise<void> {
+  for (let attempt = 1; attempt <= NOT_SENT_WRITE_ATTEMPTS; attempt += 1) {
+    try {
+      await setStatus(woo, orderId, FORWARD_STATUS.notSent);
+      return;
+    } catch {
+      // Következő próba; az utolsó után a `forward_pending` marad (konzervatív).
+    }
+  }
+}
+
+/** A tételek termékei egy (legfeljebb 100 azonosítónként egy) REST v3 kéréssel, a beszállítói meta miatt. */
+async function fetchLineProducts(
+  woo: ForwardOrderWooPort,
+  order: RestFulfillmentOrder,
+): Promise<RestProduct[]> {
+  const ids = [...new Set(order.line_items.map((item) => item.product_id).filter((id) => id > 0))];
+  const products: RestProduct[] = [];
+  for (let i = 0; i < ids.length; i += PRODUCTS_PER_REQUEST) {
+    const chunk = ids.slice(i, i + PRODUCTS_PER_REQUEST);
+    products.push(
+      ...(await callWoo("listProducts", () =>
+        woo.listProducts({ include: chunk, perPage: chunk.length, status: "any" }),
+      )),
+    );
+  }
+  return products;
+}
+
 /** A `placeOrder` biztosan nem érte el a beszállítót (a port szerződése szerint). */
 function isDefinitelyNotSent(error: unknown): error is AppError {
   return (
@@ -158,8 +219,8 @@ async function markUncertain(
 }
 
 /**
- * Kézi újraküldésnél (bizonytalan vagy félbeszakadt korábbi kísérlet után) előbb a hivatkozással megnézzük, létezik-e
- * már a rendelés a beszállítónál; csak `SUPPLIER.ORDER_NOT_FOUND` esetén megy új `placeOrder`.
+ * Kézi újraküldésnél előbb a hivatkozással megnézzük, létezik-e már a rendelés a beszállítónál; csak
+ * `SUPPLIER.ORDER_NOT_FOUND` esetén megy új `placeOrder`.
  */
 async function findExistingSupplierOrder(
   supplier: SupplierPort,
@@ -182,18 +243,21 @@ async function findExistingSupplierOrder(
  * - Küldés előtti hiba (`SUPPLIER.UNAVAILABLE`): `forward_not_sent`, a hiba újrapróbálható (Trigger.dev backoff).
  * - Minden más, nem egyértelmű kimenet (időtúllépés küldés után, ismeretlen hiba): `forward_uncertain`, riasztás,
  *   nincs második hívás. A `forward_pending` megtalálása egy későbbi futásban szintén bizonytalan eset.
- * - Bizonytalan, elutasított vagy félbeszakadt állapotból csak kézi újraküldés (`manualRetry`) indít újra.
+ * - Bizonytalan, elutasított vagy félbeszakadt állapotból csak kézi újraküldés (`manualRetry`) indít újra; az előbb a
+ *   hivatkozással keres a beszállítónál, és csak „nincs ilyen rendelés” válasznál küld.
+ * A függvény maga nem párhuzamosság-biztos (a Woo REST v3-ban nincs feltételes írás): két egyidejű futás a
+ * `forward_pending` jelölés előtt ugyanazt az állapotot olvashatná. A sorosítást a task `concurrency` beállítása adja.
  */
 export async function forwardOrderToSupplier(
   input: { brand: Brand; orderId: number; manualRetry?: boolean | undefined },
   deps: ForwardOrderDeps,
 ): Promise<ForwardOrderResult> {
   const { brand, orderId } = input;
-  const { woo, supplier } = deps;
+  const { woo, supplier, supplierName } = deps;
   const now = deps.now ?? (() => new Date());
   const orderReference = buildForwardOrderReference(brand.id, orderId);
   const result = (
-    supplierOrderId: string,
+    supplierOrderId: string | null,
     outcome: ForwardOrderResult["outcome"],
   ): ForwardOrderResult => ({
     brandId: brand.id,
@@ -235,15 +299,17 @@ export async function forwardOrderToSupplier(
     }
   }
 
+  if (CLOSED_ORDER_STATUSES.has(order.status)) return result(null, "skipped_closed");
   if (order.status !== FORWARDABLE_ORDER_STATUS) {
     throw new AppError("FORWARD.ORDER_NOT_PAID", {
       internalReason: `Nem továbbítható rendelésstátusz: ${order.status}`,
     });
   }
 
+  const products = await fetchLineProducts(woo, order);
   let request: SupplierOrderRequest;
   try {
-    request = buildSupplierOrderRequest(order, orderReference);
+    request = buildSupplierOrderRequest(order, orderReference, { products, supplierName });
   } catch (error) {
     if (isAppError(error) && error.code === "FORWARD.ORDER_INVALID") {
       await bestEffort(() =>
@@ -256,10 +322,10 @@ export async function forwardOrderToSupplier(
     throw error;
   }
 
-  const unresolvedAttempt =
-    status === FORWARD_STATUS.pending || status === FORWARD_STATUS.uncertain;
+  // Kézi újraküldésnél az előzetes keresés állapottól függetlenül fut: a `forward_not_sent` is csak az adapter
+  // szerződésén múlik, a keresés pedig olcsó és ritka.
   let placement: Pick<SupplierOrderPlacement, "supplierOrderId" | "duplicate">;
-  const existingId = unresolvedAttempt
+  const existingId = input.manualRetry
     ? await findExistingSupplierOrder(supplier, orderReference)
     : null;
   if (existingId) {
@@ -270,7 +336,7 @@ export async function forwardOrderToSupplier(
       placement = await supplier.placeOrder(request);
     } catch (error) {
       if (isDefinitelyNotSent(error)) {
-        await bestEffort(() => setStatus(woo, orderId, FORWARD_STATUS.notSent));
+        await markNotSent(woo, orderId);
         throw error;
       }
       if (isAppError(error) && error.code === "SUPPLIER.ORDER_REJECTED") {

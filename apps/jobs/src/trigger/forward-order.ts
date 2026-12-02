@@ -2,7 +2,7 @@ import type { Brand } from "@kg/brand-config";
 import { createRestClient } from "@kg/woo-client/rest";
 import { AbortTaskRunError, logger, task } from "@trigger.dev/sdk";
 
-import { createSupplierAdapterFromEnv } from "../adapters/suppliers";
+import { createSupplierAdapter } from "../adapters/suppliers";
 import { getBrandWooCredentials } from "../domain/env";
 import { isAppError } from "../domain/errors";
 import {
@@ -12,7 +12,11 @@ import {
   type ForwardOrderResult,
   type ForwardOrderWooPort,
 } from "../domain/orders";
-import { FORWARD_ORDER_TASK, type SupplierPort } from "../domain/suppliers";
+import {
+  FORWARD_ORDER_TASK,
+  resolveSupplierAdapterName,
+  type SupplierPort,
+} from "../domain/suppliers";
 
 /**
  * Rendelésenkénti sorosítás: egy `<brand>:<orderId>` kulcson egyszerre egy futás (`perKey: 1`), és mivel a
@@ -29,12 +33,16 @@ export function buildForwardOrderConcurrencyKey(brandId: string, orderId: number
 
 export type ForwardOrderRuntime = {
   createWoo: (brand: Brand) => ForwardOrderWooPort;
-  createSupplier: () => SupplierPort;
+  /** A beszállítói adapter és a neve (`SUPPLIER_ADAPTER`), amelyet a termék `_kg_supplier` metájával vetünk össze. */
+  createSupplier: () => { supplier: SupplierPort; name: string };
 };
 
 const defaultRuntime: ForwardOrderRuntime = {
   createWoo: (brand) => createRestClient(getBrandWooCredentials(brand)),
-  createSupplier: () => createSupplierAdapterFromEnv(),
+  createSupplier: () => {
+    const name = resolveSupplierAdapterName();
+    return { supplier: createSupplierAdapter(name), name };
+  },
 };
 
 function handleTaskError(error: unknown, payload: unknown): never {
@@ -61,17 +69,23 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * `domain/orders` logikája köré. Nem újrapróbálható hibánál (pl. `SUPPLIER.ORDER_FORWARD_UNCERTAIN`)
  * `AbortTaskRunError`; ekkor az `init.ts` `onFailure` hookja riaszt. Az újrapróbálható hiba (kapcsolódás küldés előtt,
  * Woo-kiesés) a task `retry` beállítása szerint backoff-fal újrafut.
+ *
+ * A `manualRetry` csak a futás első kísérletében érvényes. Ha egy kézi futás a `placeOrder` közben összeomlik, a
+ * Trigger.dev-újrapróba `forward_pending`-et talál; ekkor az automatikus szabály kell (bizonytalan, nincs új küldés),
+ * mert a hivatkozás szerinti keresés valódi beszállítónál késhet a létrejötthöz képest.
  */
 export async function runForwardOrderTask(
   payload: ForwardOrderPayload,
   runtime: ForwardOrderRuntime = defaultRuntime,
+  attemptNumber = 1,
 ): Promise<ForwardOrderResult> {
   try {
     const input = parseForwardOrderPayload(payload);
-    return await forwardOrderToSupplier(input, {
-      woo: runtime.createWoo(input.brand),
-      supplier: runtime.createSupplier(),
-    });
+    const { supplier, name } = runtime.createSupplier();
+    return await forwardOrderToSupplier(
+      { ...input, manualRetry: input.manualRetry === true && attemptNumber === 1 },
+      { woo: runtime.createWoo(input.brand), supplier, supplierName: name },
+    );
   } catch (error) {
     handleTaskError(error, payload);
   }
@@ -88,8 +102,8 @@ export const forwardOrderTask = task({
     factor: 2,
     randomize: true,
   },
-  run: async (payload: ForwardOrderPayload): Promise<ForwardOrderResult> => {
-    const result = await runForwardOrderTask(payload);
+  run: async (payload: ForwardOrderPayload, { ctx }): Promise<ForwardOrderResult> => {
+    const result = await runForwardOrderTask(payload, defaultRuntime, ctx.attempt.number);
     logger.info("Order forwarded to supplier", { ...result });
     return result;
   },

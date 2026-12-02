@@ -406,8 +406,36 @@ describe("getFulfillmentOrder (forward-order, KG-73)", () => {
     ]);
     expect(order?.meta_data[0]?.key).toBe("kg_forward_status");
     expect(JSON.stringify(order)).not.toContain("janos@example.test");
+    expect(order).not.toHaveProperty("order_key");
     expect(String(fetchMock.mock.calls[0]![0])).toContain("/wp-json/wc/v3/orders/77");
 
     await expect(rest.getFulfillmentOrder(404)).resolves.toBeNull();
+  });
+
+  it("a tételek termékeit egy kéréssel, include szűrővel kéri le", async () => {
+    const fetchMock = vi.fn(async (_input: URL | RequestInfo) =>
+      jsonResponse([
+        {
+          id: 10,
+          name: "Egérpad",
+          slug: "egerpad",
+          status: "publish",
+          meta_data: [{ id: 1, key: "_kg_supplier_sku", value: "FAKE-KB-001" }],
+        },
+      ]),
+    );
+    const rest = createRestClient({
+      baseUrl: "https://woo.example.test",
+      consumerKey: "ck",
+      consumerSecret: "cs",
+      fetch: fetchMock as typeof fetch,
+    });
+
+    const products = await rest.listProducts({ include: [10, 11], perPage: 2, status: "any" });
+    expect(products[0]?.meta_data[0]?.value).toBe("FAKE-KB-001");
+    const url = new URL(String(fetchMock.mock.calls[0]![0]));
+    expect(url.searchParams.get("include")).toBe("10,11");
+    expect(url.searchParams.get("per_page")).toBe("2");
+    expect(url.searchParams.get("status")).toBe("any");
   });
 });

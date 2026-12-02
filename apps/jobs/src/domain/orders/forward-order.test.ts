@@ -14,23 +14,33 @@ import {
   forwardOrderToSupplier,
   parseForwardOrderPayload,
 } from "./forward-order";
-import { createFakeWooOrders, paidOrder, type FakeWooOrders } from "./testing";
+import {
+  createFakeWooOrders,
+  paidOrder,
+  syncedProduct,
+  wooProduct,
+  type FakeWooOrders,
+} from "./testing";
 
 const gamer = brands[0]!;
 const fixedNow = () => new Date("2026-12-02T09:30:00.000Z");
 const reference = buildForwardOrderReference(gamer.id, 1001);
 
 function setup(
-  options: { script?: FakeSupplierScript; order?: ReturnType<typeof paidOrder> } = {},
+  options: {
+    script?: FakeSupplierScript;
+    order?: ReturnType<typeof paidOrder>;
+    products?: Parameters<typeof createFakeWooOrders>[1];
+  } = {},
 ) {
-  const woo = createFakeWooOrders(options.order ?? paidOrder());
+  const woo = createFakeWooOrders(options.order ?? paidOrder(), options.products);
   const supplier = createFakeSupplierAdapter({ script: options.script, now: fixedNow });
   const placeOrder = vi.spyOn(supplier, "placeOrder");
   const getOrderStatus = vi.spyOn(supplier, "getOrderStatus");
   const run = (manualRetry?: boolean, overrides: { supplier?: FakeSupplierAdapter } = {}) =>
     forwardOrderToSupplier(
       { brand: gamer, orderId: 1001, manualRetry },
-      { woo, supplier: overrides.supplier ?? supplier, now: fixedNow },
+      { woo, supplier: overrides.supplier ?? supplier, supplierName: "fake", now: fixedNow },
     );
   return { woo, supplier, placeOrder, getOrderStatus, run };
 }
@@ -202,7 +212,10 @@ describe("forward-order: fail-closed bemenet", () => {
     const woo = createFakeWooOrders(paidOrder());
     const supplier = createFakeSupplierAdapter();
     await expect(
-      forwardOrderToSupplier({ brand: gamer, orderId: 999 }, { woo, supplier }),
+      forwardOrderToSupplier(
+        { brand: gamer, orderId: 999 },
+        { woo, supplier, supplierName: "fake" },
+      ),
     ).rejects.toMatchObject({ code: "FORWARD.ORDER_NOT_FOUND" });
   });
 
@@ -276,5 +289,129 @@ describe("forward-order: kézi újraküldés (runbook)", () => {
     await run();
     await expect(run(true)).resolves.toMatchObject({ outcome: "already_forwarded" });
     expect(placeOrder).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("forward-order: beszállítói SKU a termék metájából (KG-70)", () => {
+  it("a termékeket egy include-kéréssel kéri le, és a _kg_supplier_sku-t küldi, nem a Woo-SKU-t", async () => {
+    const { woo, placeOrder, run } = setup({
+      order: paidOrder({
+        line_items: [
+          { id: 1, product_id: 10, variation_id: 0, quantity: 1, sku: "WOO-10" },
+          { id: 2, product_id: 11, variation_id: 0, quantity: 2, sku: "WOO-11" },
+        ],
+      }),
+      products: [syncedProduct(10, "FAKE-KB-001"), syncedProduct(11, "FAKE-MS-002")],
+    });
+    const listProducts = vi.spyOn(woo, "listProducts");
+
+    await expect(run()).resolves.toMatchObject({ outcome: "forwarded" });
+    expect(listProducts).toHaveBeenCalledExactlyOnceWith({
+      include: [10, 11],
+      perPage: 2,
+      status: "any",
+    });
+    expect(placeOrder.mock.calls[0]![0].lines).toEqual([
+      { supplierSku: "FAKE-KB-001", quantity: 1 },
+      { supplierSku: "FAKE-MS-002", quantity: 2 },
+    ]);
+  });
+
+  it("beszállítói meta nélküli terméknél a tétel Woo-SKU-ja a tartalék", async () => {
+    const { placeOrder, run } = setup({
+      order: paidOrder({
+        line_items: [{ id: 1, product_id: 10, variation_id: 0, quantity: 1, sku: "FAKE-MS-002" }],
+      }),
+      products: [wooProduct(10)],
+    });
+
+    await expect(run()).resolves.toMatchObject({ outcome: "forwarded" });
+    expect(placeOrder.mock.calls[0]![0].lines).toEqual([
+      { supplierSku: "FAKE-MS-002", quantity: 1 },
+    ]);
+  });
+
+  it("más beszállító terméke esetén FORWARD.ORDER_INVALID, beszállítói hívás és pending jelölés nélkül", async () => {
+    const { woo, placeOrder, run } = setup({
+      products: [syncedProduct(10, "FAKE-KB-001", "masik-beszallito")],
+    });
+
+    const error = await catchAppError(run());
+    expect(error.code).toBe("FORWARD.ORDER_INVALID");
+    expect(error.internalReason).toBe(
+      "más beszállító terméke (tétel: 1, beszállító: masik-beszallito)",
+    );
+    expect(placeOrder).not.toHaveBeenCalled();
+    expect(woo.meta(FORWARD_META.status)).toBeUndefined();
+  });
+
+  it("sem meta, sem Woo-SKU: FORWARD.ORDER_INVALID", async () => {
+    const { placeOrder, run } = setup({
+      order: paidOrder({
+        line_items: [{ id: 1, product_id: 10, variation_id: 0, quantity: 1, sku: null }],
+      }),
+      products: [wooProduct(10)],
+    });
+
+    await expect(run()).rejects.toMatchObject({
+      code: "FORWARD.ORDER_INVALID",
+      internalReason: "hiányzó SKU (tétel: 1)",
+    });
+    expect(placeOrder).not.toHaveBeenCalled();
+  });
+});
+
+describe("forward-order: review-javítások", () => {
+  it("lezárt (cancelled, refunded, failed) rendelést riasztás nélkül kihagy", async () => {
+    for (const status of ["cancelled", "refunded", "failed"]) {
+      const { placeOrder, run } = setup({ order: paidOrder({ status }) });
+      await expect(run()).resolves.toMatchObject({
+        outcome: "skipped_closed",
+        supplierOrderId: null,
+      });
+      expect(placeOrder).not.toHaveBeenCalled();
+    }
+  });
+
+  it("a forward_not_sent jelölést egy átmeneti Woo-hiba után újra megpróbálja (a következő kísérlet továbbíthat)", async () => {
+    const { woo, placeOrder, run } = setup({ script: { placeOrder: ["timeout_before_send"] } });
+    const updateOrder = woo.updateOrder.bind(woo);
+    let calls = 0;
+    woo.updateOrder = async (id, input) => {
+      calls += 1;
+      // 1.: forward_pending; 2.: az első forward_not_sent írás elbukik, a 3. sikerül.
+      if (calls === 2) woo.failNextUpdates(1);
+      return updateOrder(id, input);
+    };
+
+    await expect(run()).rejects.toMatchObject({ code: "SUPPLIER.UNAVAILABLE", retryable: true });
+    expect(woo.meta(FORWARD_META.status)).toBe(FORWARD_STATUS.notSent);
+
+    await expect(run()).resolves.toMatchObject({ outcome: "forwarded" });
+    expect(placeOrder).toHaveBeenCalledTimes(2);
+  });
+
+  it("kézi újraküldésnél forward_not_sent állapotból is előbb keres: ha megvan, nem küld újra", async () => {
+    const { woo, supplier, placeOrder, run } = setup();
+    await supplier.placeOrder({
+      orderReference: reference,
+      lines: [{ supplierSku: "FAKE-KB-001", quantity: 1 }],
+      shippingAddress: {
+        name: "Teszt Elek",
+        addressLine1: "Fő utca 1.",
+        postcode: "1011",
+        city: "Budapest",
+        country: "HU",
+      },
+    });
+    placeOrder.mockClear();
+    await withStatus(woo, FORWARD_STATUS.notSent);
+
+    await expect(run(true)).resolves.toMatchObject({
+      outcome: "recovered",
+      supplierOrderId: "FAKE-000001",
+    });
+    expect(placeOrder).not.toHaveBeenCalled();
+    expect(supplier.listOrders()).toHaveLength(1);
   });
 });

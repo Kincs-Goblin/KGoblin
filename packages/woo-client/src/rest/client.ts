@@ -37,6 +37,8 @@ export type RestListProductsQuery = {
   perPage?: number;
   sku?: string;
   status?: "draft" | "pending" | "private" | "publish" | "any";
+  /** Csak ezek a termék-azonosítók (REST v3 `include`); a `perPage` legyen legalább ennyi. */
+  include?: readonly number[];
 };
 
 export type RestProductWriteInput = {
@@ -306,6 +308,7 @@ export function createRestClient({
           per_page: query.perPage ?? 50,
           sku: query.sku,
           status: query.status,
+          include: query.include?.join(","),
         },
         schema: restProductListSchema,
       });

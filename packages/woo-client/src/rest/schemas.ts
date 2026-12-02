@@ -204,26 +204,23 @@ export const restFulfillmentAddressSchema = z.object({
   phone: z.string().nullable().default(""),
 });
 
-export const restFulfillmentLineItemSchema = z.object({
-  id: z.number().int().positive(),
-  product_id: z.number().int().nonnegative().default(0),
-  variation_id: z.number().int().nonnegative().default(0),
-  quantity: z.number(),
-  sku: z.string().nullable().default(""),
+/** A tétel SKU-ja csak tartalék: a beszállítói SKU a termék `_kg_supplier_sku` metájából jön (KG-70). */
+export const restFulfillmentLineItemSchema = restOrderLineItemSchema.pick({
+  id: true,
+  product_id: true,
+  variation_id: true,
+  quantity: true,
+  sku: true,
 });
 
-/** Csak a továbbításhoz kellő alapmezők: a számlázás (KG-80) tétel- és adómezői itt nem kötelezők. */
+/**
+ * Csak a továbbításhoz kellő mezők (legkisebb adat): a számlázás (KG-80) tétel- és adómezői itt nem kötelezők, és az
+ * `order_key` (a vendég rendelés-oldal hozzáférési kulcsa) sem kerül bele.
+ */
 export const restFulfillmentOrderSchema = restOrderSchema
   .pick({
     id: true,
-    number: true,
-    order_key: true,
     status: true,
-    currency: true,
-    total: true,
-    customer_id: true,
-    payment_method: true,
-    transaction_id: true,
     meta_data: true,
   })
   .extend({

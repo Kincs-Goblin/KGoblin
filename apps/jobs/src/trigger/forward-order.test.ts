@@ -1,8 +1,9 @@
 import { AbortTaskRunError } from "@trigger.dev/sdk";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { createFakeSupplierAdapter, type FakeSupplierScript } from "../adapters/suppliers/fake";
 import { isAppError } from "../domain/errors";
+import { FORWARD_META, FORWARD_STATUS } from "../domain/orders";
 import { createFakeWooOrders, paidOrder } from "../domain/orders/testing";
 import {
   buildForwardOrderConcurrencyKey,
@@ -14,7 +15,11 @@ import {
 function runtime(script?: FakeSupplierScript) {
   const woo = createFakeWooOrders(paidOrder());
   const supplier = createFakeSupplierAdapter({ script });
-  return { woo, supplier, runtime: { createWoo: () => woo, createSupplier: () => supplier } };
+  return {
+    woo,
+    supplier,
+    runtime: { createWoo: () => woo, createSupplier: () => ({ supplier, name: "fake" }) },
+  };
 }
 
 describe("forward-order task", () => {
@@ -61,11 +66,46 @@ describe("forward-order task", () => {
           wooCreated = true;
           throw new Error("nem hívható");
         },
-        createSupplier: () => createFakeSupplierAdapter(),
+        createSupplier: () => ({ supplier: createFakeSupplierAdapter(), name: "fake" }),
       },
     ).catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(AbortTaskRunError);
     expect((error as Error).message).toMatch(/^\[BRAND\.UNKNOWN_ID\] /);
     expect(wooCreated).toBe(false);
+  });
+
+  it("összeomlott kézi futás 2. kísérlete (forward_pending, a keresés NOT_FOUND) nem küld újra", async () => {
+    const { woo, supplier, runtime: rt } = runtime();
+    await woo.updateOrder(1001, {
+      meta_data: [{ key: FORWARD_META.status, value: FORWARD_STATUS.pending }],
+    });
+    const placeOrder = vi.spyOn(supplier, "placeOrder");
+    const getOrderStatus = vi.spyOn(supplier, "getOrderStatus");
+
+    const error = await runForwardOrderTask(
+      { brandId: "gamer", orderId: 1001, manualRetry: true },
+      rt,
+      2,
+    ).catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(AbortTaskRunError);
+    expect((error as Error).message).toMatch(/^\[SUPPLIER\.ORDER_FORWARD_UNCERTAIN\] /);
+    expect(placeOrder).not.toHaveBeenCalled();
+    expect(getOrderStatus).not.toHaveBeenCalled();
+    expect(woo.meta(FORWARD_META.status)).toBe(FORWARD_STATUS.uncertain);
+  });
+
+  it("ugyanez az 1. kísérletben (kézi futás): keres, NOT_FOUND után küld", async () => {
+    const { woo, supplier, runtime: rt } = runtime();
+    await woo.updateOrder(1001, {
+      meta_data: [{ key: FORWARD_META.status, value: FORWARD_STATUS.pending }],
+    });
+    const getOrderStatus = vi.spyOn(supplier, "getOrderStatus");
+
+    await expect(
+      runForwardOrderTask({ brandId: "gamer", orderId: 1001, manualRetry: true }, rt, 1),
+    ).resolves.toMatchObject({ outcome: "forwarded" });
+    expect(getOrderStatus).toHaveBeenCalledTimes(1);
+    expect(supplier.listOrders()).toHaveLength(1);
   });
 });

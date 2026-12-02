@@ -1,20 +1,42 @@
 import { WooError } from "@kg/woo-client";
-import type { RestFulfillmentOrder, RestOrderUpdateInput } from "@kg/woo-client/rest";
+import {
+  restProductSchema,
+  type RestFulfillmentOrder,
+  type RestOrderUpdateInput,
+  type RestProduct,
+} from "@kg/woo-client/rest";
 
 import type { ForwardOrderWooPort } from "./forward-order";
 
-/** Fizetett, továbbítható Woo-rendelés tesztekhez (a fake beszállító katalógusának SKU-jával). */
+/** Woo-termék a megadott metával (pl. a KG-70 által írt `_kg_supplier` és `_kg_supplier_sku`). */
+export function wooProduct(
+  id: number,
+  meta: Record<string, string> = {},
+  overrides: { sku?: string } = {},
+): RestProduct {
+  return restProductSchema.parse({
+    id,
+    name: `Termék ${id}`,
+    slug: `termek-${id}`,
+    status: "publish",
+    sku: overrides.sku ?? "",
+    meta_data: Object.entries(meta).map(([key, value], index) => ({ id: index + 1, key, value })),
+  });
+}
+
+/** A feed-szinkronból (KG-70) származó termék: a beszállítói SKU a metában, a Woo-SKU üres. */
+export function syncedProduct(id: number, supplierSku: string, supplier = "fake"): RestProduct {
+  return wooProduct(id, { _kg_supplier: supplier, _kg_supplier_sku: supplierSku });
+}
+
+/**
+ * Fizetett, továbbítható Woo-rendelés tesztekhez. A tétel Woo-SKU-ja szándékosan eltér a beszállítóitól: a beszállítói
+ * SKU a `syncedProduct` metájából jön (a fake beszállító katalógusából).
+ */
 export function paidOrder(overrides: Partial<RestFulfillmentOrder> = {}): RestFulfillmentOrder {
   return {
     id: 1001,
-    number: "1001",
-    order_key: "wc_order_test",
     status: "processing",
-    currency: "HUF",
-    total: "25980",
-    customer_id: 0,
-    payment_method: "stripe",
-    transaction_id: "",
     shipping: {
       first_name: "Teszt",
       last_name: "Elek",
@@ -27,7 +49,7 @@ export function paidOrder(overrides: Partial<RestFulfillmentOrder> = {}): RestFu
       phone: "",
     },
     billing: { phone: "+36301234567" },
-    line_items: [{ id: 1, product_id: 10, variation_id: 0, quantity: 1, sku: "FAKE-KB-001" }],
+    line_items: [{ id: 1, product_id: 10, variation_id: 0, quantity: 1, sku: "WOO-10" }],
     meta_data: [],
     ...overrides,
   };
@@ -41,8 +63,14 @@ export type FakeWooOrders = ForwardOrderWooPort & {
   failNextUpdates: (count: number) => void;
 };
 
-/** Memóriában élő Woo-rendelés: a meta-írás kulcs szerint felülír, mint a REST v3 `PUT /orders/{id}`. */
-export function createFakeWooOrders(initial: RestFulfillmentOrder): FakeWooOrders {
+/**
+ * Memóriában élő Woo-rendelés és -termékek: a meta-írás kulcs szerint felülír, mint a REST v3 `PUT /orders/{id}`.
+ * Alapból a tétel terméke a feed-szinkronból jön (`syncedProduct(10, "FAKE-KB-001")`).
+ */
+export function createFakeWooOrders(
+  initial: RestFulfillmentOrder,
+  products: readonly RestProduct[] = [syncedProduct(10, "FAKE-KB-001")],
+): FakeWooOrders {
   let order = structuredClone(initial);
   const notes: string[] = [];
   let failingUpdates = 0;
@@ -50,6 +78,10 @@ export function createFakeWooOrders(initial: RestFulfillmentOrder): FakeWooOrder
   return {
     async getFulfillmentOrder(id) {
       return id === order.id ? structuredClone(order) : null;
+    },
+    async listProducts(query) {
+      const include = new Set(query.include ?? []);
+      return structuredClone(products.filter((product) => include.has(product.id)));
     },
     async updateOrder(id, input: RestOrderUpdateInput) {
       if (id !== order.id) throw new Error("ismeretlen rendelés");
