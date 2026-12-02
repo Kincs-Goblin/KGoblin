@@ -169,6 +169,23 @@ export const jobErrorCatalog = {
     retryable: false,
     message: "A rendelés nem található a beszállítónál.",
   },
+  "CATALOG_SYNC.WRITE_UNCERTAIN": {
+    status: 504,
+    retryable: false,
+    message:
+      "A Woo termék-batch írásának eredménye bizonytalan (időtúllépés vagy elveszett válasz); a szinkron automatikus újrapróba nélkül megáll.",
+  },
+  "CATALOG_SYNC.META_MISSING": {
+    status: 502,
+    retryable: false,
+    message:
+      "A Woo REST v3 nem adta vissza a beszállítói meta mezőket; a szinkron megáll, hogy ne hozzon létre duplikált termékeket.",
+  },
+  "CATALOG_SYNC.WOO_REJECTED": {
+    status: 422,
+    retryable: false,
+    message: "A Woo REST v3 elutasította a feed-szinkron kérését.",
+  },
 } as const satisfies Record<string, { status: number; retryable: boolean; message: string }>;
 
 export type JobErrorCode = keyof typeof jobErrorCatalog;

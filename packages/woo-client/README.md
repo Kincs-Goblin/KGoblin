@@ -17,8 +17,8 @@ webhook-aláírás ellenőrzés (`@kg/woo-client/webhooks`), fixture-ök (`@kg/w
   bővíthető. A `WOO_<BRAND>_CONSUMER_KEY` és `_CONSUMER_SECRET` változókat használja: HTTPS-en `Basic` Auth
   fejléccel, `http://` alatt kizárólag `localhost`/`127.0.0.1`/`[::1]` loopback címekre engedett one-legged
   OAuth 1.0a (`HMAC-SHA256`) query-aláírással (a `consumer_secret` így HTTP-n sem utazik a hálózaton; minden
-  más `http://` URL fail-closed `WOO.UNAVAILABLE`). Támogatja a `products/batch`, `products`, `orders` és
-  `orders/:id/notes` végpontokat.
+  más `http://` URL fail-closed `WOO.UNAVAILABLE`). Támogatja a `products/batch`, `products`, `products/categories`,
+  `orders` és `orders/:id/notes` végpontokat.
 - **`verifyAndParseWooWebhook(...)` (`@kg/woo-client/webhooks`):** `X-WC-Webhook-Signature`
   időzítésbiztos HMAC-SHA256 ellenőrzése a nyers bodyn a brand `WOO_<BRAND>_WEBHOOK_SECRET` titkával
   (hiányzó titoknál fail-closed `WooError`). Kezeli a WooCommerce mentéskor küldött aláírás nélküli

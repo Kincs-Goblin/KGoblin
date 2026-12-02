@@ -7,6 +7,7 @@ import {
   getBrandCanonicalOrigin,
   pricingSchema,
   resolveBrandByHost,
+  supplierSyncSchema,
   themeSchema,
   themeToCssVars,
   validateBrands,
@@ -211,5 +212,29 @@ describe("pricingSchema", () => {
         ],
       }).success,
     ).toBe(true);
+  });
+});
+
+describe("supplierSyncSchema", () => {
+  it("a supplierSync blokk opcionális (kikapcsolt állapot), a minimális blokk érvényes", () => {
+    expect(brands[0]!.supplierSync).toBeUndefined();
+    const withSync = structuredClone(brands[0]!);
+    withSync.supplierSync = { suppliers: [{ id: "fake" }] };
+    expect(validateBrands([withSync])[0]!.supplierSync).toEqual({ suppliers: [{ id: "fake" }] });
+  });
+
+  it("elutasítja a duplikált beszállítót, a hibás kategória-slugot és az ismeretlen készlet-szabályt", () => {
+    expect(supplierSyncSchema.safeParse({ suppliers: [] }).success).toBe(false);
+    expect(
+      supplierSyncSchema.safeParse({ suppliers: [{ id: "fake" }, { id: "fake" }] }).success,
+    ).toBe(false);
+    expect(
+      supplierSyncSchema.safeParse({
+        suppliers: [{ id: "fake", categoryMap: { Billentyűzet: "Billentyűzetek" } }],
+      }).success,
+    ).toBe(false);
+    expect(
+      supplierSyncSchema.safeParse({ suppliers: [{ id: "fake", onMissing: "delete" }] }).success,
+    ).toBe(false);
   });
 });

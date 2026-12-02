@@ -8,12 +8,14 @@ import {
   restOrderNoteSchema,
   restOrderSchema,
   restProductBatchResponseSchema,
+  restProductCategoryListSchema,
   restProductListSchema,
   restProductSchema,
   type RestOrder,
   type RestOrderNote,
   type RestProduct,
   type RestProductBatchResponse,
+  type RestProductCategory,
 } from "./schemas";
 
 export type RestClientOptions = {
@@ -35,6 +37,24 @@ export type RestListProductsQuery = {
   perPage?: number;
   sku?: string;
   status?: "draft" | "pending" | "private" | "publish" | "any";
+  /** Stabil lapozáshoz `orderby: "id"`, `order: "asc"` (a Woo alapja a dátum szerint csökkenő). */
+  orderby?: "id" | "date" | "title";
+  order?: "asc" | "desc";
+};
+
+export type RestListProductCategoriesQuery = {
+  page?: number;
+  perPage?: number;
+  orderby?: "id" | "name";
+  order?: "asc" | "desc";
+};
+
+/** Termékszintű (nem globális taxonómia) attribútum név szerint. */
+export type RestProductAttributeInput = {
+  name: string;
+  options: string[];
+  visible?: boolean;
+  variation?: boolean;
 };
 
 export type RestProductWriteInput = {
@@ -51,6 +71,7 @@ export type RestProductWriteInput = {
   stock_quantity?: number | null;
   stock_status?: "instock" | "outofstock" | "onbackorder";
   categories?: Array<{ id: number }>;
+  attributes?: RestProductAttributeInput[];
   meta_data?: Array<{ key: string; value: unknown }>;
 };
 
@@ -69,6 +90,7 @@ export type RestOrderUpdateInput = {
 export type RestClient = {
   listProducts(query?: RestListProductsQuery): Promise<RestProduct[]>;
   getProduct(id: number): Promise<RestProduct | null>;
+  listProductCategories(query?: RestListProductCategoriesQuery): Promise<RestProductCategory[]>;
   batchProducts(input: RestProductBatchInput): Promise<RestProductBatchResponse>;
   getOrder(id: number): Promise<RestOrder | null>;
   updateOrder(id: number, input: RestOrderUpdateInput): Promise<RestOrder>;
@@ -302,6 +324,8 @@ export function createRestClient({
           per_page: query.perPage ?? 50,
           sku: query.sku,
           status: query.status,
+          orderby: query.orderby,
+          order: query.order,
         },
         schema: restProductListSchema,
       });
@@ -314,6 +338,20 @@ export function createRestClient({
         schema: restProductSchema,
         allowNotFound: true,
       });
+    },
+    async listProductCategories(query = {}) {
+      const data = await request({
+        method: "GET",
+        path: "/products/categories",
+        params: {
+          page: query.page,
+          per_page: query.perPage ?? 100,
+          orderby: query.orderby,
+          order: query.order,
+        },
+        schema: restProductCategoryListSchema,
+      });
+      return data!;
     },
     async batchProducts(input) {
       const data = await request({
