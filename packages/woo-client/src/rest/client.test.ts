@@ -266,4 +266,36 @@ describe("createWooRestClient(brand)", () => {
       status: 400,
     });
   });
+
+  it("a termékkategóriákat lapozva listázza, és a termék kategóriáit is validálja", async () => {
+    const fetchMock = vi.fn(async (url: URL) =>
+      url.pathname.endsWith("/products/categories")
+        ? jsonResponse([{ id: 16, name: "Billentyűzetek", slug: "billentyuzetek", parent: 0 }])
+        : jsonResponse([
+            {
+              id: 10,
+              name: "Rúnakard",
+              slug: "runakard",
+              status: "draft",
+              categories: [{ id: 16, name: "Billentyűzetek", slug: "billentyuzetek" }],
+            },
+          ]),
+    );
+    const rest = createRestClient({
+      baseUrl: "https://woo.example.test",
+      consumerKey: "ck",
+      consumerSecret: "cs",
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+
+    expect(await rest.listProductCategories({ page: 2 })).toEqual([
+      { id: 16, name: "Billentyűzetek", slug: "billentyuzetek", parent: 0 },
+    ]);
+    const [categoriesUrl] = fetchMock.mock.calls[0] as unknown as [URL];
+    expect(categoriesUrl.searchParams.get("page")).toBe("2");
+    expect(categoriesUrl.searchParams.get("per_page")).toBe("100");
+
+    const [product] = await rest.listProducts({ status: "any" });
+    expect(product!.categories).toEqual([{ id: 16, slug: "billentyuzetek" }]);
+  });
 });

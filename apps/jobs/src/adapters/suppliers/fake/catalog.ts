@@ -2,7 +2,8 @@ import type { SupplierCatalogItem } from "../../../domain/suppliers";
 
 /**
  * A fake beszállító determinisztikus katalógusa. Az EAN-ok a bolti belső (200-as) tartományból valók, érvényes
- * ellenőrzőszámmal; valódi terméket nem jelölnek. Lefedi a hiányzó EAN-t, a nulla és az ismeretlen készletet is.
+ * ellenőrzőszámmal; valódi terméket nem jelölnek. Lefedi a hiányzó EAN-t, a nulla és az ismeretlen készletet,
+ * valamint a kategória és az attribútumok nélküli tételt is.
  */
 export const fakeSupplierCatalog: readonly SupplierCatalogItem[] = [
   {
@@ -12,6 +13,8 @@ export const fakeSupplierCatalog: readonly SupplierCatalogItem[] = [
     costPriceMinor: 24990,
     currency: "HUF",
     stockQuantity: 25,
+    category: "keyboards",
+    attributes: { Kapcsoló: "Red", Kiosztás: "HU" },
   },
   {
     supplierSku: "FAKE-MS-002",
@@ -20,6 +23,8 @@ export const fakeSupplierCatalog: readonly SupplierCatalogItem[] = [
     costPriceMinor: 11990,
     currency: "HUF",
     stockQuantity: 40,
+    category: "mice",
+    attributes: { Szín: "Fekete" },
   },
   {
     supplierSku: "FAKE-HS-003",
@@ -28,6 +33,8 @@ export const fakeSupplierCatalog: readonly SupplierCatalogItem[] = [
     costPriceMinor: 18490,
     currency: "HUF",
     stockQuantity: 3,
+    category: "headsets",
+    attributes: { Szín: "Fekete", Csatlakozás: "USB" },
   },
   {
     supplierSku: "FAKE-PD-004",
@@ -36,6 +43,8 @@ export const fakeSupplierCatalog: readonly SupplierCatalogItem[] = [
     costPriceMinor: 4990,
     currency: "HUF",
     stockQuantity: 0,
+    category: "mousepads",
+    attributes: { Méret: "XL" },
   },
   {
     supplierSku: "FAKE-DC-005",
@@ -44,6 +53,8 @@ export const fakeSupplierCatalog: readonly SupplierCatalogItem[] = [
     costPriceMinor: 2990,
     currency: "HUF",
     stockQuantity: null,
+    category: "dice",
+    attributes: {},
   },
   {
     supplierSku: "FAKE-FG-006",
@@ -52,5 +63,7 @@ export const fakeSupplierCatalog: readonly SupplierCatalogItem[] = [
     costPriceMinor: 15990,
     currency: "HUF",
     stockQuantity: 7,
+    category: null,
+    attributes: { Anyag: "Gyanta" },
   },
 ];

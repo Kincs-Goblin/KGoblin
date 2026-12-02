@@ -23,10 +23,20 @@ export const restProductSchema = z.object({
   manage_stock: z.boolean().default(false),
   stock_quantity: z.number().int().nullable().default(null),
   stock_status: z.string().default("instock"),
+  categories: z.array(z.object({ id: z.number().int().positive(), slug: z.string() })).default([]),
   meta_data: z.array(restMetaDataSchema).default([]),
 });
 
 export const restProductListSchema = z.array(restProductSchema);
+
+export const restProductCategorySchema = z.object({
+  id: z.number().int().positive(),
+  name: z.string(),
+  slug: z.string(),
+  parent: z.number().int().nonnegative().default(0),
+});
+
+export const restProductCategoryListSchema = z.array(restProductCategorySchema);
 
 export const restBatchErrorSchema = z.object({
   code: z.string(),
@@ -74,6 +84,7 @@ export const restOrderNoteSchema = z.object({
 
 export type RestMetaData = z.infer<typeof restMetaDataSchema>;
 export type RestProduct = z.infer<typeof restProductSchema>;
+export type RestProductCategory = z.infer<typeof restProductCategorySchema>;
 export type RestBatchError = z.infer<typeof restBatchErrorSchema>;
 export type RestBatchProductItem = z.infer<typeof restBatchProductItemSchema>;
 export type RestProductBatchResponse = z.infer<typeof restProductBatchResponseSchema>;

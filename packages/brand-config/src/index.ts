@@ -7,9 +7,17 @@ export {
   fontKeys,
   pricingDefaults,
   pricingSchema,
+  supplierSyncSchema,
   themeSchema,
 } from "./schema";
-export type { Brand, BrandPricing, BrandTheme, ColorTokenName, FontKey } from "./schema";
+export type {
+  Brand,
+  BrandPricing,
+  BrandSupplierSync,
+  BrandTheme,
+  ColorTokenName,
+  FontKey,
+} from "./schema";
 
 function normalizeDomain(domain: string): string {
   return domain.trim().toLowerCase().replace(/:\d+$/, "").replace(/\.$/, "");

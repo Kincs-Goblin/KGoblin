@@ -39,3 +39,27 @@ választja ki: üresen csak `NODE_ENV=development` vagy `test` mellett fut a det
 éles) a változó kötelező, a demóban `SUPPLIER_ADAPTER=fake`. A fake állapota példányonként él: a
 `createSupplierAdapterFromEnv` minden híváskor új példányt ad, ezért a taskok közti lokális E2E-hez (KG-73, KG-74)
 közös példány kell. Valódi beszállító csak kifejezett beállításra.
+
+## Beszállítói feed-szinkron (`supplier-feed-sync`, KG-70)
+
+A `src/trigger/supplier-feed-sync.ts` óránként (`15 * * * *`) brandenként és beszállítónként indít egy
+`supplier-feed-sync` futást a brand-config `supplierSync` blokkja szerint, futásonkénti idempotencia-kulccsal
+(`supplier-feed-sync:<brand>:<supplier>:<runKey>`, ütemezett futásnál a `runKey` a tervezett időpont). Kézzel a
+`triggerSupplierFeedSync` indítja.
+
+- **Menet** (`src/domain/catalog-sync/`): feed (`SupplierPort.fetchCatalog`) → Zod (hibás, eltérő pénznemű és duplikált
+  SKU-jú sor a riport `rejected` listájába) → leképezés (`categoryMap`, `attributeMap`, eladási ár a `domain/pricing`
+  szerint) → diff a Woo meta mezői (`_kg_supplier`, `_kg_supplier_sku`, `_kg_ean`) alapján → `products/batch` REST
+  v3-mal, 100-as csomagokban (`src/adapters/woo/catalog.ts`).
+- **Biztonságos alapállapot:** `supplierSync` blokk nélkül nincs szinkron; `pricing` blokk nélkül a futás megáll
+  (`PRICING.CONFIG_MISSING`); a beszállító csak akkor fut, ha a `SUPPLIER_ADAPTER` is őt választja. Új termék alapból
+  piszkozat, leképezett kategória nélkül mindig az.
+- **Nincs törlés:** 0 készlet vagy eltűnt termék „nincs készleten” vagy piszkozat (`onZeroStock`, `onMissing`). Üres
+  feed meglévő termékek mellett `SUPPLIER.FEED_INVALID`, Woo-írás nélkül.
+- **Utána:** minden sikeres batch módosult termékeire `reindex-search` indul (hibája nem állítja meg a szinkront, az
+  éjszakai teljes reindex pótolja); a storefront-cache-t a REST-írás által kiváltott Woo `product.*` webhook
+  revalidálja.
+- **Újrafuttatható:** a diff minden futáskor a Woo aktuális állapotából készül, így a megszakadt futás retryja nem
+  hoz létre duplikált terméket.
+- A Woo REST v3 kliens (`@kg/woo-client/rest`) `server-only` importját a tesztben a `vitest.config.ts`, a Trigger.dev
+  buildben a `bundler/server-only-stub.ts` plugin cseréli üres modulra.
