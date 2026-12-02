@@ -124,6 +124,18 @@ describe("createResendClient", () => {
       "EMAIL.SEND_UNCERTAIN",
       false,
     ],
+    [
+      "408 (időtúllépés, pl. proxytól): bizonytalan, nem elutasítás",
+      { kind: "status", status: 408, name: "request_timeout" },
+      "EMAIL.SEND_UNCERTAIN",
+      false,
+    ],
+    [
+      "499 (kliens-megszakítás): bizonytalan",
+      { kind: "status", status: 499, name: "client_closed_request" },
+      "EMAIL.SEND_UNCERTAIN",
+      false,
+    ],
   ])("%s → %s (retryable: %s)", async (_label, failure, code, retryable) => {
     const { error } = await sendWithFailure(failure);
 

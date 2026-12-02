@@ -22,6 +22,10 @@ export interface EmailBrand {
   fonts: { heading: string; body: string };
   legal?: NonNullable<BrandEmail["legal"]>;
   contact?: NonNullable<BrandEmail["contact"]>;
+  /** Az elállási tájékoztató abszolút URL-je (rendelés-visszaigazolás); hiányában a link kimarad. */
+  withdrawalInfoUrl?: string;
+  /** A várható szállítási idő szövege (rendelés-visszaigazolás); hiányában a sor kimarad. */
+  deliveryEstimate?: string;
   footerNote: string;
 }
 
@@ -78,6 +82,8 @@ function resolvePalette(brand: Brand): EmailBrand["palette"] {
 export function resolveEmailBrand(brand: Brand): EmailBrand {
   const origin = getBrandCanonicalOrigin(brand);
   const logo = brand.email?.logo;
+  const withdrawalInfoUrl = brand.email?.withdrawalInfoUrl;
+  const absolute = (src: string) => (src.startsWith("/") ? `${origin}${src}` : src);
 
   return {
     id: brand.id,
@@ -86,7 +92,7 @@ export function resolveEmailBrand(brand: Brand): EmailBrand {
     origin,
     logo: logo && {
       ...logo,
-      src: logo.src.startsWith("/") ? `${origin}${logo.src}` : logo.src,
+      src: absolute(logo.src),
     },
     palette: resolvePalette(brand),
     fonts: {
@@ -95,6 +101,8 @@ export function resolveEmailBrand(brand: Brand): EmailBrand {
     },
     legal: brand.email?.legal,
     contact: brand.email?.contact,
+    withdrawalInfoUrl: withdrawalInfoUrl && absolute(withdrawalInfoUrl),
+    deliveryEstimate: brand.email?.deliveryEstimate,
     footerNote: brand.texts.footerNote,
   };
 }

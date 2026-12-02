@@ -18,6 +18,7 @@ apps/jobs/src/
 | `sync-order-status` | ütemezett vagy beszállítói webhook | szállítási státusz és csomagkövetési szám visszaírása, email a vásárlónak |
 | `issue-invoice` | Woo webhook: fizetett rendelés | Billingo-számla API v3-mal (`vendor_id` idempotenciával), számlalink visszaírása a rendelésbe |
 | `send-email` | rendelés-események | `@kg/emails` regiszter (`renderEmailTemplate` → tárgy, HTML, plain-text) → Resend, `send-email:<brand>:<típus>:<referenceId>` kulccsal (KG-85) |
+| `send-order-confirmation` | Woo webhook: fizetett rendelés | `{ brandId, orderId }` → rendelés a Woo REST v3-ból → `order-confirmation` sablon → Resend; állapot a `kg_email_order_confirmation` rendelés-metában (KG-86) |
 | `reindex-search` | termékváltozás | Meilisearch-dokumentum frissítése a brand indexében |
 | `merchant-feed` | ütemezett | Google Merchant feed generálása brandenként |
 | `meta-capi` | rendelés-események | szerveroldali Purchase esemény, `event_id` a pixel-dedupához |
@@ -86,7 +87,9 @@ A `send-email` task (`apps/jobs/src/trigger/send-email.ts`, `adapters/resend/`, 
   `EMAIL.SEND_UNCERTAIN`, riasztás és kézi újraküldés (`triggerSendEmailManualRetry`), amely csak operátori
   megerősítéssel indul (a Resend-kulcs 24 óra után lejár); a Replay-futás nem küld.
 - **Payload:** titok (pl. jelszó-visszaállító token) soha nem kerülhet a payloadba; rendelés-emailnél csak
-  hivatkozás (`orderId`), a címzettet a task a Woo-ból olvassa (KG-86).
+  hivatkozás (`orderId`), a címzettet a task a Woo-ból olvassa (KG-86). A regiszter `serverOnly` típusait
+  (rendelés-emailek, jelszó-visszaállítás) a `send-email` payloadból nem fogadja el; ezeket saját, szerveroldalon
+  betöltő task küldi (pl. `send-order-confirmation`).
 - **PII:** címzett, tárgy, tartalom és kulcs nem kerül logba és hibaüzenetbe; a Resend hibaüzenetéből csak a gépi
   `name` mezőt olvassuk.
 - **DNS:** brandenként SPF, DKIM, DMARC a `docs/process/email-dns.md` szerint; a beállítás külső művelet.

@@ -90,68 +90,95 @@ export const emailPaletteSchema = z.object({
  * Tranzakciós emailek brandadatai (KG-84). Minden mező opcionális: ami hiányzik, azt a `@kg/emails`
  * alapértékkel pótolja (paletta a témából, logó helyett szöveges név), a jogi adatot pedig kihagyja.
  */
-export const emailSchema = z.object({
-  /** Abszolút `https://` URL vagy a kanonikus originhez képesti `/útvonal`; PNG ajánlott (SVG-t sok kliens nem mutat). */
-  logo: z
-    .object({
-      src: z.string().regex(/^(https:\/\/|\/)[^\s"'<>]+$/, "https:// URL vagy / kezdetű útvonal"),
-      width: z.number().int().positive(),
-      height: z.number().int().positive(),
-    })
-    .optional(),
-  /** Felülírás a témából számolt palettára, sémánként. */
-  colors: z
-    .object({
-      light: emailPaletteSchema.partial().optional(),
-      dark: emailPaletteSchema.partial().optional(),
-    })
-    .optional(),
-  /** A lábléc jogi adatai (üzemeltető cég). */
-  legal: z
-    .object({
-      companyName: z.string().min(1),
-      address: z.string().min(1).optional(),
-      taxNumber: z.string().min(1).optional(),
-      registrationNumber: z.string().min(1).optional(),
-    })
-    .optional(),
-  /** Ügyfélszolgálati elérhetőség a láblécben. */
-  contact: z
-    .object({
-      email: z.email().optional(),
-      phone: z.string().min(1).optional(),
-    })
-    .optional(),
+export const emailSchema = z
+  .object({
+    /** Abszolút `https://` URL vagy a kanonikus originhez képesti `/útvonal`; PNG ajánlott (SVG-t sok kliens nem mutat). */
+    logo: z
+      .object({
+        src: z.string().regex(/^(https:\/\/|\/)[^\s"'<>]+$/, "https:// URL vagy / kezdetű útvonal"),
+        width: z.number().int().positive(),
+        height: z.number().int().positive(),
+      })
+      .optional(),
+    /** Felülírás a témából számolt palettára, sémánként. */
+    colors: z
+      .object({
+        light: emailPaletteSchema.partial().optional(),
+        dark: emailPaletteSchema.partial().optional(),
+      })
+      .optional(),
+    /** A lábléc jogi adatai (üzemeltető cég). */
+    legal: z
+      .object({
+        companyName: z.string().min(1),
+        address: z.string().min(1).optional(),
+        taxNumber: z.string().min(1).optional(),
+        registrationNumber: z.string().min(1).optional(),
+      })
+      .optional(),
+    /**
+     * Az elállási tájékoztató oldala (rendelés-visszaigazolás, KG-86): abszolút `https://` URL vagy a kanonikus
+     * originhez képesti `/útvonal`. Feladóval (`sender`) kötelező (lent); feladó nélkül a brand nem küld emailt.
+     */
+    withdrawalInfoUrl: z
+      .string()
+      .regex(/^(https:\/\/|\/)[^\s"'<>]+$/, "https:// URL vagy / kezdetű útvonal")
+      .optional(),
+    /** A várható szállítási idő a rendelés-visszaigazolásban (pl. „2-5 munkanap”); hiányában a sor kimarad. */
+    deliveryEstimate: z
+      .string()
+      .regex(/^[^\r\n]{1,80}$/)
+      .optional(),
+    /** Ügyfélszolgálati elérhetőség a láblécben. */
+    contact: z
+      .object({
+        email: z.email().optional(),
+        phone: z.string().min(1).optional(),
+      })
+      .optional(),
+    /**
+     * Küldés Resenddel (`apps/jobs` `send-email`, KG-85). Hiányában a brand nem küld emailt (fail-closed). A feladó
+     * domainje a Resendben hitelesített (SPF, DKIM, DMARC: `docs/process/email-dns.md`); a kulcs értéke csak a
+     * Trigger.dev env-ben él.
+     */
+    sender: z
+      .object({
+        /**
+         * A `From` megjelenő neve, idézőjel nélkül kerül a `Név <cím>` alakba, ezért pozitív lista: betű, szám,
+         * szóköz és `.'’&+-`, betűvel vagy számmal kezdve, legfeljebb 64 karakter. Így címhatároló (`<`, `>`, `"`,
+         * `,`, `;`, `@`, `:`), zárójel, vezérlőkarakter és sortörés nem kerülhet a fejlécbe.
+         */
+        name: z
+          .string()
+          .regex(
+            /^[\p{L}\p{N}][\p{L}\p{N} .'’&+-]{0,63}$/u,
+            "A feladó neve csak betűt, számot, szóközt és .'’&+- jelet tartalmazhat (legfeljebb 64 karakter)",
+          ),
+        /** A feladó cím; két brand nem használhatja ugyanazt (`validateBrands`). */
+        address: z.email(),
+        /** Ide mennek a vásárló válaszai (ügyfélszolgálat), nem a feladó címére. */
+        replyTo: z.email(),
+        /**
+         * A Resend API-kulcs env-változójának neve (pl. `RESEND_GAMER_API_KEY`), nem az értéke. Brandenként egyedi
+         * (`validateBrands`), hogy egy brand kulcsa ne küldhessen a másik nevében.
+         */
+        apiKeyEnv: z.string().regex(/^RESEND_[A-Z0-9_]+_API_KEY$/),
+      })
+      .optional(),
+  })
   /**
-   * Küldés Resenddel (`apps/jobs` `send-email`, KG-85). Hiányában a brand nem küld emailt (fail-closed). A feladó
-   * domainje a Resendben hitelesített (SPF, DKIM, DMARC: `docs/process/email-dns.md`); a kulcs értéke csak a
-   * Trigger.dev env-ben él.
+   * Fail-closed jogi tartalom (KG-86): feladóval rendelkező brand rendelés-visszaigazolása nem mehet ki az elállási
+   * tájékoztató linkje nélkül, ezért `sender` mellett a `withdrawalInfoUrl` kötelező.
    */
-  sender: z
-    .object({
-      /**
-       * A `From` megjelenő neve, idézőjel nélkül kerül a `Név <cím>` alakba, ezért pozitív lista: betű, szám,
-       * szóköz és `.'’&+-`, betűvel vagy számmal kezdve, legfeljebb 64 karakter. Így címhatároló (`<`, `>`, `"`,
-       * `,`, `;`, `@`, `:`), zárójel, vezérlőkarakter és sortörés nem kerülhet a fejlécbe.
-       */
-      name: z
-        .string()
-        .regex(
-          /^[\p{L}\p{N}][\p{L}\p{N} .'’&+-]{0,63}$/u,
-          "A feladó neve csak betűt, számot, szóközt és .'’&+- jelet tartalmazhat (legfeljebb 64 karakter)",
-        ),
-      /** A feladó cím; két brand nem használhatja ugyanazt (`validateBrands`). */
-      address: z.email(),
-      /** Ide mennek a vásárló válaszai (ügyfélszolgálat), nem a feladó címére. */
-      replyTo: z.email(),
-      /**
-       * A Resend API-kulcs env-változójának neve (pl. `RESEND_GAMER_API_KEY`), nem az értéke. Brandenként egyedi
-       * (`validateBrands`), hogy egy brand kulcsa ne küldhessen a másik nevében.
-       */
-      apiKeyEnv: z.string().regex(/^RESEND_[A-Z0-9_]+_API_KEY$/),
-    })
-    .optional(),
-});
+  .superRefine((email, ctx) => {
+    if (email.sender && !email.withdrawalInfoUrl) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["withdrawalInfoUrl"],
+        message: "Email-feladó mellett az elállási tájékoztató (withdrawalInfoUrl) kötelező",
+      });
+    }
+  });
 
 /**
  * Árazási szabályok (`apps/jobs` `domain/pricing`, KG-69). Minden összeg minor unitban (HUF: Ft), minden arány

@@ -1,5 +1,5 @@
 import { getBrandById, type Brand } from "@kg/brand-config";
-import { isEmailType, renderEmailTemplate, type EmailType } from "@kg/emails";
+import { isEmailType, isPayloadEmailType, renderEmailTemplate, type EmailType } from "@kg/emails";
 import { z } from "zod";
 
 import { getBrandEmailSenderConfig } from "../env";
@@ -85,6 +85,11 @@ export function parseSendEmailPayload(input: unknown): SendEmailInput {
   if (!isEmailType(parsed.data.type)) {
     throw invalidPayload(`Ismeretlen email-típus: ${parsed.data.type}`, []);
   }
+  // A rendelés- és titkot hordozó típusok (`serverOnly`) props-a nem utazhat a Trigger.dev payloadban: ezeket a
+  // saját, adatot szerveroldalon betöltő task küldi (pl. `send-order-confirmation`).
+  if (!isPayloadEmailType(parsed.data.type)) {
+    throw invalidPayload(`Payloadból nem küldhető email-típus: ${parsed.data.type}`, []);
+  }
 
   return {
     brand,
@@ -119,15 +124,20 @@ export function buildResendIdempotencyKey(input: SendEmailInput): string {
   return input.confirmedRetryId ? `${base}:confirmed:${input.confirmedRetryId}` : base;
 }
 
+/** A küldésre kész levél: a `send()` már csak a Resend-hívás, előtte minden (konfiguráció, render) lefutott. */
+export type PreparedTransactionalEmail = {
+  send(): Promise<SendEmailResult>;
+};
+
 /**
- * Egy tranzakciós email elküldése: fail-closed feladó-ellenőrzés (`email.sender` és API-kulcs nélkül nincs
- * küldés), sablon a regiszterből, küldés idempotencia-kulccsal. Nem logol; a hívó csak a visszaadott, személyes
- * adat nélküli eredményt naplózhatja.
+ * A küldés előkészítése mellékhatás nélkül: fail-closed feladó-ellenőrzés (`email.sender` és API-kulcs nélkül nincs
+ * küldés), sablon a regiszterből, a küldő kliens. Ami itt elbukik, az biztosan nem ment el; a hívó (pl. a
+ * `send-order-confirmation`) ezért az állapotjelölést csak ez után írja.
  */
-export async function sendTransactionalEmail(
+export async function prepareTransactionalEmail(
   input: SendEmailInput,
   deps: SendEmailDeps,
-): Promise<SendEmailResult> {
+): Promise<PreparedTransactionalEmail> {
   const sender = getBrandEmailSenderConfig(input.brand, deps.env);
 
   const rendered = await renderEmailTemplate(input.type, input.brand, input.props);
@@ -138,28 +148,43 @@ export async function sendTransactionalEmail(
   }
 
   const idempotencyKey = buildResendIdempotencyKey(input);
-  // Invariáns: a küldés az utolsó lépés, utána semmi nem dobhat, így egy újrapróba sem küldhet a sikeres után.
-  const { id } = await deps.createSender(sender.apiKey).send(
-    {
-      from: sender.from,
-      to: input.to,
-      replyTo: sender.replyTo,
-      subject: rendered.email.subject,
-      html: rendered.email.html,
-      text: rendered.email.text,
-      tags: [
-        { name: "brand", value: input.brand.id },
-        { name: "email_type", value: input.type },
-      ],
-    },
-    { idempotencyKey },
-  );
-
+  const client = deps.createSender(sender.apiKey);
   return {
-    brandId: input.brand.id,
-    type: input.type,
-    referenceId: input.referenceId,
-    idempotencyKey,
-    messageId: id,
+    async send() {
+      // Invariáns: a küldés az utolsó lépés, utána semmi nem dobhat, így egy újrapróba sem küldhet a sikeres után.
+      const { id } = await client.send(
+        {
+          from: sender.from,
+          to: input.to,
+          replyTo: sender.replyTo,
+          subject: rendered.email.subject,
+          html: rendered.email.html,
+          text: rendered.email.text,
+          tags: [
+            { name: "brand", value: input.brand.id },
+            { name: "email_type", value: input.type },
+          ],
+        },
+        { idempotencyKey },
+      );
+      return {
+        brandId: input.brand.id,
+        type: input.type,
+        referenceId: input.referenceId,
+        idempotencyKey,
+        messageId: id,
+      };
+    },
   };
+}
+
+/**
+ * Egy tranzakciós email elküldése (előkészítés, majd küldés idempotencia-kulccsal). Nem logol; a hívó csak a
+ * visszaadott, személyes adat nélküli eredményt naplózhatja.
+ */
+export async function sendTransactionalEmail(
+  input: SendEmailInput,
+  deps: SendEmailDeps,
+): Promise<SendEmailResult> {
+  return (await prepareTransactionalEmail(input, deps)).send();
 }

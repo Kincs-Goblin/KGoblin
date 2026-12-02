@@ -16,10 +16,15 @@ export type WooWebhookDependencies = {
   /** Opcionális inkrementális kereső-újraindexelés termékváltozásra (KG-49); fail-open. */
   onProductChange?: (brandId: string, productId: number) => Promise<void>;
   /**
-   * Fizetett (`processing`) rendelésre induló háttérjobok (KG-73: `forward-order`); alapból a route a
+   * Fizetett (`processing`) rendelésre induló háttérjobok (KG-73: `forward-order`, KG-86: `send-order-confirmation`); alapból a route a
    * `triggerOrderPaidJobs`-t köti be. A hibája nem ad 5xx-et (fail-open válasz, lásd `handleWooWebhookRequest`).
    */
-  onOrderPaid?: (brandId: string, orderId: number) => Promise<OrderPaidJobResult[]>;
+  onOrderPaid?: (
+    brandId: string,
+    orderId: number,
+    /** A webhook rendelésének meta-kulcsai (értékek nélkül), a taskonkénti állapot-meta szűréshez. */
+    metaKeys: string[],
+  ) => Promise<OrderPaidJobResult[]>;
   env?: Record<string, string | undefined>;
   resolveBrand?: (brandId: string) => Brand | undefined;
   /** Alapból a buildkor beégetett `NEXT_PUBLIC_APP_ENV`. */
@@ -74,14 +79,20 @@ const JOB_TRIGGER_FAILED: ErrorCode = "JOBS.TRIGGER_FAILED";
 
 /**
  * Az aláírt és Zod-dal validált order-webhook rendelés-azonosítója, ha a rendelés fizetett; különben `null`.
- * A task saját Woo-meta írásai is `order.updated` (processing) webhookot váltanak ki: ezek szándékosan ugyanúgy
- * indítanak, mert ugyanazt az idempotencia-kulcsot kapják (Trigger.dev-szinten egy futás), a task pedig a Woo-meta
- * alapján továbbított vagy bizonytalan rendelésnél nem hívja a beszállítót. A taskonkénti meta-szűrés itt a webet
- * minden task (KG-81, KG-86) állapotkulcsaihoz kötné.
+ * A task saját Woo-meta írásai is `order.updated` (processing) webhookot váltanak ki. A `forward-order`-nél ezek
+ * szándékosan ugyanúgy indítanak (ugyanaz az idempotencia-kulcs, és a task a Woo-meta alapján nem hívja újra a
+ * beszállítót). Az email-tasknál viszont egy bukott futás után a saját írása új futást indítana, ezért a taskonkénti
+ * állapot-meta szűrése az `order-paid-jobs`-ban van (`ORDER_PAID_TASK_STATE_META`, KG-86).
  */
 export function getPaidOrderId(event: VerifiedWooWebhookEvent): number | null {
   if (event.topic !== "order.created" && event.topic !== "order.updated") return null;
   return event.payload.status === PAID_ORDER_STATUS ? event.payload.id : null;
+}
+
+/** Az order-webhook rendelésének meta-kulcsai (értékek nélkül: azok személyes adatot hordozhatnak). */
+function getOrderMetaKeys(event: VerifiedWooWebhookEvent): string[] {
+  if (event.topic !== "order.created" && event.topic !== "order.updated") return [];
+  return event.payload.meta_data.map((entry) => entry.key);
 }
 
 export async function handleWooWebhookRequest(
@@ -175,7 +186,7 @@ export async function handleWooWebhookRequest(
   if (paidOrderId !== null && deps.onOrderPaid) {
     let results: OrderPaidJobResult[];
     try {
-      results = await deps.onOrderPaid(brand.id, paidOrderId);
+      results = await deps.onOrderPaid(brand.id, paidOrderId, getOrderMetaKeys(verified.event));
     } catch (error) {
       results = [];
       console.error("[woo-webhook] order-paid jobok indítása sikertelen", {
