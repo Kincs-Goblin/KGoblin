@@ -5,11 +5,13 @@ import { resolveBrandRestCredentials } from "./env";
 import { mapWooErrorCode, WooError } from "../errors";
 import { wooApiErrorBodySchema } from "../store/schemas";
 import {
+  restFulfillmentOrderSchema,
   restOrderNoteSchema,
   restOrderSchema,
   restProductBatchResponseSchema,
   restProductListSchema,
   restProductSchema,
+  type RestFulfillmentOrder,
   type RestOrder,
   type RestOrderNote,
   type RestProduct,
@@ -71,6 +73,8 @@ export type RestClient = {
   getProduct(id: number): Promise<RestProduct | null>;
   batchProducts(input: RestProductBatchInput): Promise<RestProductBatchResponse>;
   getOrder(id: number): Promise<RestOrder | null>;
+  /** A rendelés a beszállítói továbbításhoz szükséges szállítási címmel és tételekkel (`forward-order`). */
+  getFulfillmentOrder(id: number): Promise<RestFulfillmentOrder | null>;
   updateOrder(id: number, input: RestOrderUpdateInput): Promise<RestOrder>;
   addOrderNote(
     orderId: number,
@@ -329,6 +333,14 @@ export function createRestClient({
         method: "GET",
         path: `/orders/${id}`,
         schema: restOrderSchema,
+        allowNotFound: true,
+      });
+    },
+    getFulfillmentOrder(id) {
+      return request({
+        method: "GET",
+        path: `/orders/${id}`,
+        schema: restFulfillmentOrderSchema,
         allowNotFound: true,
       });
     },

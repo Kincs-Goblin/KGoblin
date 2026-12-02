@@ -79,3 +79,38 @@ export type RestBatchProductItem = z.infer<typeof restBatchProductItemSchema>;
 export type RestProductBatchResponse = z.infer<typeof restProductBatchResponseSchema>;
 export type RestOrder = z.infer<typeof restOrderSchema>;
 export type RestOrderNote = z.infer<typeof restOrderNoteSchema>;
+
+/**
+ * Rendelés-továbbítás (`forward-order`, KG-73): a beszállítónak szükséges szállítási cím és tételek. Külön séma, hogy
+ * a többi rendelés-olvasó (pl. számlázás) a saját mezőit validálja; a többi PII-mezőt a Zod `strip` eldobja.
+ */
+export const restFulfillmentAddressSchema = z.object({
+  first_name: z.string().default(""),
+  last_name: z.string().default(""),
+  company: z.string().default(""),
+  address_1: z.string().default(""),
+  address_2: z.string().default(""),
+  city: z.string().default(""),
+  postcode: z.string().default(""),
+  country: z.string().default(""),
+  /** A szállítási telefonszám WooCommerce 5.6 óta létezik; hiányában a számlázási telefonszám a tartalék. */
+  phone: z.string().nullable().default(""),
+});
+
+export const restFulfillmentLineItemSchema = z.object({
+  id: z.number().int().positive(),
+  product_id: z.number().int().nonnegative().default(0),
+  variation_id: z.number().int().nonnegative().default(0),
+  quantity: z.number(),
+  sku: z.string().nullable().default(""),
+});
+
+export const restFulfillmentOrderSchema = restOrderSchema.extend({
+  shipping: restFulfillmentAddressSchema.optional(),
+  billing: z.object({ phone: z.string().nullable().default("") }).optional(),
+  line_items: z.array(restFulfillmentLineItemSchema).default([]),
+});
+
+export type RestFulfillmentAddress = z.infer<typeof restFulfillmentAddressSchema>;
+export type RestFulfillmentLineItem = z.infer<typeof restFulfillmentLineItemSchema>;
+export type RestFulfillmentOrder = z.infer<typeof restFulfillmentOrderSchema>;
