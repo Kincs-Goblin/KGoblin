@@ -24,12 +24,34 @@ function handleTaskError(error: unknown): never {
 }
 
 /**
+ * Sorosítás: két futás ugyanarra a brand+beszállítóra (kézi és ütemezett, vagy egy lassú és a következő óránkénti)
+ * ugyanabból a Woo-állapotból diffelne, és mindkettő létrehozná ugyanazokat a termékeket. A `<brand>:<supplier>`
+ * `concurrencyKey`-en egyszerre egy futás (`perKey: 1`); mivel a kulcs nélküli futás (pl. dashboard „Test”) közös
+ * poolban, a kulcsosokkal párhuzamosan menne, a task összesen is egy futást enged (`total: 1`), mint az
+ * `issue-invoice`. Ára: a brandek és beszállítók szinkronja egymás után fut, ami óránkénti futásnál elfér.
+ */
+export const SUPPLIER_FEED_SYNC_CONCURRENCY = { perKey: 1, total: 1 } as const;
+
+export function buildSupplierFeedSyncConcurrencyKey(brandId: string, supplierId: string): string {
+  return `${brandId}:${supplierId}`;
+}
+
+/**
  * Egy brand egy beszállítójának feed-szinkronja. A módosult termékekre batchenként indítja a `reindex-search`
  * taskot; a storefront-cache revalidálását a Woo `product.*` webhookja végzi (a REST-írás váltja ki).
+ * Újrapróba csak HTTP-választ adó Woo- vagy beszállítói kiesésnél (a diff akkor friss állapotból készül); a bizonytalan
+ * írás és a hiányzó meta nem újrapróbálható, ilyenkor riasztás megy, és a következő ütemezett futás folytatja.
  */
 export const supplierFeedSyncTask = task({
   id: "supplier-feed-sync",
-  retry: { maxAttempts: 3 },
+  concurrency: SUPPLIER_FEED_SYNC_CONCURRENCY,
+  retry: {
+    maxAttempts: 3,
+    minTimeoutInMs: 10_000,
+    maxTimeoutInMs: 60_000,
+    factor: 2,
+    randomize: true,
+  },
   run: async (input: SupplierFeedSyncPayload): Promise<SupplierFeedSyncResult> => {
     try {
       const payload = parseSupplierFeedSyncPayload(input);
@@ -100,7 +122,10 @@ export async function triggerSupplierFeedSync(input: SupplierFeedSyncPayload) {
   const idempotencyKey = await idempotencyKeys.create(buildSupplierFeedSyncKey(normalized), {
     scope: "global",
   });
-  return supplierFeedSyncTask.trigger(normalized, { idempotencyKey });
+  return supplierFeedSyncTask.trigger(normalized, {
+    idempotencyKey,
+    concurrencyKey: buildSupplierFeedSyncConcurrencyKey(brand.id, normalized.supplierId),
+  });
 }
 
 /**
@@ -114,6 +139,7 @@ export const scheduledSupplierFeedSyncTask = schedules.task({
     try {
       const runKey = `scheduled-${payload.timestamp.toISOString()}`;
       const triggered: Array<{ brandId: string; supplierId: string; runId: string }> = [];
+      const failed: Array<{ brandId: string; supplierId: string; code: string }> = [];
       for (const target of listSupplierSyncTargets(brands, process.env)) {
         if (!target.active) {
           logger.info("Supplier feed sync kihagyva: a SUPPLIER_ADAPTER másik beszállítót választ", {
@@ -122,15 +148,30 @@ export const scheduledSupplierFeedSyncTask = schedules.task({
           });
           continue;
         }
-        const handle = await triggerSupplierFeedSync({
-          brandId: target.brandId,
-          supplierId: target.supplierId,
-          runKey,
-        });
-        triggered.push({
-          brandId: target.brandId,
-          supplierId: target.supplierId,
-          runId: handle.id,
+        // Egy célpont indítási hibája ne hagyja ki a többit.
+        try {
+          const handle = await triggerSupplierFeedSync({
+            brandId: target.brandId,
+            supplierId: target.supplierId,
+            runKey,
+          });
+          triggered.push({
+            brandId: target.brandId,
+            supplierId: target.supplierId,
+            runId: handle.id,
+          });
+        } catch (error) {
+          failed.push({
+            brandId: target.brandId,
+            supplierId: target.supplierId,
+            code: isAppError(error) ? error.code : "APP.UNEXPECTED",
+          });
+        }
+      }
+      if (failed.length > 0) {
+        logger.error("Supplier feed sync indítása sikertelen", { runKey, failed });
+        throw new AppError("APP.UNEXPECTED", {
+          internalReason: `${failed.length} feed-szinkron nem indult el (${runKey}).`,
         });
       }
       return { runKey, triggered };

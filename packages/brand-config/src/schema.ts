@@ -268,7 +268,10 @@ export const supplierSyncSchema = z.object({
       (suppliers) => new Set(suppliers.map((supplier) => supplier.id)).size === suppliers.length,
       "Egy beszállító csak egyszer szerepelhet",
     ),
-  /** A Woo-ban tárolt ár tizedesjegyei (alapértelmezés: 0, HUF esetén egész Ft, mint a minor unit). */
+  /**
+   * A Woo-ban tárolt ár tizedesjegyei. HUF-nál elhagyható (0, egész Ft, mint a minor unit); más pénznemnél kötelező,
+   * hiányában a szinkron nem indul (fail-closed).
+   */
   wooPriceDecimals: z.number().int().min(0).max(4).optional(),
 });
 

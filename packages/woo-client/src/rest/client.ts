@@ -37,11 +37,16 @@ export type RestListProductsQuery = {
   perPage?: number;
   sku?: string;
   status?: "draft" | "pending" | "private" | "publish" | "any";
+  /** Stabil lapozáshoz `orderby: "id"`, `order: "asc"` (a Woo alapja a dátum szerint csökkenő). */
+  orderby?: "id" | "date" | "title";
+  order?: "asc" | "desc";
 };
 
 export type RestListProductCategoriesQuery = {
   page?: number;
   perPage?: number;
+  orderby?: "id" | "name";
+  order?: "asc" | "desc";
 };
 
 /** Termékszintű (nem globális taxonómia) attribútum név szerint. */
@@ -319,6 +324,8 @@ export function createRestClient({
           per_page: query.perPage ?? 50,
           sku: query.sku,
           status: query.status,
+          orderby: query.orderby,
+          order: query.order,
         },
         schema: restProductListSchema,
       });
@@ -339,6 +346,8 @@ export function createRestClient({
         params: {
           page: query.page,
           per_page: query.perPage ?? 100,
+          orderby: query.orderby,
+          order: query.order,
         },
         schema: restProductCategoryListSchema,
       });

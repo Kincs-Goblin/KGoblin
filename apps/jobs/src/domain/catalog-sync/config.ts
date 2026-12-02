@@ -3,6 +3,9 @@ import type { Brand } from "@kg/brand-config";
 import { AppError } from "../errors";
 import { resolveSupplierAdapterName } from "../suppliers";
 
+/** Csak a HUF-nak van alapértéke (egész Ft, mint a minor unit); más pénznemnél kötelező megadni. */
+const HUF_DEFAULT_DECIMALS: Readonly<Record<string, number>> = { HUF: 0 };
+
 export type UnavailableAction = "outofstock" | "draft";
 
 /** Egy brand egy beszállítójának alapértékekkel kitöltött szinkron-configja. */
@@ -34,16 +37,24 @@ export function resolveSupplierSyncConfig(brand: Brand, supplierId: string): Sup
       internalReason: `A(z) "${brand.id}" brandhez nincs supplierSync-beállítás a(z) "${supplierId}" beszállítóra.`,
     });
   }
+  const currency = brand.currency.toUpperCase();
+  const wooPriceDecimals = brand.supplierSync.wooPriceDecimals ?? HUF_DEFAULT_DECIMALS[currency];
+  if (wooPriceDecimals === undefined) {
+    // Hibás tizedesjeggyel az ár százszoros lenne (1999 cent → „1999” EUR); ezt nem találgatjuk.
+    throw new AppError("JOB.CONFIG_MISSING", {
+      internalReason: `A(z) "${brand.id}" brand ${currency} pénzneméhez kötelező a supplierSync.wooPriceDecimals.`,
+    });
+  }
   return {
     brandId: brand.id,
     supplierId,
-    currency: brand.currency.toUpperCase(),
+    currency,
     categoryMap: supplier.categoryMap ?? {},
     attributeMap: supplier.attributeMap ?? {},
     newProductStatus: supplier.newProductStatus ?? "draft",
     onZeroStock: supplier.onZeroStock ?? "outofstock",
     onMissing: supplier.onMissing ?? "outofstock",
-    wooPriceDecimals: brand.supplierSync.wooPriceDecimals ?? 0,
+    wooPriceDecimals,
   };
 }
 

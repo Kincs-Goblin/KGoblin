@@ -14,6 +14,7 @@ import type { SupplierPort } from "../suppliers";
 import { resolveSupplierSyncConfig } from "./config";
 import {
   planSupplierSync,
+  SUPPLIER_META,
   validateFeed,
   type PlannedCreate,
   type PlannedUpdate,
@@ -23,8 +24,11 @@ import {
 
 export const SUPPLIER_FEED_SYNC_TASK = "supplier-feed-sync";
 
-/** A Woo REST v3 `products/batch` egy kérésben legfeljebb 100 műveletet fogad. */
-export const WOO_BATCH_LIMIT = 100;
+/**
+ * Műveletek egy `products/batch` kérésben. A Woo legfeljebb 100-at fogad; az 50 rövidebb kérést ad (a mentésenkénti
+ * Omnibus-számítás és webhook miatt), így az írás időkorlátja (`WOO_BATCH_TIMEOUT_MS`) bőven elég.
+ */
+export const WOO_BATCH_LIMIT = 50;
 
 /** A feed-szinkronhoz szükséges Woo-műveletek (REST v3); az adapter lapoz és képezi le a hibákat. */
 export type CatalogWooPort = {
@@ -113,18 +117,47 @@ export function parseSupplierFeedSyncPayload(input: unknown): SupplierFeedSyncPa
 type BatchOperation =
   { kind: "create"; planned: PlannedCreate } | { kind: "update"; planned: PlannedUpdate };
 
+type BatchItem = RestProductBatchResponse["create"][number];
+
 function batchItemOutcome(
-  item: RestProductBatchResponse["create"][number] | undefined,
-): { ok: true; id: number } | { ok: false; code: string } {
+  item: BatchItem | undefined,
+): { ok: true; product: Exclude<BatchItem, { error: unknown }> } | { ok: false; code: string } {
   if (!item) return { ok: false, code: "missing_batch_result" };
   if ("error" in item) return { ok: false, code: item.error.code };
-  return { ok: true, id: item.id };
+  return { ok: true, product: item };
+}
+
+function hasMeta(
+  product: { meta_data: Array<{ key: string; value: unknown }> },
+  key: string,
+  value: string,
+) {
+  return product.meta_data.some((meta) => meta.key === key && String(meta.value) === value);
+}
+
+/**
+ * A műveletek batchekre bontása. Ha a listázásban még nincs a beszállítótól termék (első import, vagy a Woo nem adja
+ * vissza a meta mezőket), az első létrehozás egyedül megy: a válaszán ellenőrizhető, hogy a meta látszik, mielőtt a
+ * többi termék létrejönne.
+ */
+function toBatches(operations: BatchOperation[], probeFirstCreate: boolean): BatchOperation[][] {
+  const batches: BatchOperation[][] = [];
+  let rest = operations;
+  if (probeFirstCreate && operations[0]?.kind === "create") {
+    batches.push([operations[0]]);
+    rest = operations.slice(1);
+  }
+  for (let offset = 0; offset < rest.length; offset += WOO_BATCH_LIMIT) {
+    batches.push(rest.slice(offset, offset + WOO_BATCH_LIMIT));
+  }
+  return batches;
 }
 
 /**
  * Feed-szinkron egy brandre és beszállítóra: feed → Zod → leképezés → diff (meta SKU/EAN) → `products/batch`.
- * Újrafuttatható: a diff minden futáskor a Woo aktuális állapotából készül, így egy megszakadt futás retryja nem
- * hoz létre duplikált terméket. Törlés soha nincs.
+ * Újrafuttatható: a diff minden futáskor a Woo aktuális állapotából készül, így egy HTTP-válasszal elhasalt batch
+ * után a retry csak a hiányzót hozza létre. A bizonytalan írás (időtúllépés) és a hiányzó meta nem újrapróbálható
+ * hibával állítja meg a futást (lásd `CATALOG_SYNC.*`). Törlés soha nincs.
  */
 export async function runSupplierFeedSync(
   input: SupplierFeedSyncPayload,
@@ -171,8 +204,8 @@ export async function runSupplierFeedSync(
   let markedMissing = 0;
   let changeNotificationFailures = 0;
 
-  for (let offset = 0; offset < operations.length; offset += WOO_BATCH_LIMIT) {
-    const chunk = operations.slice(offset, offset + WOO_BATCH_LIMIT);
+  const batches = toBatches(operations, plan.existingSupplierProducts === 0);
+  for (const [batchIndex, chunk] of batches.entries()) {
     const creates = chunk.flatMap((op) => (op.kind === "create" ? [op.planned] : []));
     const updates = chunk.flatMap((op) => (op.kind === "update" ? [op.planned] : []));
     const response = await deps.woo.batchProducts({
@@ -181,11 +214,18 @@ export async function runSupplierFeedSync(
     });
 
     const batchChanged: number[] = [];
+    let createdWithoutMeta = 0;
     creates.forEach((planned, index) => {
       const outcome = batchItemOutcome(response.create[index]);
       if (outcome.ok) {
         created += 1;
-        batchChanged.push(outcome.id);
+        batchChanged.push(outcome.product.id);
+        if (
+          !hasMeta(outcome.product, SUPPLIER_META.supplier, config.supplierId) ||
+          !hasMeta(outcome.product, SUPPLIER_META.supplierSku, planned.supplierSku)
+        ) {
+          createdWithoutMeta += 1;
+        }
       } else {
         failed.push({ supplierSku: planned.supplierSku, productId: null, code: outcome.code });
       }
@@ -206,9 +246,15 @@ export async function runSupplierFeedSync(
     });
 
     changedProductIds.push(...batchChanged);
+    // Ha a Woo nem adja vissza a meta kulcsot, a következő futás nem ismerné fel a terméket, és újra létrehozná.
+    if (createdWithoutMeta > 0) {
+      throw new AppError("CATALOG_SYNC.META_MISSING", {
+        internalReason: `A products/batch válaszában ${createdWithoutMeta} létrehozott terméknél hiányzik a ${SUPPLIER_META.supplier}/${SUPPLIER_META.supplierSku} meta (${created} termék jött létre ebben a futásban).`,
+      });
+    }
     if (batchChanged.length > 0 && deps.onProductsChanged) {
       try {
-        await deps.onProductsChanged(batchChanged, offset / WOO_BATCH_LIMIT);
+        await deps.onProductsChanged(batchChanged, batchIndex);
       } catch {
         // A Woo-írás már megtörtént; a kimaradt reindexet az éjszakai teljes újraindexelés pótolja.
         changeNotificationFailures += 1;

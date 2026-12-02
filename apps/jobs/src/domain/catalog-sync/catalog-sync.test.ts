@@ -252,6 +252,39 @@ describe("catalog-sync: diff szabályok", () => {
     expect(result.warnings).toEqual([{ supplierSku: "SKU-1", reason: "duplicate_woo_match" }]);
   });
 
+  it("két Woo-termék ugyanazzal az EAN-nal: az új SKU-jú feed-sor egyikre sem ír, és nem hoz létre újat", () => {
+    const first = wooProduct({ id: 10, meta: { _kg_supplier_sku: "OLD-1" } });
+    const second = wooProduct({ id: 11, meta: { _kg_supplier_sku: "OLD-2" } });
+    const result = plan([{ ...item, supplierSku: "NEW-1" }], [first, second]);
+
+    expect(result.warnings).toEqual([{ supplierSku: "NEW-1", reason: "ambiguous_ean_match" }]);
+    expect(result.creates).toEqual([]);
+    // Az érintett termékek nem számítanak eltűntnek.
+    expect(result.updates).toEqual([]);
+  });
+
+  it("két feed-sor ugyanazzal az EAN-nal: az első átveszi a terméket, a második figyelmeztet", () => {
+    const product = wooProduct({ id: 10, meta: { _kg_supplier_sku: "OLD-1" } });
+    const result = plan(
+      [
+        { ...item, supplierSku: "NEW-A" },
+        { ...item, supplierSku: "NEW-B" },
+      ],
+      [product],
+    );
+
+    expect(result.updates).toEqual([
+      {
+        supplierSku: "NEW-A",
+        productId: 10,
+        source: "feed",
+        input: { id: 10, meta_data: [{ key: "_kg_supplier_sku", value: "NEW-A" }] },
+      },
+    ]);
+    expect(result.warnings).toEqual([{ supplierSku: "NEW-B", reason: "ambiguous_ean_match" }]);
+    expect(result.creates).toEqual([]);
+  });
+
   it("a meglévő termék árát a Woo-kategóriája szerinti szabály adja, és az akciós árhoz nem nyúl", () => {
     const categoryPricing = resolvePricingConfig({
       defaultRule: { percentBasisPoints: 3000 },

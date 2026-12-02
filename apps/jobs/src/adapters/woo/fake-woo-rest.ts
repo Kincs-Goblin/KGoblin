@@ -36,6 +36,12 @@ export type FakeWooRestOptions = {
   products?: FakeWooProduct[];
   /** Ezekre a `_kg_supplier_sku` értékekre a batch tétel-szintű hibát ad (a többi tétel lefut). */
   failSkus?: string[];
+  /** A válaszokból elhagyja az `_` előtagú meta mezőket (eltérő Woo/plugin-viselkedés szimulálása). */
+  stripUnderscoreMeta?: boolean;
+  /** Az n-edik (1-től számolt) batch-hívás írás nélkül 503-at ad. */
+  failBatchOnCall?: number;
+  /** Az n-edik batch-hívás az írást elvégzi, de a válasz elvész (hálózati hiba, mint egy időtúllépésnél). */
+  dropResponseOnBatchCall?: number;
 };
 
 export type BatchRequestLog = { create: WriteBody[]; update: WriteBody[] };
@@ -62,6 +68,8 @@ export function createFakeWooRest(options: FakeWooRestOptions) {
   const failSkus = new Set(options.failSkus ?? []);
   const batchRequests: BatchRequestLog[] = [];
   const authHeaders: string[] = [];
+  const listQueries: URLSearchParams[] = [];
+  let batchCalls = 0;
   let nextId = Math.max(1000, ...products.map((product) => product.id)) + 1;
   let nextMetaId = 1;
   let unavailable = false;
@@ -89,6 +97,14 @@ export function createFakeWooRest(options: FakeWooRestOptions) {
     syncStockStatus(product);
   }
 
+  function serialize(product: FakeWooProduct): FakeWooProduct {
+    const copy = structuredClone(product);
+    if (options.stripUnderscoreMeta) {
+      copy.meta_data = copy.meta_data.filter((meta) => !meta.key.startsWith("_"));
+    }
+    return copy;
+  }
+
   function itemError(id: number) {
     return {
       id,
@@ -114,13 +130,18 @@ export function createFakeWooRest(options: FakeWooRestOptions) {
       const url = new URL(request.url);
       const page = Number(url.searchParams.get("page") ?? "1");
       const perPage = Number(url.searchParams.get("per_page") ?? "10");
+      listQueries.push(url.searchParams);
       const status = url.searchParams.get("status");
       const visible = status === "any" ? products : products.filter((p) => p.status === "publish");
-      return HttpResponse.json(visible.slice((page - 1) * perPage, page * perPage));
+      return HttpResponse.json(visible.slice((page - 1) * perPage, page * perPage).map(serialize));
     }),
     http.post(`${base}/wp-json/wc/v3/products/batch`, async ({ request }) => {
       authHeaders.push(request.headers.get("authorization") ?? "");
       if (unavailable) return HttpResponse.json({ code: "down" }, { status: 503 });
+      batchCalls += 1;
+      if (batchCalls === options.failBatchOnCall) {
+        return HttpResponse.json({ code: "down" }, { status: 503 });
+      }
       const body = (await request.json()) as { create?: WriteBody[]; update?: WriteBody[] };
       if ((body.create?.length ?? 0) + (body.update?.length ?? 0) > 100) {
         return HttpResponse.json(
@@ -151,7 +172,7 @@ export function createFakeWooRest(options: FakeWooRestOptions) {
         };
         applyWrite(product, write);
         products.push(product);
-        return structuredClone(product);
+        return serialize(product);
       });
 
       const updated = (body.update ?? []).map((write) => {
@@ -160,9 +181,10 @@ export function createFakeWooRest(options: FakeWooRestOptions) {
         const sku = product.meta_data.find((meta) => meta.key === "_kg_supplier_sku")?.value;
         if (failSkus.has(String(sku))) return itemError(product.id);
         applyWrite(product, write);
-        return structuredClone(product);
+        return serialize(product);
       });
 
+      if (batchCalls === options.dropResponseOnBatchCall) return HttpResponse.error();
       return HttpResponse.json({ create: created, update: updated, delete: [] });
     }),
   ];
@@ -172,6 +194,7 @@ export function createFakeWooRest(options: FakeWooRestOptions) {
     products,
     batchRequests,
     authHeaders,
+    listQueries,
     setUnavailable(value: boolean) {
       unavailable = value;
     },

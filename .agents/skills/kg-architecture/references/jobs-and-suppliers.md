@@ -40,7 +40,9 @@ apps/jobs/src/
   piszkozatba tett terméket `_kg_supplier_unavailable` jelöli, csak azt teszi vissza közzétettre). Meglévő terméknél
   csak az árat, a készletet, az EAN-t és az elérhetőséget írja; a nevet, a kategóriát, az attribútumot és az akciós
   árat a bolt gondozza. Reindex: a módosult termékekre batchenként `reindex-search`; storefront-revalidálás: a REST-írás
-  által kiváltott Woo `product.*` webhook.
+  által kiváltott Woo `product.*` webhook. Brand+beszállító szerint sorosítva fut; a bizonytalan batch-írás
+  (időtúllépés) és a Woo-válaszból hiányzó `_kg_*` meta nem újrapróbálható hiba (`CATALOG_SYNC.*`), mert a vak retry
+  duplikált terméket hozhatna létre.
 - **Árazás:** a beszállítói árból az eladási árat a `domain/pricing` számolja (árrés, kerekítés), és a Woo-ba
   már a végleges ár kerül. A frontend nem számol árat. Egész (minor unit, bázispont) aritmetika, float nélkül; a
   config a brand `pricing` blokkja. Akciós ár csak `0 < akciós < normál` esetén megy a Woo-ba (a kg-headless

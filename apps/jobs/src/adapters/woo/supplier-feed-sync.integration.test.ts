@@ -1,4 +1,5 @@
 import { getBrandById, type Brand } from "@kg/brand-config";
+import { delay, http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -96,6 +97,23 @@ async function catchAppError(promise: Promise<unknown>): Promise<AppError> {
   throw new Error("Hibát kellett volna dobnia");
 }
 
+function bulkCatalog(count: number): SupplierCatalogItem[] {
+  return Array.from({ length: count }, (_, index) => ({
+    supplierSku: `BULK-${String(index).padStart(3, "0")}`,
+    ean: null,
+    name: `Tömeges termék ${index}`,
+    costPriceMinor: 1000 + index,
+    currency: "HUF",
+    stockQuantity: 5,
+    category: "mice",
+    attributes: {},
+  }));
+}
+
+function supplierSkus(woo: FakeWooRest): string[] {
+  return woo.products.map((product) => String(meta(product, "_kg_supplier_sku")));
+}
+
 describe("supplier-feed-sync integráció (fake beszállító + MSW Woo REST v3)", () => {
   it("első futás: leképezve, végleges árral, meta kulcsokkal hozza létre a termékeket, és jelzi a módosultakat", async () => {
     const woo = setupWoo();
@@ -127,8 +145,10 @@ describe("supplier-feed-sync integráció (fake beszállító + MSW Woo REST v3)
         { supplierSku: "FAKE-FG-006", reason: "unmapped_category" },
       ]),
     );
-    expect(woo.batchRequests).toHaveLength(1);
-    expect(changed).toHaveBeenCalledWith(result.changedProductIds, 0);
+    // Első import: az első létrehozás egyedül megy (meta-próba), utána a többi egy batchben.
+    expect(woo.batchRequests.map((request) => request.create.length)).toEqual([1, 5]);
+    expect(changed.mock.calls.map(([, index]) => index)).toEqual([0, 1]);
+    expect(changed.mock.calls.flatMap(([ids]) => ids)).toEqual(result.changedProductIds);
     expect(result.changedProductIds).toHaveLength(6);
 
     const keyboard = woo.findBySupplierSku("FAKE-KB-001")!;
@@ -181,7 +201,7 @@ describe("supplier-feed-sync integráció (fake beszállító + MSW Woo REST v3)
     );
 
     expect(second).toMatchObject({ created: 0, updated: 0, markedMissing: 0, unchanged: 6 });
-    expect(woo.batchRequests).toHaveLength(1);
+    expect(woo.batchRequests).toHaveLength(2);
     expect(changed).not.toHaveBeenCalled();
   });
 
@@ -225,7 +245,7 @@ describe("supplier-feed-sync integráció (fake beszállító + MSW Woo REST v3)
     });
 
     // Az update csak az eltérő mezőket küldi; nevet, kategóriát, akciós árat nem.
-    const updates = woo.batchRequests[1]!.update;
+    const updates = woo.batchRequests[2]!.update;
     for (const update of updates) {
       expect(update).not.toHaveProperty("name");
       expect(update).not.toHaveProperty("categories");
@@ -266,29 +286,22 @@ describe("supplier-feed-sync integráció (fake beszállító + MSW Woo REST v3)
       runSupplierFeedSync({ ...payload, runKey: "run-2" }, deps([])),
     );
     expect(error).toMatchObject({ code: "SUPPLIER.FEED_INVALID", retryable: false });
-    expect(woo.batchRequests).toHaveLength(1);
+    expect(woo.batchRequests).toHaveLength(2);
   });
 
-  it("100-nál több művelet több batchben megy, a lapozott listázás minden terméket lát", async () => {
+  it("a műveletek 50-es batchekben mennek, a lapozott listázás minden terméket lát", async () => {
     const woo = setupWoo();
-    const big: SupplierCatalogItem[] = Array.from({ length: 150 }, (_, index) => ({
-      supplierSku: `BULK-${String(index).padStart(3, "0")}`,
-      ean: null,
-      name: `Tömeges termék ${index}`,
-      costPriceMinor: 1000 + index,
-      currency: "HUF",
-      stockQuantity: 5,
-      category: "mice",
-      attributes: {},
-    }));
+    const big = bulkCatalog(150);
     const changed = vi.fn<NonNullable<SupplierFeedSyncDeps["onProductsChanged"]>>(async () => {});
 
     const first = await runSupplierFeedSync(payload, deps(big, { onProductsChanged: changed }));
     expect(first.created).toBe(150);
-    expect(woo.batchRequests.map((request) => request.create.length)).toEqual([100, 50]);
+    expect(woo.batchRequests.map((request) => request.create.length)).toEqual([1, 50, 50, 49]);
     expect(changed.mock.calls.map(([ids, index]) => [ids.length, index])).toEqual([
-      [100, 0],
+      [1, 0],
       [50, 1],
+      [50, 2],
+      [49, 3],
     ]);
 
     const second = await runSupplierFeedSync({ ...payload, runKey: "run-2" }, deps(big));
@@ -310,7 +323,7 @@ describe("supplier-feed-sync integráció (fake beszállító + MSW Woo REST v3)
     expect(result.failed).toEqual([
       { supplierSku: "FAKE-MS-002", productId: null, code: "woocommerce_rest_invalid_product" },
     ]);
-    expect(result.changeNotificationFailures).toBe(1);
+    expect(result.changeNotificationFailures).toBe(2);
     expect(woo.findBySupplierSku("FAKE-MS-002")).toBeUndefined();
   });
 
@@ -343,5 +356,114 @@ describe("supplier-feed-sync integráció (fake beszállító + MSW Woo REST v3)
       expect(error).toMatchObject({ code, retryable: false });
     }
     expect(fetchCatalog).not.toHaveBeenCalled();
+  });
+
+  it("nem HUF pénznemnél wooPriceDecimals nélkül nem indul (fail-closed)", async () => {
+    setupWoo();
+    const eur: Brand = { ...brand, currency: "EUR" };
+    const error = await catchAppError(
+      runSupplierFeedSync(payload, { ...deps(), resolveBrand: () => eur }),
+    );
+    expect(error).toMatchObject({ code: "JOB.CONFIG_MISSING", retryable: false });
+    expect(error.internalReason).toMatch(/wooPriceDecimals/);
+  });
+
+  it("azonosító szerint növekvő (stabil) lapozás; pontosan 100 terméknél a 2. (üres) oldalon áll meg", async () => {
+    const woo = setupWoo();
+    await runSupplierFeedSync(payload, deps(bulkCatalog(100)));
+    const pagesBefore = woo.listQueries.length;
+    const second = await runSupplierFeedSync(
+      { ...payload, runKey: "run-2" },
+      deps(bulkCatalog(100)),
+    );
+
+    expect(second).toMatchObject({ created: 0, unchanged: 100 });
+    expect(woo.listQueries.slice(pagesBefore).map((query) => query.get("page"))).toEqual([
+      "1",
+      "2",
+    ]);
+    for (const query of woo.listQueries) {
+      expect(query.get("orderby")).toBe("id");
+      expect(query.get("order")).toBe("asc");
+      expect(query.get("status")).toBe("any");
+    }
+  });
+});
+
+describe("supplier-feed-sync integráció: duplikáció elleni védelem és retry", () => {
+  it("ha a Woo nem adja vissza az _kg_* metát: CATALOG_SYNC.META_MISSING az első (próba) létrehozás után, további create nélkül", async () => {
+    const woo = setupWoo({ stripUnderscoreMeta: true });
+
+    const first = await catchAppError(runSupplierFeedSync(payload, deps()));
+    expect(first).toMatchObject({ code: "CATALOG_SYNC.META_MISSING", retryable: false });
+    expect(woo.products).toHaveLength(1);
+
+    // A következő futás sem látja a metát: futásonként legfeljebb egy (próba) termék jön létre, és a futás riaszt.
+    const second = await catchAppError(
+      runSupplierFeedSync({ ...payload, runKey: "run-2" }, deps()),
+    );
+    expect(second.code).toBe("CATALOG_SYNC.META_MISSING");
+    expect(woo.products).toHaveLength(2);
+  });
+
+  it("a 2. írási batch 503-mal elhasal: újrapróbálható, és a retry csak a hiányzót hozza létre", async () => {
+    // 150 tétel: 1 (próba) + 50 + 50 + 49; a 3. batch-hívás (a 2. 50-es) 503.
+    const woo = setupWoo({ failBatchOnCall: 3 });
+    const catalog = bulkCatalog(150);
+
+    const error = await catchAppError(runSupplierFeedSync(payload, deps(catalog)));
+    expect(error).toMatchObject({ code: "WOO.UNAVAILABLE", retryable: true });
+    expect(woo.products).toHaveLength(51);
+
+    // A Trigger.dev retry ugyanazzal a payloaddal fut.
+    const retry = await runSupplierFeedSync(payload, deps(catalog));
+    expect(retry).toMatchObject({ created: 99, unchanged: 51 });
+    expect(woo.products).toHaveLength(150);
+    expect(new Set(supplierSkus(woo)).size).toBe(150);
+  });
+
+  it("az írás megtörtént, de a válasz elveszett: CATALOG_SYNC.WRITE_UNCERTAIN (nincs automatikus retry), a következő futás nem duplikál", async () => {
+    const woo = setupWoo({ dropResponseOnBatchCall: 2 });
+
+    const error = await catchAppError(runSupplierFeedSync(payload, deps()));
+    expect(error).toMatchObject({ code: "CATALOG_SYNC.WRITE_UNCERTAIN", retryable: false });
+    expect(woo.products).toHaveLength(6);
+
+    const next = await runSupplierFeedSync({ ...payload, runKey: "run-2" }, deps());
+    expect(next).toMatchObject({ created: 0, unchanged: 6 });
+    expect(new Set(supplierSkus(woo)).size).toBe(6);
+  });
+
+  it("a batch-írás időtúllépése is bizonytalan kimenet (CATALOG_SYNC.WRITE_UNCERTAIN)", async () => {
+    setupWoo();
+    server.use(
+      http.post(`${BASE_URL}/wp-json/wc/v3/products/batch`, async () => {
+        await delay(500);
+        return HttpResponse.json({ create: [], update: [], delete: [] });
+      }),
+    );
+
+    const error = await catchAppError(
+      runSupplierFeedSync(payload, {
+        ...deps(),
+        woo: createWooCatalogAdapterForBrand(brand, { env, batchTimeoutMs: 20 }),
+      }),
+    );
+    expect(error).toMatchObject({ code: "CATALOG_SYNC.WRITE_UNCERTAIN", retryable: false });
+  });
+
+  it("a Woo 4xx elutasítása nem újrapróbálható (CATALOG_SYNC.WOO_REJECTED)", async () => {
+    setupWoo();
+    server.use(
+      http.post(`${BASE_URL}/wp-json/wc/v3/products/batch`, () =>
+        HttpResponse.json(
+          { code: "woocommerce_rest_invalid_param", message: "Érvénytelen paraméter." },
+          { status: 400 },
+        ),
+      ),
+    );
+
+    const error = await catchAppError(runSupplierFeedSync(payload, deps()));
+    expect(error).toMatchObject({ code: "CATALOG_SYNC.WOO_REJECTED", retryable: false });
   });
 });

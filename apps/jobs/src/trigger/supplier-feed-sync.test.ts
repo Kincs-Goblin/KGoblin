@@ -1,7 +1,11 @@
 import { idempotencyKeys } from "@trigger.dev/sdk";
 import { describe, expect, it, vi } from "vitest";
 
-import { supplierFeedSyncTask, triggerSupplierFeedSync } from "./supplier-feed-sync";
+import {
+  SUPPLIER_FEED_SYNC_CONCURRENCY,
+  supplierFeedSyncTask,
+  triggerSupplierFeedSync,
+} from "./supplier-feed-sync";
 
 describe("triggerSupplierFeedSync", () => {
   it("érvénytelen payloadra vagy ismeretlen brandre indítás nélkül hibát dob", async () => {
@@ -19,7 +23,7 @@ describe("triggerSupplierFeedSync", () => {
     }
   });
 
-  it("futásonkénti globális idempotencia-kulccsal indítja a taskot", async () => {
+  it("futásonkénti globális idempotencia-kulccsal és brand+beszállító concurrencyKey-jel indítja a taskot", async () => {
     const createKeySpy = vi
       .spyOn(idempotencyKeys, "create")
       .mockResolvedValue("idem_hashed_key" as never);
@@ -39,11 +43,20 @@ describe("triggerSupplierFeedSync", () => {
         "supplier-feed-sync:gamer:fake:scheduled-2026-12-02T10:15:00.000Z",
         { scope: "global" },
       );
-      expect(triggerSpy).toHaveBeenCalledWith(payload, { idempotencyKey: "idem_hashed_key" });
+      expect(triggerSpy).toHaveBeenCalledWith(payload, {
+        idempotencyKey: "idem_hashed_key",
+        concurrencyKey: "gamer:fake",
+      });
       expect(handle).toEqual({ id: "run_sync_001" });
     } finally {
       createKeySpy.mockRestore();
       triggerSpy.mockRestore();
     }
+  });
+});
+
+describe("supplierFeedSyncTask sorosítás", () => {
+  it("kulcsonként és összesen is egy futás (a concurrencyKey nélküli dashboard-futás sem párhuzamos)", () => {
+    expect(SUPPLIER_FEED_SYNC_CONCURRENCY).toEqual({ perKey: 1, total: 1 });
   });
 });

@@ -382,14 +382,19 @@ describe("createWooRestClient(brand)", () => {
       fetch: fetchMock as unknown as typeof fetch,
     });
 
-    expect(await rest.listProductCategories({ page: 2 })).toEqual([
+    expect(await rest.listProductCategories({ page: 2, orderby: "id", order: "asc" })).toEqual([
       { id: 16, name: "Billentyűzetek", slug: "billentyuzetek", parent: 0 },
     ]);
     const [categoriesUrl] = fetchMock.mock.calls[0] as unknown as [URL];
     expect(categoriesUrl.searchParams.get("page")).toBe("2");
     expect(categoriesUrl.searchParams.get("per_page")).toBe("100");
+    expect(categoriesUrl.searchParams.get("orderby")).toBe("id");
+    expect(categoriesUrl.searchParams.get("order")).toBe("asc");
 
-    const [product] = await rest.listProducts({ status: "any" });
+    const [product] = await rest.listProducts({ status: "any", orderby: "id", order: "asc" });
+    const [productsUrl] = fetchMock.mock.calls[1] as unknown as [URL];
+    expect(productsUrl.searchParams.get("orderby")).toBe("id");
+    expect(productsUrl.searchParams.get("order")).toBe("asc");
     expect(product!.categories).toEqual([{ id: 16, slug: "billentyuzetek" }]);
   });
 });
