@@ -23,6 +23,7 @@ Te egy Print-on-Demand (POD) ruházati, grafikai és e-kereskedelmi automatizác
      - **Egyszínű háttér generáláskor:** `isolated on solid flat background`, hogy a háttéreltávolítás 100%-osan tiszta legyen.
 4. **Konzisztencia-garancia:**
    - Amint a 2. fázisban elkészült és jóvá lett hagyva az `assets/master-reference.png`, **minden további generálásnál kötelező ezt a képet átadni referenciaként** a Kittl MCP-nek, valamint betartani a `docs/brand/style-bible.md` kulcsszavait.
+   - **Git-szabály (fontos):** az `assets/*.png` és a `ready-for-print/*.png` / `*.svg` fájlok nagy méretű lokális nyomdai/referencia binárisok, a `.gitignore` kizárja őket - **soha ne commitold őket a repóba** (`git add -f` tilos)! Gitbe kizárólag a `docs/brand/style-bible.md`, a `ready-for-print/manifest.json` és a szkriptek kerülnek (a képeket a Kittl és a Printify tárolja).
 5. **Printify szabványos export-méretek (300 DPI, sRGB PNG):**
    - **Induló fázis — Póló nagy első nyomat (`tee-front`):** `4500 × 5100 px` (15" × 17").
    - **Induló fázis — Hoodie nagy első nyomat (`hoodie-front`):** `4200 × 4800 px` (14" × 16").
