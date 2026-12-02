@@ -1,4 +1,8 @@
 {
   "extends": "@kg/config/tsconfig/library.json",
+  "compilerOptions": {
+    // Az `@kg/emails` sablonjai TSX-ek; a jobs a forrásukat importálja (nincs build lépés).
+    "jsx": "react-jsx"
+  },
   "include": ["src", "trigger.config.ts"]
 }

@@ -17,7 +17,7 @@ apps/jobs/src/
 | `forward-order` | Woo webhook: fizetett rendelés | rendelés továbbítása a beszállítónak, a beszállítói azonosító visszaírása a Woo-rendelésbe |
 | `sync-order-status` | ütemezett vagy beszállítói webhook | szállítási státusz és csomagkövetési szám visszaírása, email a vásárlónak |
 | `issue-invoice` | Woo webhook: fizetett rendelés | Billingo-számla API v3-mal (`vendor_id` idempotenciával), számlalink visszaírása a rendelésbe |
-| `send-email` | rendelés-események | `@kg/emails` sablon (`renderEmail` → HTML + plain-text) → Resend |
+| `send-email` | rendelés-események | `@kg/emails` regiszter (`renderEmailTemplate` → tárgy, HTML, plain-text) → Resend, `send-email:<brand>:<típus>:<referenceId>` kulccsal (KG-85) |
 | `reindex-search` | termékváltozás | Meilisearch-dokumentum frissítése a brand indexében |
 | `merchant-feed` | ütemezett | Google Merchant feed generálása brandenként |
 | `meta-capi` | rendelés-események | szerveroldali Purchase esemény, `event_id` a pixel-dedupához |
@@ -59,6 +59,22 @@ v3-mal (ADR-0015); Woo Billingo-plugint nem használunk:
   `packages/brand-config`-ban, a kulcs értéke pedig a Trigger.dev env-ben (`KG-16`).
 - **Sztornó:** csak kézi művelettel történhet (Billingo felületen vagy külön admin parancsból), vak automatikus
   sztornó nincs.
+
+## Email (Resend)
+
+A `send-email` task (`apps/jobs/src/trigger/send-email.ts`, `adapters/resend/`, `domain/email/`; KG-85):
+
+- **Sablon:** az `@kg/emails` `emailTemplates` regisztere (email-típus → props-séma, tárgy, sablon). Új email-típus
+  (KG-86) új regiszterkulcs; a kulcs az idempotencia-kulcs része, kiadott kulcsot ne nevezz át.
+- **Feladó:** a brand-config `email.sender` (`name`, `address`, `replyTo`, `apiKeyEnv`); nélküle nincs küldés
+  (fail-closed). A Resend-kulcs brandenként külön env-változó a Trigger.dev env-ben.
+- **Idempotencia és bizonytalan eset:** a Trigger.dev kulcs és a Resend `Idempotency-Key` fejléc ugyanaz
+  (`send-email:<brand>:<típus>:<referenceId>`, a Resend 24 óráig dedupál). Automatikus újrapróba csak biztosan el
+  nem ment levélnél (kapcsolódási hiba, 429, 409 `concurrent_idempotent_requests`); küldés utáni időtúllépés és 5xx
+  `EMAIL.SEND_UNCERTAIN`, riasztás és kézi újraküldés (`triggerSendEmailManualRetry`).
+- **PII:** címzett, tárgy, tartalom és kulcs nem kerül logba és hibaüzenetbe; a Resend hibaüzenetéből csak a gépi
+  `name` mezőt olvassuk.
+- **DNS:** brandenként SPF, DKIM, DMARC a `docs/process/email-dns.md` szerint; a beállítás külső művelet.
 
 ## Meilisearch
 

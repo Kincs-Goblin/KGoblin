@@ -28,7 +28,7 @@ Brandenként egy típusos objektum (Zod-dal validálva build időben):
 | `theme` | tokenek: szín, tipográfia, radius, árnyék | CSS-változókká alakul, a Tailwind ezekre hivatkozik (a ritkaság/felület kiegészítő tokenek a 2. brandnél, az M6-ban általánosulnak) |
 | `texts` | brandhang, SEO-alapszövegek | a slice `config/texts.ts` szövegeinek brandenkénti felülírása a 2. brand bevezetésekor (M6) épül ki |
 | `merchandising` | `rarityThresholds`, opcionális `freeShippingThresholdMinor` | megjelenítési szabályok és belföldi ingyenes szállítási sáv küszöbe minor unitban |
-| `email` (opcionális) | `{ logo, colors, legal, contact }` | tranzakciós emailek (`@kg/emails`, KG-84): logó (`https://` vagy `/útvonal`), hex színfelülírás világos/sötét sémára, jogi adat és elérhetőség a láblécben. Hiányzó mezőnél: paletta a témából, logó helyett a brand neve, jogi sor nélkül |
+| `email` (opcionális) | `{ logo, colors, legal, contact, sender }` | tranzakciós emailek (`@kg/emails`, KG-84): logó (`https://` vagy `/útvonal`), hex színfelülírás világos/sötét sémára, jogi adat és elérhetőség a láblécben. Hiányzó mezőnél: paletta a témából, logó helyett a brand neve, jogi sor nélkül. `sender` (KG-85): `name`, `address`, `replyTo`, `apiKeyEnv` (a Resend-kulcs env-neve); nélküle a brand nem küld emailt (fail-closed), domain és DNS: `docs/process/email-dns.md` |
 | `payments` | `["stripe", "barion", "simplepay"]` | csak megjelenítési sorrend és engedélyezés; a forrás a Woo |
 | `analytics` | Meta pixel ID, PostHog projekt, GA/Merchant ID | publikus ID-k; a CAPI-token env-ben. Még nincs a sémában: a mérés bekötésekor kerül be |
 | `search` | Meilisearch index neve | `products_<brand>` |

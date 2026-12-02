@@ -3,7 +3,8 @@
 Brandenként egy típusos, Zod-dal validált config (`src/brands/<id>.ts`), a `src/index.ts`-ben regisztrálva.
 Mezők: `id`, `name`, `domains`, `woo.baseUrlEnv` (csak az env-változó neve), `locale`, `currency`,
 `theme` (szín-, radius-, árnyék- és font-tokenek), `texts`, opcionális `email` (logó, hex színek, jogi adat,
-elérhetőség a tranzakciós emailekhez; a `@kg/emails` használja), `payments`, `search`, opcionális `pricing`
+elérhetőség a tranzakciós emailekhez; a `@kg/emails` használja; `email.sender`: feladó, reply-to és a Resend-kulcs
+env-neve az `apps/jobs` `send-email` taskjához, nélküle nincs küldés), `payments`, `search`, opcionális `pricing`
 (árrés, ÁFA, kerekítés; az `apps/jobs` `domain/pricing` használja, alapértékek: `pricingDefaults`). Titok nem
 kerül ide; a `pricing` blokk üzleti adat, kliens-komponens nem kaphatja meg.
 

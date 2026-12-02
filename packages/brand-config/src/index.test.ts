@@ -139,6 +139,42 @@ describe("emailSchema", () => {
       expect(emailSchema.safeParse({ logo: { src, width: 1, height: 1 } }).success).toBe(false);
     }
   });
+
+  it("a feladó opcionális, de ha van, minden mezője kötelező (nincs félig beállított küldés)", () => {
+    expect(brands[0]!.email?.sender).toBeUndefined();
+    const sender = {
+      name: "Minta Shop",
+      address: "rendeles@mail.example.com",
+      replyTo: "hello@example.com",
+      apiKeyEnv: "RESEND_GAMER_API_KEY",
+    };
+    expect(emailSchema.safeParse({ sender }).success).toBe(true);
+    for (const field of ["name", "address", "replyTo", "apiKeyEnv"] as const) {
+      const partial: Record<string, string> = { ...sender };
+      delete partial[field];
+      expect(emailSchema.safeParse({ sender: partial }).success).toBe(false);
+    }
+  });
+
+  it("a feladó neve nem törheti meg a From fejlécet, a kulcsnál csak env-név állhat", () => {
+    const sender = {
+      name: "Minta Shop",
+      address: "rendeles@mail.example.com",
+      replyTo: "hello@example.com",
+      apiKeyEnv: "RESEND_GAMER_API_KEY",
+    };
+    for (const name of [
+      'Minta "Shop"',
+      "Minta <x@evil.test>",
+      "Minta, x@evil.test",
+      "Minta\r\nBcc: x@evil.test",
+    ]) {
+      expect(emailSchema.safeParse({ sender: { ...sender, name } }).success).toBe(false);
+    }
+    for (const apiKeyEnv of ["re_123456789", "BILLINGO_GAMER_API_KEY", "resend_gamer_api_key"]) {
+      expect(emailSchema.safeParse({ sender: { ...sender, apiKeyEnv } }).success).toBe(false);
+    }
+  });
 });
 
 describe("pricingSchema", () => {

@@ -39,3 +39,27 @@ választja ki: üresen csak `NODE_ENV=development` vagy `test` mellett fut a det
 éles) a változó kötelező, a demóban `SUPPLIER_ADAPTER=fake`. A fake állapota példányonként él: a
 `createSupplierAdapterFromEnv` minden híváskor új példányt ad, ezért a taskok közti lokális E2E-hez (KG-73, KG-74)
 közös példány kell. Valódi beszállító csak kifejezett beállításra.
+
+## Tranzakciós email (Resend)
+
+A `send-email` task (`src/trigger/send-email.ts`, KG-85) az `@kg/emails` típus-regiszteréből (`emailTemplates`:
+email-típus → props-séma, tárgy, sablon) renderel, és a `src/adapters/resend/` fetch-alapú kliensével küld
+(`POST /emails`). Bemenet: `{ brandId, type, referenceId, to, props }`; a `props`-ot a típus sémája validálja.
+
+- **Feladó brandenként:** a brand-config `email.sender` blokkja (`name`, `address`, `replyTo`, `apiKeyEnv`). Ha
+  hiányzik, vagy az `apiKeyEnv` nevű változó üres, nincs küldés (`JOB.CONFIG_MISSING`, fail-closed). A kulcs
+  brandenként külön env-változó (pl. `RESEND_GAMER_API_KEY`), így a domainre korlátozott Resend-kulccsal az egyik
+  brand kulcsa nem küldhet a másik nevében.
+- **Idempotencia:** `send-email:<brand>:<típus>:<referenceId>` (rendelés-emailnél a `referenceId` a Woo
+  rendelés-azonosító). Ezzel indul a Trigger.dev futás (`triggerSendEmail`, globális kulcs), és ez megy a Resend
+  `Idempotency-Key` fejlécében is: a Resend 24 órán belül ugyanarra a kulcsra és tartalomra nem küld újra.
+- **Újrapróba csak biztos hibánál:** kapcsolódási hiba, 429 (`rate_limit_exceeded`) és 409
+  `concurrent_idempotent_requests` után a Trigger.dev újrapróbál. Időtúllépés vagy kapcsolatbontás küldés után,
+  5xx, illetve azonosító nélküli 2xx: `EMAIL.SEND_UNCERTAIN`, nincs automatikus újrapróba, az `onFailure` hook
+  jelez. Kézi újraküldés: `triggerSendEmailManualRetry` (saját Trigger-kulcs, ugyanaz a Resend-kulcs, így 24 órán
+  belül a már kiment levél nem megy ki kétszer).
+- **Log:** csak brand, típus, `referenceId`, Resend-azonosító, hibakód és PII-mentes ok. Címzett, tárgy, tartalom
+  és API-kulcs nem kerül logba és hibaüzenetbe (teszt: `src/trigger/send-email.test.ts`). A task payloadja (benne
+  a címzett) a Trigger.dev futásadataiban tárolódik.
+- **Domain és DNS (SPF, DKIM, DMARC):** `docs/process/email-dns.md`; a beállítás külső művelet, jóváhagyással.
+- **Teszt:** élő Resend nélkül, a `src/adapters/resend/fake-resend.ts` memóriabeli szerverével.

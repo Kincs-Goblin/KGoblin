@@ -125,3 +125,36 @@ export function getMeilisearchAdminConfig(
     masterKey,
   };
 }
+
+export type BrandEmailSenderConfig = {
+  /** `Név <cím>` alakban, ahogy a Resend `from` mezője várja. */
+  from: string;
+  replyTo: string;
+  apiKey: string;
+};
+
+/**
+ * Brandenkénti küldési konfiguráció (KG-85): feladó és reply-to a brand-config `email.sender` blokkjából, a Resend
+ * API-kulcs az `email.sender.apiKeyEnv` nevű env-változóból (Trigger.dev env). Hiányzó blokknál vagy kulcsnál
+ * fail-closed `JOB.CONFIG_MISSING`: a brand nem küld emailt. A kulcs értéke nem kerül a hibaüzenetbe.
+ */
+export function getBrandEmailSenderConfig(
+  brand: Brand,
+  raw: NodeJS.ProcessEnv = process.env,
+): BrandEmailSenderConfig {
+  const sender = brand.email?.sender;
+  if (!sender) {
+    throw new AppError("JOB.CONFIG_MISSING", {
+      internalReason: `A(z) ${brand.id} brandhez nincs email-feladó (brand-config email.sender)`,
+    });
+  }
+
+  const apiKey = raw[sender.apiKeyEnv]?.trim();
+  if (!apiKey) {
+    throw new AppError("JOB.CONFIG_MISSING", {
+      internalReason: `Hiányzó kötelező környezeti változó: ${sender.apiKeyEnv}`,
+    });
+  }
+
+  return { from: `${sender.name} <${sender.address}>`, replyTo: sender.replyTo, apiKey };
+}
