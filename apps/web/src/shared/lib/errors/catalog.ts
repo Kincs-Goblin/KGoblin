@@ -119,6 +119,12 @@ export const errorCatalog = {
     retryable: true,
     message: "Váratlan hiba történt. Próbáld újra egy kicsit később.",
   },
+  // Csak naplókód (Workers-log keresés és riasztás): a Woo-webhook ilyenkor is 200-at ad, HTTP-válaszként nem megy ki.
+  "JOBS.TRIGGER_FAILED": {
+    status: 502,
+    retryable: true,
+    message: "A háttérfeladat indítása sikertelen.",
+  },
 } as const satisfies Record<string, { status: number; retryable: boolean; message: string }>;
 
 export type ErrorCode = keyof typeof errorCatalog;

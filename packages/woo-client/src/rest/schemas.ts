@@ -197,3 +197,49 @@ export type RestOrderShippingLine = z.infer<typeof restOrderShippingLineSchema>;
 export type RestOrderFeeLine = z.infer<typeof restOrderFeeLineSchema>;
 export type RestOrderTaxLine = z.infer<typeof restOrderTaxLineSchema>;
 export type RestOrderNote = z.infer<typeof restOrderNoteSchema>;
+
+/**
+ * Rendelés-továbbítás (`forward-order`, KG-73): a beszállítónak szükséges szállítási cím és tételek. Külön séma, hogy
+ * a többi rendelés-olvasó (pl. számlázás) a saját mezőit validálja; a többi PII-mezőt a Zod `strip` eldobja.
+ */
+export const restFulfillmentAddressSchema = z.object({
+  first_name: z.string().default(""),
+  last_name: z.string().default(""),
+  company: z.string().default(""),
+  address_1: z.string().default(""),
+  address_2: z.string().default(""),
+  city: z.string().default(""),
+  postcode: z.string().default(""),
+  country: z.string().default(""),
+  /** A szállítási telefonszám WooCommerce 5.6 óta létezik; hiányában a számlázási telefonszám a tartalék. */
+  phone: z.string().nullable().default(""),
+});
+
+/** A tétel SKU-ja csak tartalék: a beszállítói SKU a termék `_kg_supplier_sku` metájából jön (KG-70). */
+export const restFulfillmentLineItemSchema = restOrderLineItemSchema.pick({
+  id: true,
+  product_id: true,
+  variation_id: true,
+  quantity: true,
+  sku: true,
+});
+
+/**
+ * Csak a továbbításhoz kellő mezők (legkisebb adat): a számlázás (KG-80) tétel- és adómezői itt nem kötelezők, és az
+ * `order_key` (a vendég rendelés-oldal hozzáférési kulcsa) sem kerül bele.
+ */
+export const restFulfillmentOrderSchema = restOrderSchema
+  .pick({
+    id: true,
+    status: true,
+    meta_data: true,
+  })
+  .extend({
+    shipping: restFulfillmentAddressSchema.optional(),
+    billing: z.object({ phone: z.string().nullable().default("") }).optional(),
+    line_items: z.array(restFulfillmentLineItemSchema).default([]),
+  });
+
+export type RestFulfillmentAddress = z.infer<typeof restFulfillmentAddressSchema>;
+export type RestFulfillmentLineItem = z.infer<typeof restFulfillmentLineItemSchema>;
+export type RestFulfillmentOrder = z.infer<typeof restFulfillmentOrderSchema>;
