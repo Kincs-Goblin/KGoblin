@@ -158,3 +158,33 @@ export function getBrandEmailSenderConfig(
 
   return { from: `${sender.name} <${sender.address}>`, replyTo: sender.replyTo, apiKey };
 }
+
+export type BrandBillingoConfig = {
+  apiKey: string;
+  blockId: number;
+};
+
+/**
+ * Brandenkénti Billingo API v3 konfiguráció (ADR-0015): a `blockId` a brand-configból, a kulcs a
+ * `billingo.apiKeyEnv` nevű env-változóból (Trigger.dev env). Hiányzó konfigurációnál fail-closed
+ * `JOB.CONFIG_MISSING`, a titok értéke nélkül.
+ */
+export function getBrandBillingoConfig(
+  brand: Brand,
+  raw: NodeJS.ProcessEnv = process.env,
+): BrandBillingoConfig {
+  if (!brand.billingo) {
+    throw new AppError("JOB.CONFIG_MISSING", {
+      internalReason: `A(z) ${brand.id} brandhez nincs Billingo-konfiguráció (brand-config billingo)`,
+    });
+  }
+
+  const apiKey = raw[brand.billingo.apiKeyEnv]?.trim();
+  if (!apiKey) {
+    throw new AppError("JOB.CONFIG_MISSING", {
+      internalReason: `Hiányzó kötelező környezeti változó: ${brand.billingo.apiKeyEnv}`,
+    });
+  }
+
+  return { apiKey, blockId: brand.billingo.blockId };
+}

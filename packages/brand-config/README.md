@@ -5,7 +5,8 @@ Mezők: `id`, `name`, `domains`, `woo.baseUrlEnv` (csak az env-változó neve), 
 `theme` (szín-, radius-, árnyék- és font-tokenek), `texts`, opcionális `email` (logó, hex színek, jogi adat,
 elérhetőség a tranzakciós emailekhez; a `@kg/emails` használja; `email.sender`: feladó, reply-to és a Resend-kulcs
 env-neve az `apps/jobs` `send-email` taskjához, nélküle nincs küldés), `payments`, `search`, opcionális `pricing`
-(árrés, ÁFA, kerekítés; az `apps/jobs` `domain/pricing` használja, alapértékek: `pricingDefaults`). Titok nem
+(árrés, ÁFA, kerekítés; az `apps/jobs` `domain/pricing` használja, alapértékek: `pricingDefaults`), opcionális
+`billingo` (`apiKeyEnv`: a Billingo-kulcs env-változójának neve, `blockId`: számlatömb; ADR-0015). Titok nem
 kerül ide; a `pricing` blokk üzleti adat, kliens-komponens nem kaphatja meg.
 
 - `resolveBrandByHost(host)`: a `proxy.ts` ezzel választ brandet; ismeretlen hostra `undefined` (fail-closed).

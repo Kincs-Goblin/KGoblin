@@ -96,6 +96,28 @@ describe("validateBrands", () => {
   });
 });
 
+describe("brandSchema: billingo", () => {
+  it("a billingo blokk opcionális, megadva pedig env-nevet és pozitív block ID-t vár", () => {
+    const withoutBillingo = structuredClone(brands[0]!);
+    delete withoutBillingo.billingo;
+    expect(brandSchema.safeParse(withoutBillingo).success).toBe(true);
+
+    const withBillingo = structuredClone(brands[0]!);
+    withBillingo.billingo = { apiKeyEnv: "BILLINGO_GAMER_API_KEY", blockId: 12345 };
+    expect(brandSchema.safeParse(withBillingo).success).toBe(true);
+  });
+
+  it("elutasítja a kulcsértéknek látszó apiKeyEnv-et és az érvénytelen block ID-t", () => {
+    const secretLike = structuredClone(brands[0]!);
+    secretLike.billingo = { apiKeyEnv: "a1b2c3-secret-value", blockId: 12345 };
+    expect(brandSchema.safeParse(secretLike).success).toBe(false);
+
+    const badBlock = structuredClone(brands[0]!);
+    badBlock.billingo = { apiKeyEnv: "BILLINGO_GAMER_API_KEY", blockId: 0 };
+    expect(brandSchema.safeParse(badBlock).success).toBe(false);
+  });
+});
+
 describe("getBrandCanonicalOrigin", () => {
   it("az első nem-localhost domaint adja https sémával", () => {
     expect(getBrandCanonicalOrigin(brands[0]!)).toBe("https://kincsgoblin.devdemos.workers.dev");

@@ -88,6 +88,67 @@ export const jobErrorCatalog = {
     retryable: true,
     message: "Váratlan hiba történt a háttérjob futása közben.",
   },
+  "BILLINGO.UNAVAILABLE": {
+    status: 503,
+    retryable: true,
+    message: "A Billingo API átmenetileg nem érhető el.",
+  },
+  "BILLINGO.INVALID_RESPONSE": {
+    status: 502,
+    retryable: true,
+    message: "Érvénytelen válasz érkezett a Billingo API-tól.",
+  },
+  "BILLINGO.RATE_LIMITED": {
+    status: 429,
+    retryable: true,
+    message: "A Billingo API kéréskorlátja átmenetileg betelt.",
+  },
+  "BILLINGO.AUTH_FAILED": {
+    status: 401,
+    retryable: false,
+    message: "A Billingo API elutasította a hitelesítést vagy hiányzik az előfizetés.",
+  },
+  "BILLINGO.REJECTED": {
+    status: 422,
+    retryable: false,
+    message: "A Billingo API elutasította a kérést (érvénytelen adat).",
+  },
+  "INVOICE.ORDER_NOT_FOUND": {
+    status: 404,
+    retryable: false,
+    message: "A számlázandó rendelés nem található a WooCommerce-ben.",
+  },
+  "INVOICE.ORDER_NOT_PAID": {
+    status: 409,
+    retryable: false,
+    message: "A rendelés nincs fizetett állapotban, ezért nem számlázható.",
+  },
+  "INVOICE.MAPPING_FAILED": {
+    status: 422,
+    retryable: false,
+    message: "A rendelés adataiból nem állítható elő pontos számla; kézi ellenőrzés szükséges.",
+  },
+  "INVOICE.UNCERTAIN": {
+    status: 504,
+    retryable: false,
+    message: "A Billingo-számla kiállításának eredménye bizonytalan; kézi ellenőrzés szükséges.",
+  },
+  "BILLINGO.CONNECT_FAILED": {
+    status: 503,
+    retryable: true,
+    message: "A Billingo API nem érhető el (a kérés nem ment el).",
+  },
+  "INVOICE.DOCUMENT_CANCELLED": {
+    status: 409,
+    retryable: false,
+    message: "A rendeléshez tartozó Billingo-számla sztornózott; kézi ellenőrzés szükséges.",
+  },
+  "INVOICE.TOTAL_MISMATCH": {
+    status: 409,
+    retryable: false,
+    message:
+      "A Billingo-számla végösszege eltér a rendelés végösszegétől; kézi ellenőrzés szükséges.",
+  },
   "SUPPLIER.UNAVAILABLE": {
     status: 503,
     retryable: true,

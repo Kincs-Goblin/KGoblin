@@ -305,6 +305,18 @@ export const brandSchema = z.object({
     index: z.string().min(1),
   }),
   /**
+   * Billingo API v3 számlázás (ADR-0015). Opcionális: amíg egy brandnek nincs beállítva, az `issue-invoice`
+   * task nem állít ki számlát (fail-closed). A kulcs értéke csak a Trigger.dev env-ben él.
+   */
+  billingo: z
+    .object({
+      /** Az API-kulcs env-változójának neve (pl. `BILLINGO_GAMER_API_KEY`), nem az értéke. */
+      apiKeyEnv: z.string().regex(/^BILLINGO_[A-Z0-9_]+_API_KEY$/),
+      /** A Billingo számlatömb (`document-blocks`) azonosítója; nem titok. */
+      blockId: z.number().int().positive(),
+    })
+    .optional(),
+  /**
    * Opcionális árazási config a háttérjobokhoz. Hiányában a brandre nem számolunk eladási árat (fail-closed:
    * a feed-szinkron nem ír árat a Woo-ba).
    */
