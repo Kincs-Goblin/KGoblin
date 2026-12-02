@@ -17,7 +17,7 @@ apps/jobs/src/
 | `forward-order` | Woo webhook: fizetett rendelés | rendelés továbbítása a beszállítónak, a beszállítói azonosító visszaírása a Woo-rendelésbe |
 | `sync-order-status` | ütemezett vagy beszállítói webhook | szállítási státusz és csomagkövetési szám visszaírása, email a vásárlónak |
 | `issue-invoice` | Woo webhook: fizetett rendelés | Billingo-számla API v3-mal (`vendor_id` idempotenciával), számlalink visszaírása a rendelésbe |
-| `send-email` | rendelés-események | React Email sablon → Resend |
+| `send-email` | rendelés-események | `@kg/emails` sablon (`renderEmail` → HTML + plain-text) → Resend |
 | `reindex-search` | termékváltozás | Meilisearch-dokumentum frissítése a brand indexében |
 | `merchant-feed` | ütemezett | Google Merchant feed generálása brandenként |
 | `meta-capi` | rendelés-események | szerveroldali Purchase esemény, `event_id` a pixel-dedupához |
@@ -35,7 +35,9 @@ apps/jobs/src/
   beszállítót lokálisan csak kifejezett kérésre hívjuk.
 - **Stabil kulcs:** a beszállítói SKU vagy EAN köti össze a feedet és a Woo-terméket (Woo meta mezőben).
 - **Árazás:** a beszállítói árból az eladási árat a `domain/pricing` számolja (árrés, kerekítés), és a Woo-ba
-  már a végleges ár kerül. A frontend nem számol árat.
+  már a végleges ár kerül. A frontend nem számol árat. Egész (minor unit, bázispont) aritmetika, float nélkül; a
+  config a brand `pricing` blokkja. Akciós ár csak `0 < akciós < normál` esetén megy a Woo-ba (a kg-headless
+  Omnibus-feltétele); az ártörténetet és a 30 napos legalacsonyabb árat a kg-headless vezeti mentéskor.
 - **Feed-minőség:** a hibás sorokat ne dobd el csendben; összesítő riport a futás végén (hány új, módosult,
   kihagyott, és miért), Sentry-figyelmeztetés küszöb felett.
 - A titkok (beszállítói API-kulcs, Woo consumer secret, Billingo-kulcs) a Trigger.dev env-ben vannak, nem a

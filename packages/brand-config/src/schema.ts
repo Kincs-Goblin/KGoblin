@@ -73,6 +73,168 @@ export const themeSchema = z.object({
   }),
 });
 
+const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Emailben csak #rrggbb szín használható");
+
+/** Email-paletta; a levelezőkliensek nem ismerik az `oklch()`-t, ezért itt hex az érték. */
+export const emailPaletteSchema = z.object({
+  background: hexColor,
+  surface: hexColor,
+  text: hexColor,
+  mutedText: hexColor,
+  primary: hexColor,
+  primaryText: hexColor,
+  border: hexColor,
+});
+
+/**
+ * Tranzakciós emailek brandadatai (KG-84). Minden mező opcionális: ami hiányzik, azt a `@kg/emails`
+ * alapértékkel pótolja (paletta a témából, logó helyett szöveges név), a jogi adatot pedig kihagyja.
+ */
+export const emailSchema = z.object({
+  /** Abszolút `https://` URL vagy a kanonikus originhez képesti `/útvonal`; PNG ajánlott (SVG-t sok kliens nem mutat). */
+  logo: z
+    .object({
+      src: z.string().regex(/^(https:\/\/|\/)[^\s"'<>]+$/, "https:// URL vagy / kezdetű útvonal"),
+      width: z.number().int().positive(),
+      height: z.number().int().positive(),
+    })
+    .optional(),
+  /** Felülírás a témából számolt palettára, sémánként. */
+  colors: z
+    .object({
+      light: emailPaletteSchema.partial().optional(),
+      dark: emailPaletteSchema.partial().optional(),
+    })
+    .optional(),
+  /** A lábléc jogi adatai (üzemeltető cég). */
+  legal: z
+    .object({
+      companyName: z.string().min(1),
+      address: z.string().min(1).optional(),
+      taxNumber: z.string().min(1).optional(),
+      registrationNumber: z.string().min(1).optional(),
+    })
+    .optional(),
+  /** Ügyfélszolgálati elérhetőség a láblécben. */
+  contact: z
+    .object({
+      email: z.email().optional(),
+      phone: z.string().min(1).optional(),
+    })
+    .optional(),
+});
+
+/**
+ * Árazási szabályok (`apps/jobs` `domain/pricing`, KG-69). Minden összeg minor unitban (HUF: Ft), minden arány
+ * bázispontban (10000 = 100%), egészként; float nincs. A frontend ebből nem számol árat.
+ */
+const minorAmount = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
+const marginBasisPoints = z.number().int().min(0).max(100_000);
+const vatBasisPoints = z.number().int().min(0).max(10_000);
+const categorySlug = z.string().regex(/^[a-z0-9][a-z0-9-]*$/);
+
+/** Árrés a nettó beszerzési áron: `max(százalék + fix, minimum árrés)`. */
+const marginRuleFields = {
+  /** Százalékos árrés bázispontban (3000 = 30%). */
+  percentBasisPoints: marginBasisPoints,
+  /** Fix árrés minor unitban, a százalékos részhez adva. */
+  fixedMinor: minorAmount.optional(),
+  /** Minimum árrés minor unitban (nettó). */
+  minMarginMinor: minorAmount.optional(),
+};
+
+/**
+ * Kerekítési sáv: a nem kerekített ár a legkisebb nála nem kisebb, `step` szerint `ending`-re végződő árra
+ * kerekedik felfelé (pl. `step: 1000, ending: 990` → 41 990). Az első olyan sáv érvényes, amelynek
+ * `belowMinor` értéke nagyobb az árnál; az utolsó sávnak nincs felső határa.
+ */
+const roundingTierSchema = z
+  .object({
+    belowMinor: z.number().int().positive().optional(),
+    step: z.number().int().positive(),
+    ending: z.number().int().nonnegative(),
+  })
+  .refine((tier) => tier.ending < tier.step, "A kerekítési végződés kisebb a lépésköznél");
+
+/** Az `apps/jobs` `domain/pricing` `roundUpToEnding` tükre (a brand-config nem importálhat a jobsból). */
+function roundUpToEnding(amount: number, step: number, ending: number): number {
+  return amount + ((ending - (amount % step) + step) % step);
+}
+
+/**
+ * A sávot a nem kerekített ár választja, a kerekítés felfelé visz, ezért sávhatáron az ár visszaugorhat (olcsóbb
+ * beszerzés, drágább eladási ár). Sávon belül a kerekítés monoton, így elég a szomszédos határokat összevetni.
+ */
+function isMonotonicRounding(tiers: readonly z.infer<typeof roundingTierSchema>[]): boolean {
+  return tiers.every((tier, index) => {
+    const next = tiers[index + 1];
+    if (!next || tier.belowMinor === undefined) return true;
+    const limit = tier.belowMinor;
+    return (
+      roundUpToEnding(limit - 1, tier.step, tier.ending) <=
+      roundUpToEnding(limit, next.step, next.ending)
+    );
+  });
+}
+
+export const pricingSchema = z
+  .object({
+    /** A beszállítói ár tartalmazza-e az ÁFA-t (alapértelmezés: nem, nettó). */
+    supplierPricesIncludeVat: z.boolean().optional(),
+    /** A Woo-ba bruttó (ÁFA-val együtt) kerül-e az ár (alapértelmezés: igen, magyar B2C). */
+    wooPricesIncludeVat: z.boolean().optional(),
+    /** Alapértelmezett ÁFA-kulcs bázispontban (alapértelmezés: 2700 = 27%). */
+    vatRateBasisPoints: vatBasisPoints.optional(),
+    defaultRule: z.object(marginRuleFields),
+    /**
+     * Kategória-szabályok a Woo-kategória slugja szerint. Több egyező kategóriánál a lista sorrendje dönt (az
+     * első nyer). A szabály csak a megadott mezőket írja felül, a többi az alapszabályból jön.
+     */
+    categoryRules: z
+      .array(
+        z.object({
+          categories: z.array(categorySlug).min(1),
+          percentBasisPoints: marginRuleFields.percentBasisPoints.optional(),
+          fixedMinor: marginRuleFields.fixedMinor,
+          minMarginMinor: marginRuleFields.minMarginMinor,
+          /** Eltérő ÁFA-kulcs a kategóriára (pl. könyv: 500 = 5%). */
+          vatRateBasisPoints: vatBasisPoints.optional(),
+        }),
+      )
+      .optional(),
+    /** Kerekítési sávok (alapértelmezés: egy sáv, 990-re végződő ár). */
+    rounding: z
+      .array(roundingTierSchema)
+      .min(1)
+      .refine(
+        (tiers) =>
+          tiers.every((tier, index) =>
+            index === tiers.length - 1
+              ? tier.belowMinor === undefined
+              : tier.belowMinor !== undefined &&
+                (index === 0 || tier.belowMinor > tiers[index - 1]!.belowMinor!),
+          ),
+        "A kerekítési sávok felső határa növekvő, és csak az utolsó sáv határ nélküli",
+      )
+      .refine(
+        isMonotonicRounding,
+        "A kerekítési sávok határán a kerekített ár nem csökkenhet (drágább beszerzés nem lehet olcsóbb)",
+      )
+      .optional(),
+  })
+  .refine((pricing) => {
+    const slugs = (pricing.categoryRules ?? []).flatMap((rule) => rule.categories);
+    return new Set(slugs).size === slugs.length;
+  }, "Egy kategória csak egy árazási szabályban szerepelhet");
+
+/** A `pricing` blokk hiányzó, opcionális mezőinek alapértékei (HUF, magyar B2C). */
+export const pricingDefaults: Required<Omit<BrandPricing, "defaultRule" | "categoryRules">> = {
+  supplierPricesIncludeVat: false,
+  wooPricesIncludeVat: true,
+  vatRateBasisPoints: 2700,
+  rounding: [{ step: 1000, ending: 990 }],
+};
+
 export const brandSchema = z.object({
   id: z.string().regex(/^[a-z][a-z0-9-]*$/),
   name: z.string().min(1),
@@ -95,6 +257,7 @@ export const brandSchema = z.object({
     heroCta: z.string().min(1),
     footerNote: z.string().min(1),
   }),
+  email: emailSchema.optional(),
   payments: z.array(z.enum(["stripe", "barion", "simplepay"])),
   /**
    * Megjelenítési szabályok. A ritkaság elsősorban Woo-tagből jön (`ritkasag-<szint>`); ha nincs ilyen tag,
@@ -129,7 +292,15 @@ export const brandSchema = z.object({
       blockId: z.number().int().positive(),
     })
     .optional(),
+  /**
+   * Opcionális árazási config a háttérjobokhoz. Hiányában a brandre nem számolunk eladási árat (fail-closed:
+   * a feed-szinkron nem ír árat a Woo-ba).
+   */
+  pricing: pricingSchema.optional(),
 });
 
 export type BrandTheme = z.infer<typeof themeSchema>;
+export type BrandEmail = z.infer<typeof emailSchema>;
+export type EmailPalette = z.infer<typeof emailPaletteSchema>;
+export type BrandPricing = z.infer<typeof pricingSchema>;
 export type Brand = z.infer<typeof brandSchema>;

@@ -28,6 +28,16 @@ export const jobErrorCatalog = {
     retryable: false,
     message: "A beszállítói rendelés-továbbítás válasza bizonytalan; kézi ellenőrzés szükséges.",
   },
+  "PRICING.CONFIG_MISSING": {
+    status: 500,
+    retryable: false,
+    message: "Hiányzó vagy érvénytelen árazási konfiguráció a brandhez; eladási ár nem számolható.",
+  },
+  "PRICING.INVALID_INPUT": {
+    status: 422,
+    retryable: false,
+    message: "Az árazás bemenete érvénytelen (nem pozitív egész minor unit vagy túl nagy összeg).",
+  },
   "JOB.INVALID_PAYLOAD": {
     status: 400,
     retryable: false,
@@ -138,6 +148,26 @@ export const jobErrorCatalog = {
     retryable: false,
     message:
       "A Billingo-számla végösszege eltér a rendelés végösszegétől; kézi ellenőrzés szükséges.",
+  },
+  "SUPPLIER.UNAVAILABLE": {
+    status: 503,
+    retryable: true,
+    message: "A beszállító átmenetileg nem érhető el.",
+  },
+  "SUPPLIER.INVALID_RESPONSE": {
+    status: 502,
+    retryable: true,
+    message: "Érvénytelen válasz érkezett a beszállítótól.",
+  },
+  "SUPPLIER.ORDER_REJECTED": {
+    status: 409,
+    retryable: false,
+    message: "A beszállító elutasította a rendelést.",
+  },
+  "SUPPLIER.ORDER_NOT_FOUND": {
+    status: 404,
+    retryable: false,
+    message: "A rendelés nem található a beszállítónál.",
   },
 } as const satisfies Record<string, { status: number; retryable: boolean; message: string }>;
 
