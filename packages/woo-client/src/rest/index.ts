@@ -5,8 +5,10 @@ export {
   createWooRestClient,
   type RestClient,
   type RestClientOptions,
+  type RestListProductCategoriesQuery,
   type RestListProductsQuery,
   type RestOrderUpdateInput,
+  type RestProductAttributeInput,
   type RestProductBatchInput,
   type RestProductWriteInput,
   type WooRestClient,
@@ -26,6 +28,8 @@ export {
   restOrderShippingLineSchema,
   restOrderTaxLineSchema,
   restProductBatchResponseSchema,
+  restProductCategoryListSchema,
+  restProductCategorySchema,
   restProductListSchema,
   restProductSchema,
   type RestBatchError,
@@ -41,6 +45,7 @@ export {
   type RestOrderShippingLine,
   type RestOrderTaxLine,
   type RestProduct,
+  type RestProductCategory,
   type RestProductBatchResponse,
 } from "./schemas";
 export {

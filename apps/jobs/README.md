@@ -40,6 +40,45 @@ választja ki: üresen csak `NODE_ENV=development` vagy `test` mellett fut a det
 `createSupplierAdapterFromEnv` minden híváskor új példányt ad, ezért a taskok közti lokális E2E-hez (KG-73, KG-74)
 közös példány kell. Valódi beszállító csak kifejezett beállításra.
 
+## Beszállítói feed-szinkron (`supplier-feed-sync`, KG-70)
+
+A `src/trigger/supplier-feed-sync.ts` óránként (`15 * * * *`) brandenként és beszállítónként indít egy
+`supplier-feed-sync` futást a brand-config `supplierSync` blokkja szerint, futásonkénti idempotencia-kulccsal
+(`supplier-feed-sync:<brand>:<supplier>:<runKey>`, ütemezett futásnál a `runKey` a tervezett időpont). Kézzel a
+`triggerSupplierFeedSync` indítja.
+
+- **Menet** (`src/domain/catalog-sync/`): feed (`SupplierPort.fetchCatalog`) → Zod (hibás, eltérő pénznemű és duplikált
+  SKU-jú sor a riport `rejected` listájába) → leképezés (`categoryMap`, `attributeMap`, eladási ár a `domain/pricing`
+  szerint) → diff a Woo meta mezői (`_kg_supplier`, `_kg_supplier_sku`, `_kg_ean`) alapján, azonosító szerint növekvő
+  lapozással → `products/batch` REST v3-mal, 50-es csomagokban, 120 s írási időkorláttal (`src/adapters/woo/catalog.ts`).
+- **Biztonságos alapállapot:** `supplierSync` blokk nélkül nincs szinkron; `pricing` blokk nélkül a futás megáll
+  (`PRICING.CONFIG_MISSING`); a beszállító csak akkor fut, ha a `SUPPLIER_ADAPTER` is őt választja; nem HUF pénznemnél
+  a `wooPriceDecimals` kötelező. Új termék alapból piszkozat, leképezett kategória nélkül mindig az.
+- **Nincs törlés:** 0 készlet vagy eltűnt termék „nincs készleten” vagy piszkozat (`onZeroStock`, `onMissing`). Üres
+  feed meglévő termékek mellett `SUPPLIER.FEED_INVALID`, Woo-írás nélkül. Arányküszöb nincs: egy csonka, de érvényes
+  feed tömegesen jelöl „nem elérhetőnek” (küszöb és riasztás: KG-71). A visszaközzétett termék
+  `_kg_supplier_unavailable` metáját a szinkron nem törli, csak üresre állítja.
+- **Utána:** minden sikeres batch módosult termékeire `reindex-search` indul (hibája nem állítja meg a szinkront, az
+  éjszakai teljes reindex pótolja); a storefront-cache-t a REST-írás által kiváltott Woo `product.*` webhook
+  revalidálja (a webhook-route ma csak revalidál, reindexet nem indít).
+- **Duplikáció elleni védelem:**
+  - Sorosítás: `concurrency: { perKey: 1, total: 1 }`, `concurrencyKey` `<brand>:<supplier>`; a `total: 1` a kulcs
+    nélküli (dashboard) futást is sorosítja.
+  - A diff minden futáskor a Woo aktuális állapotából készül, így HTTP-hibával (5xx) elhasalt batch után a retry csak
+    a hiányzót hozza létre.
+  - Időtúllépés vagy elveszett válasz a batch-írásnál: `CATALOG_SYNC.WRITE_UNCERTAIN`, automatikus retry nélkül
+    (a Woo ilyenkor még befejezheti az írást); a hiba a `tasks.onFailure` hibajelentőbe kerül (Sentry: KG-88), és a
+    következő óránkénti futás friss diffel folytatja.
+    Duplikáció csak akkor lehet, ha a Woo a következő futásig sem fejezi be a félbemaradt batchet.
+  - Ha a Woo nem adja vissza az `_kg_*` metát (a listázás nem ismerné fel a terméket), a `products/batch`
+    válaszának ellenőrzése `CATALOG_SYNC.META_MISSING`-gel megállítja a futást. Amíg a beszállítótól nincs
+    termék a listában, az első létrehozás egyedül megy (próba), így ilyenkor futásonként legfeljebb egy duplikátum
+    keletkezhet, és minden ilyen futás hibával zárul.
+  - Más 4xx (érvénytelen kérés): `CATALOG_SYNC.WOO_REJECTED`, nem újrapróbálható; a 401/403/429 a woo-client szerint
+    `WOO.UNAVAILABLE` marad.
+- **Élesítési feltétel:** a lokális Docker-Woo-n végigpróbált első és második futás (`created: 0`, a meta és a
+  piszkozatok látszanak `status=any` listázásban).
+
 ## Rendelés-továbbítás (`forward-order`, KG-73)
 
 - **Indító:** a Woo order-webhook (`apps/web`, `app/api/webhooks/woo/[brand]`) aláírt, `processing` állapotú

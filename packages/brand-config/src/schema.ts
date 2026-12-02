@@ -235,6 +235,46 @@ export const pricingDefaults: Required<Omit<BrandPricing, "defaultRule" | "categ
   rounding: [{ step: 1000, ending: 990 }],
 };
 
+/** Mi történjen a nem elérhető termékkel: „nincs készleten” vagy piszkozat. Törlés soha nincs. */
+const unavailableActionSchema = z.enum(["outofstock", "draft"]);
+
+/**
+ * Beszállítói feed-szinkron (`apps/jobs` `supplier-feed-sync`, KG-70), beszállítónként. A szinkron a termékeket
+ * a Woo meta mezőiben tárolt beszállító + beszállítói SKU (mellette EAN) alapján köti össze a feeddel.
+ */
+export const supplierSyncSchema = z.object({
+  suppliers: z
+    .array(
+      z.object({
+        /**
+         * A beszállítói adapter neve (`apps/jobs` `SUPPLIER_ADAPTER`, pl. `fake`). A szinkron csak akkor fut, ha
+         * a környezet `SUPPLIER_ADAPTER` értéke is ezt választja, így a demóra szánt fake nem írhat az éles Woo-ba.
+         */
+        id: z.string().regex(/^[a-z][a-z0-9-]*$/),
+        /** Beszállítói kategória → Woo-kategória slug. Leképezés nélküli kategóriánál a termék piszkozatként jön létre. */
+        categoryMap: z.record(z.string().min(1), categorySlug).optional(),
+        /** Beszállítói attribútum neve → Woo termékattribútum neve. Csak a felsorolt attribútumok kerülnek át. */
+        attributeMap: z.record(z.string().min(1), z.string().min(1)).optional(),
+        /** Az új termék állapota (alapértelmezés: piszkozat, így élesítés előtt átnézhető). */
+        newProductStatus: z.enum(["draft", "publish"]).optional(),
+        /** 0 készletű termék (alapértelmezés: „nincs készleten”). */
+        onZeroStock: unavailableActionSchema.optional(),
+        /** A feedből eltűnt termék (alapértelmezés: „nincs készleten”). */
+        onMissing: unavailableActionSchema.optional(),
+      }),
+    )
+    .min(1)
+    .refine(
+      (suppliers) => new Set(suppliers.map((supplier) => supplier.id)).size === suppliers.length,
+      "Egy beszállító csak egyszer szerepelhet",
+    ),
+  /**
+   * A Woo-ban tárolt ár tizedesjegyei. HUF-nál elhagyható (0, egész Ft, mint a minor unit); más pénznemnél kötelező,
+   * hiányában a szinkron nem indul (fail-closed).
+   */
+  wooPriceDecimals: z.number().int().min(0).max(4).optional(),
+});
+
 export const brandSchema = z.object({
   id: z.string().regex(/^[a-z][a-z0-9-]*$/),
   name: z.string().min(1),
@@ -297,10 +337,16 @@ export const brandSchema = z.object({
    * a feed-szinkron nem ír árat a Woo-ba).
    */
   pricing: pricingSchema.optional(),
+  /**
+   * Opcionális beszállítói feed-szinkron. Hiányában a brandre nem fut szinkron (biztonságos kikapcsolt állapot);
+   * a szinkronhoz `pricing` blokk is kell, különben a futás árszámítás nélkül megáll (fail-closed).
+   */
+  supplierSync: supplierSyncSchema.optional(),
 });
 
 export type BrandTheme = z.infer<typeof themeSchema>;
 export type BrandEmail = z.infer<typeof emailSchema>;
 export type EmailPalette = z.infer<typeof emailPaletteSchema>;
 export type BrandPricing = z.infer<typeof pricingSchema>;
+export type BrandSupplierSync = z.infer<typeof supplierSyncSchema>;
 export type Brand = z.infer<typeof brandSchema>;

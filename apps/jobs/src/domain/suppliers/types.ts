@@ -24,6 +24,10 @@ export const supplierCatalogItemSchema = z.object({
   currency: currencySchema,
   /** Beszállítói készlet; `null`, ha a beszállító nem ad darabszámot. */
   stockQuantity: z.number().int().nonnegative().nullable(),
+  /** Beszállítói kategória (a brand `supplierSync.categoryMap` képezi Woo-kategóriára); `null`, ha nincs. */
+  category: z.string().trim().min(1).nullable().default(null),
+  /** Beszállítói attribútumok név → érték (a brand `supplierSync.attributeMap` választja ki, mi kerül át). */
+  attributes: z.record(z.string().trim().min(1), z.string().trim().min(1)).default({}),
 });
 
 export type SupplierCatalogItem = z.infer<typeof supplierCatalogItemSchema>;
