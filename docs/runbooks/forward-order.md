@@ -1,0 +1,78 @@
+# Runbook: rendelés-továbbítás (`forward-order`) kézi kezelése
+
+A `forward-order` task (`apps/jobs/src/trigger/forward-order.ts`, KG-73) a fizetett Woo-rendelést továbbítja a
+beszállítónak. Bizonytalan kimenet után **szándékosan nem küld újra automatikusan**, mert egy elveszett válasz mögött
+létrejött beszállítói rendelés lehet, és a vak újraküldés dupla rendelést (pénzügyi kárt) okozna. Ez a runbook a
+kézi ellenőrzés és újraküldés lépéseit írja le.
+
+## Mikor kell
+
+- Riasztás (`reportTaskFailure`, egyelőre `console.error` JSON a Trigger.dev logban; a Sentry a KG-88) `taskId:
+  "forward-order"` mellett az alábbi kódok egyikével.
+- A webhook-napló (`apps/web`) „`[woo-webhook] order-paid task indítása sikertelen`” sora: a task el sem indult.
+- A Woo-rendelés belső megjegyzése „Beszállítói továbbítás: …” kezdetű hibát jelez.
+
+## Állapot a Woo-rendelésen (egyéni mezők)
+
+| Meta kulcs | Jelentés |
+|---|---|
+| `kg_forward_status` | `forward_pending` (a küldés elindult, eredmény nincs rögzítve), `forward_not_sent` (biztosan nem ment el), `forward_uncertain`, `forward_rejected`, `forwarded` |
+| `kg_supplier_order_id` | a beszállítói rendelés-azonosító; ha ki van töltve, a task soha többé nem hívja a beszállítót |
+| `kg_supplier_forwarded_at` | a rögzítés ideje (ISO 8601, UTC) |
+
+A beszállító felé küldött saját hivatkozás mindig `forward-order:<brand>:<orderId>` (pl. `forward-order:gamer:1234`).
+
+## Hibakód → teendő
+
+| Kód | Mit jelent | Teendő |
+|---|---|---|
+| `SUPPLIER.ORDER_FORWARD_UNCERTAIN` | a kérés elérhette a beszállítót, de nincs egyértelmű válasz (vagy egy korábbi küldés félbeszakadt) | 1-3. lépés |
+| `FORWARD.RECORD_FAILED` | a beszállítói rendelés létrejött, de az azonosító nem került a Woo-ba | az azonosító a Trigger.dev run logjában (`Forward order failed` → `reason`); 3a. lépés |
+| `SUPPLIER.ORDER_REJECTED` | a beszállító elutasította (pl. készlethiány, ismeretlen SKU) | ügyintézés (vásárló, beszállító); ha újra küldhető, 4. lépés |
+| `FORWARD.ORDER_INVALID` | a rendelésből nem képezhető beszállítói rendelés (pl. SKU nélküli tétel, hiányos cím); nem ment el semmi | a megjegyzésben szereplő ok javítása a Woo-ban, majd 4. lépés |
+| `SUPPLIER.UNAVAILABLE` | küldés előtti hiba, az automatikus újrapróbák elfogytak; biztosan nem ment el | a beszállító elérhetősége után 4. lépés |
+| `FORWARD.ORDER_NOT_PAID`, `FORWARD.ORDER_NOT_FOUND` | a rendelés nem `processing`, vagy nincs meg | ellenőrzés; ha a rendelés mégis továbbítandó, `processing` állapot után 4. lépés |
+| `JOB.CONFIG_MISSING` | hiányzó env (pl. `SUPPLIER_ADAPTER`, `WOO_<BRAND>_*`) | a Trigger.dev env javítása, majd 4. lépés |
+
+## Lépések
+
+1. **Azonosítás.** A riasztás `runId`-jával nyisd meg a futást a Trigger.dev dashboardon; a payloadban a `brandId` és az
+   `orderId`. A Woo adminban nyisd meg a rendelést: megjegyzések, egyéni mezők (`kg_forward_status`).
+2. **Ellenőrzés a beszállítónál** a `forward-order:<brand>:<orderId>` hivatkozással (a beszállító felületén vagy
+   ügyfélszolgálatán). A demón a fake beszállítónak nincs felülete: ott a 4. lépés keresése dönt.
+3. **Döntés:**
+   - **3a. A rendelés megvan a beszállítónál:** ne küldd újra. Indíts kézi újraküldést (4. lépés): a task előbb a
+     hivatkozással keres, és ha megtalálja, csak rögzíti az azonosítót. Ha a keresés sem ad választ, a Woo adminban
+     kézzel töltsd ki: `kg_supplier_order_id` = a beszállítói azonosító, `kg_supplier_forwarded_at` = az idő,
+     `kg_forward_status` = `forwarded`, és írj belső megjegyzést.
+   - **3b. A rendelés biztosan nincs meg a beszállítónál:** kézi újraküldés (4. lépés).
+4. **Kézi újraküldés:** Trigger.dev dashboard → a megfelelő környezet (demo vagy éles) → `forward-order` task →
+   **Test** → payload:
+   ```json
+   { "brandId": "gamer", "orderId": 1234, "manualRetry": true }
+   ```
+   - `forward_pending` vagy `forward_uncertain` állapotból a task előbb a hivatkozással keres a beszállítónál, és csak
+     „nincs ilyen rendelés” válasznál küld; ha a keresés is bizonytalan, nem küld, a rendelés bizonytalan marad.
+   - A task összesen egyszerre egy futást enged (`concurrency.total: 1`), így a dashboard-futás nem fut párhuzamosan
+     egy automatikussal.
+   - Ha a task el sem indult (webhook-napló), és a rendelésen nincs `kg_forward_status`, a payload `manualRetry`
+     nélkül is elég: `{ "brandId": "gamer", "orderId": 1234 }`.
+5. **Ellenőrzés:** a futás `Completed`, a kimenet `outcome` mezője `forwarded` vagy `recovered`; a Woo-rendelésen
+   `kg_forward_status` = `forwarded`, kitöltött `kg_supplier_order_id`, és új belső megjegyzés.
+
+## Amit ne csinálj
+
+- Ne töröld vagy írd át a `kg_forward_status`-t azért, hogy az automatikus futás „újrainduljon”: ez pontosan a vak
+  újraküldés, amit a task tilt.
+- Ne indíts `manualRetry` futást, amíg a 2. lépés nem zárult le (kivéve: a task el sem indult).
+- Ne küldj rendelést kézzel a beszállítónak a task megkerülésével: akkor a Woo-ban nincs nyoma, és egy későbbi futás
+  dupla rendelést adhat. Ha mégis így történt, azonnal rögzítsd a 3a. lépés szerint.
+
+## Ismert korlátok
+
+- A riasztás egyelőre log (`reportTaskFailure`); a Sentry-bekötés a KG-88.
+- A Trigger.dev idempotencia-kulcs (`forward-order:<brand>:<orderId>`) alapértelmezett élettartama 30 nap; utána egy
+  újabb `processing` webhook új futást indít, de a Woo-meta miatt az sem küld újra (már továbbított vagy bizonytalan
+  rendelésnél nincs beszállítói hívás).
+- Valódi beszállítónál (KG-72) a hivatkozás szerinti keresés késhet a rendelés létrejöttéhez képest, ezért a 2. lépés
+  (ellenőrzés a beszállító felületén) nem hagyható ki.
