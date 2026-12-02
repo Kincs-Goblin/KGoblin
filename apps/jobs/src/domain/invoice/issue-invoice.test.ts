@@ -218,6 +218,19 @@ describe("issueInvoiceForOrder: idempotencia (dupla kiállítás kizárva)", () 
     expect(server.documents).toHaveLength(1);
   });
 
+  it("rate limit (429) a POST-ra: not_created, újrapróbálható, a következő futás egyszer állít ki", async () => {
+    const { server, woo, deps } = setup();
+    server.failNext("POST /documents", { kind: "status", status: 429 });
+
+    await expect(issueInvoiceForOrder(input, deps)).rejects.toMatchObject({ retryable: true });
+    expect(server.documents).toHaveLength(0);
+    expect(woo.meta(INVOICE_META.status)).toBe(INVOICE_STATUS.notCreated);
+
+    const retry = await issueInvoiceForOrder(input, deps);
+    expect(retry.outcome).toBe("created");
+    expect(server.documents).toHaveLength(1);
+  });
+
   it("duplikált vendor_id elutasítás (422): a lekérdezés dönt, nincs második számla", async () => {
     const { server, deps } = setup();
     await issueInvoiceForOrder(input, deps);
@@ -326,6 +339,12 @@ describe("issueInvoiceForOrder: a számla ellenőrzése és a PDF-link", () => {
     expect(freshWoo.meta(INVOICE_META.status)).toBe(INVOICE_STATUS.cancelled);
     expect(freshWoo.meta(INVOICE_META.documentId)).toBe("9001");
     expect(server.documents).toHaveLength(1);
+
+    // A rögzített, sztornózott számlánál a kézi újrapróba sem zöld, és linket sem kér hozzá.
+    await expect(
+      issueInvoiceForOrder({ ...input, manualRetry: true }, { ...deps, woo: freshWoo.port }),
+    ).rejects.toMatchObject({ code: "INVOICE.DOCUMENT_CANCELLED", retryable: false });
+    expect(freshWoo.meta(INVOICE_META.publicUrl)).toBeUndefined();
   });
 
   it("a Billingo végösszege eltér a Woo végösszegétől: invoice_total_mismatch és riasztás, sztornó nélkül", async () => {
@@ -339,9 +358,12 @@ describe("issueInvoiceForOrder: a számla ellenőrzése és a PDF-link", () => {
     expect(woo.meta(INVOICE_META.status)).toBe(INVOICE_STATUS.totalMismatch);
     expect(woo.meta(INVOICE_META.documentId)).toBe("9001");
 
-    // A számla rögzítve van, így egy újabb futás nem állít ki másodikat.
-    const again = await issueInvoiceForOrder(input, deps);
-    expect(again.outcome).toBe("already_issued");
+    // A számla rögzítve van: egy újabb futás nem állít ki másodikat, de kézi döntésig riaszt.
+    await expect(issueInvoiceForOrder(input, deps)).rejects.toMatchObject({
+      code: "INVOICE.TOTAL_MISMATCH",
+      retryable: false,
+    });
+    expect(woo.meta(INVOICE_META.publicUrl)).toBeUndefined();
     expect(server.documents).toHaveLength(1);
   });
 

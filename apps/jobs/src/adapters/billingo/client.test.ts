@@ -138,6 +138,21 @@ describe("createBillingoClient", () => {
     });
   });
 
+  it.each(["ECONNRESET", "UND_ERR_SOCKET"])(
+    "küldés közbeni kapcsolatbontás (%s) BILLINGO.UNAVAILABLE, nem CONNECT_FAILED",
+    async (code) => {
+      const client = createBillingoClient({
+        apiKey: SECRET_KEY,
+        fetchImpl: async () => {
+          throw new TypeError("fetch failed", { cause: Object.assign(new Error(code), { code }) });
+        },
+      });
+      await expect(client.getPublicUrl(9001)).rejects.toMatchObject({
+        code: "BILLINGO.UNAVAILABLE",
+      });
+    },
+  );
+
   it("a sémának nem megfelelő válaszra BILLINGO.INVALID_RESPONSE", async () => {
     const client = createBillingoClient({
       apiKey: SECRET_KEY,

@@ -316,6 +316,20 @@ export async function issueInvoiceForOrder(
 
   const storedDocumentId = Number(readMeta(order, INVOICE_META.documentId));
   if (Number.isInteger(storedDocumentId) && storedDocumentId > 0) {
+    // Ellenőrzésen elbukott, rögzített számla: kézi döntésig minden futás (a kézi újrapróba is) riaszt, és
+    // linket sem kér hozzá; a vendor_id foglalt, új számla erre a rendelésre nem állítható ki.
+    const storedStatus = readMeta(order, INVOICE_META.status);
+    if (
+      storedStatus === INVOICE_STATUS.cancelled ||
+      storedStatus === INVOICE_STATUS.totalMismatch
+    ) {
+      throw new AppError(
+        storedStatus === INVOICE_STATUS.cancelled
+          ? "INVOICE.DOCUMENT_CANCELLED"
+          : "INVOICE.TOTAL_MISMATCH",
+        { internalReason: `${storedStatus} (dokumentum: ${storedDocumentId})` },
+      );
+    }
     // Már rögzített számla: legfeljebb a hiányzó PDF-linket pótoljuk, az állapotot nem írjuk felül.
     const stored: BillingoDocument = {
       id: storedDocumentId,

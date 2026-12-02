@@ -92,6 +92,22 @@ Tervezett taskok, idempotencia, újrapróba és beszállítói szabályok:
   (papíralapú számla PDF-ben, a Billingo alapértéke); az e-számla bevezetése könyvelői döntés.
 - **Árva partner:** a partner a `pending` jelölés előtt jön létre (`POST /partners`). Ha utána a Woo-írás vagy a
   POST elbukik, a Billingóban partner marad számla nélkül; ez nem okoz NAV-adatot, de a partnerlista
-  takarítását kézzel kell végezni.
+  takarítását kézzel kell végezni. Minden Trigger.dev-újrapróba új partnert hoz létre, így ugyanarra a vevőre
+  duplikált partnerek is keletkezhetnek.
+- **„Biztosan nem jött létre” feltételezések:** a kapcsolódás előtti hiba (`BILLINGO.CONNECT_FAILED`), a
+  401/402/403 és a 429 után a rendelés `not_created`, és a Trigger.dev újrapróbál. Hogy a Billingo ezeknél valóban
+  nem hoz létre dokumentumot, a KG-83 sandbox-próba igazolja; addig a védelem az, hogy minden újrapróba
+  `GET /documents/vendor/{vendor_id}` lekérdezéssel indul.
+- **`gross_total` a válaszban:** a séma szerint nem kötelező. Ha az éles válasz nem tartalmazza, minden számla
+  `invoice_total_mismatch` lesz (fail-closed). A KG-83 sandbox-próba ellenőrzi, hogy megjelenik-e, és `round: none`
+  mellett a tételek összege-e.
+- **Elbukott ellenőrzésű számla:** `invoice_cancelled` vagy `invoice_total_mismatch` után minden futás (a kézi
+  újrapróba is) riaszt, és nem kér linket. A `vendor_id` foglalt marad, új számla erre a rendelésre nem állítható ki;
+  a kézi rendezés a KG-82 runbookjában lesz.
+- **Sorosítás és PDF-várakozás:** a task `concurrency.total: 1`-gyel teljesen sorosított. Hogy a `wait.for`
+  (0/15/60/120 s a PDF-linkre) felszabadítja-e a helyet, élő Trigger.dev-en nem ellenőrzött; ha nem, egy számla
+  legfeljebb kb. 195 s-ig tartja fel a következőt (kb. 4 számla/perc felső korlát), ami a mostani volumenhez elég.
+- **Best-effort `not_created` jelölés:** ha a jelölés Woo-írása elbukik, az újrapróba `pending`-et lát, és a
+  biztosan nem létrejött esetből is `invoice_uncertain` lesz (kézi újrapróba kell). Konzervatív, szándékos.
 - **Leképezési korlátok:** a 0 Ft-os tétel, amelyhez a Woo nem ad adósort, `INVOICE.MAPPING_FAILED`; az ÁFA-kulcs
   kizárólag a `tax_lines[].rate_percent`-ből jön (mentességi kódok, pl. AAM, TAM, nem képezhetők).
