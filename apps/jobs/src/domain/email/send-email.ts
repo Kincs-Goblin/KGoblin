@@ -9,8 +9,12 @@ import type { EmailSenderPort } from "./port";
 
 export const SEND_EMAIL_TASK_ID = "send-email";
 
+/** Kézi újraküldés azonosítója (Trigger-kulcs része, megerősített esetben a Resend-kulcsé is). */
+export const retryIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
+
 export const sendEmailPayloadSchema = z.object({
-  brandId: z.string().min(1),
+  /** A brand-azonosító formája (`brand-config`), így a hibás hívó szövege nem kerülhet logba. */
+  brandId: z.string().regex(/^[a-z][a-z0-9-]{0,63}$/),
   /** Az `@kg/emails` regiszterének kulcsa (`emailTemplates`); a regiszter kulcsainak formája. */
   type: z.string().regex(/^[a-z][a-z0-9-]{0,63}$/),
   /**
@@ -19,8 +23,16 @@ export const sendEmailPayloadSchema = z.object({
    */
   referenceId: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
   to: z.email(),
-  /** A típus props-sémája validálja (`renderEmailTemplate`). */
+  /**
+   * A típus props-sémája validálja (`renderEmailTemplate`). A payload a Trigger.dev futásadataiban tárolódik:
+   * titok (pl. jelszó-visszaállító token) nem kerülhet bele (lásd `@kg/emails` regiszter).
+   */
   props: z.unknown(),
+  /**
+   * Csak a megerősített, friss Resend-kulcsos kézi újraküldés állítja (`triggerSendEmailManualRetry`,
+   * `freshResendKey`): a Resend-kulcs ekkor `...:confirmed:<id>`, vagyis a Resend nem dedupál az eredetire.
+   */
+  confirmedRetryId: retryIdSchema.optional(),
 });
 
 export type SendEmailPayload = z.infer<typeof sendEmailPayloadSchema>;
@@ -31,6 +43,7 @@ export type SendEmailInput = {
   referenceId: string;
   to: string;
   props: unknown;
+  confirmedRetryId?: string | undefined;
 };
 
 export type SendEmailResult = {
@@ -79,6 +92,7 @@ export function parseSendEmailPayload(input: unknown): SendEmailInput {
     referenceId: parsed.data.referenceId,
     to: parsed.data.to,
     props: parsed.data.props,
+    confirmedRetryId: parsed.data.confirmedRetryId,
   };
 }
 
@@ -93,6 +107,16 @@ export function buildSendEmailIdempotencyKey(
   referenceId: string,
 ): string {
   return buildBrandIdempotencyKey(SEND_EMAIL_TASK_ID, brandId, `${type}:${referenceId}`);
+}
+
+/**
+ * A Resend `Idempotency-Key`: alapesetben a fenti kulcs; megerősített kézi újraküldésnél (az operátor a Resend
+ * felületén ellenőrizte, hogy a levél nem ment ki) friss kulcs, hogy a lejárt vagy hibás válasszal tárolt kulcs ne
+ * akadályozza a küldést.
+ */
+export function buildResendIdempotencyKey(input: SendEmailInput): string {
+  const base = buildSendEmailIdempotencyKey(input.brand.id, input.type, input.referenceId);
+  return input.confirmedRetryId ? `${base}:confirmed:${input.confirmedRetryId}` : base;
 }
 
 /**
@@ -113,11 +137,8 @@ export async function sendTransactionalEmail(
       : invalidPayload(`Ismeretlen email-típus: ${input.type}`, []);
   }
 
-  const idempotencyKey = buildSendEmailIdempotencyKey(
-    input.brand.id,
-    input.type,
-    input.referenceId,
-  );
+  const idempotencyKey = buildResendIdempotencyKey(input);
+  // Invariáns: a küldés az utolsó lépés, utána semmi nem dobhat, így egy újrapróba sem küldhet a sikeres után.
   const { id } = await deps.createSender(sender.apiKey).send(
     {
       from: sender.from,

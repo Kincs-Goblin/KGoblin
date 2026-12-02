@@ -51,6 +51,28 @@ describe("emailTemplates", () => {
     expect(JSON.stringify(result)).not.toContain("vasarlo@example.com");
   });
 
+  it("a tárgy egy sor és legfeljebb 150 karakter", async () => {
+    for (const heading of ["Cím\r\nBcc: x@evil.test", "Cím\nmásodik sor", "x".repeat(151), ""]) {
+      await expect(
+        renderEmailTemplate("notice", brand, { ...noticeProps, heading }),
+      ).resolves.toMatchObject({ ok: false, reason: "invalid-props", paths: ["heading"] });
+    }
+  });
+
+  it("a notice linkje nem hordozhat tokent query stringben vagy fragmentben", async () => {
+    for (const href of [
+      "https://example.com/jelszo-visszaallitas?key=titkos-token",
+      "https://example.com/fiok#token=titkos-token",
+    ]) {
+      const result = await renderEmailTemplate("notice", brand, {
+        ...noticeProps,
+        action: { label: "Új jelszó", href },
+      });
+      expect(result).toEqual({ ok: false, reason: "invalid-props", paths: ["action.href"] });
+      expect(JSON.stringify(result)).not.toContain("titkos-token");
+    }
+  });
+
   it("minden regisztrált típus kulcsa idempotencia-kulcsba illeszthető (kisbetű, szám, kötőjel)", () => {
     for (const type of Object.keys(emailTemplates)) {
       expect(type).toMatch(/^[a-z][a-z0-9-]*$/);

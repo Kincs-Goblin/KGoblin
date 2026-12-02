@@ -74,7 +74,10 @@ A `send-email` task (`apps/jobs/src/trigger/send-email.ts`, `adapters/resend/`, 
 - **Idempotencia és bizonytalan eset:** a Trigger.dev kulcs és a Resend `Idempotency-Key` fejléc ugyanaz
   (`send-email:<brand>:<típus>:<referenceId>`, a Resend 24 óráig dedupál). Automatikus újrapróba csak biztosan el
   nem ment levélnél (kapcsolódási hiba, 429, 409 `concurrent_idempotent_requests`); küldés utáni időtúllépés és 5xx
-  `EMAIL.SEND_UNCERTAIN`, riasztás és kézi újraküldés (`triggerSendEmailManualRetry`).
+  `EMAIL.SEND_UNCERTAIN`, riasztás és kézi újraküldés (`triggerSendEmailManualRetry`), amely csak operátori
+  megerősítéssel indul (a Resend-kulcs 24 óra után lejár); a Replay-futás nem küld.
+- **Payload:** titok (pl. jelszó-visszaállító token) soha nem kerülhet a payloadba; rendelés-emailnél csak
+  hivatkozás (`orderId`), a címzettet a task a Woo-ból olvassa (KG-86).
 - **PII:** címzett, tárgy, tartalom és kulcs nem kerül logba és hibaüzenetbe; a Resend hibaüzenetéből csak a gépi
   `name` mezőt olvassuk.
 - **DNS:** brandenként SPF, DKIM, DMARC a `docs/process/email-dns.md` szerint; a beállítás külső művelet.

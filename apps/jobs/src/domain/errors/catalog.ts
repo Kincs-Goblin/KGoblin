@@ -212,6 +212,18 @@ export const jobErrorCatalog = {
     retryable: false,
     message: "A Resend érvénytelennek találta a küldési kérést, az email nem ment el.",
   },
+  "EMAIL.MANUAL_RETRY_UNCONFIRMED": {
+    status: 409,
+    retryable: false,
+    message:
+      "Kézi email-újraküldés csak megerősítéssel indulhat: előbb a Resend felületén ellenőrizd, hogy a levél nem ment ki.",
+  },
+  "EMAIL.REPLAY_BLOCKED": {
+    status: 409,
+    retryable: false,
+    message:
+      "A send-email futás Replay-jel nem küld (lejárt Resend-kulcsnál duplán menne ki); használd a kézi újraküldést.",
+  },
 } as const satisfies Record<string, { status: number; retryable: boolean; message: string }>;
 
 export type JobErrorCode = keyof typeof jobErrorCatalog;

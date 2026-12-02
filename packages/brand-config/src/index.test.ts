@@ -94,6 +94,50 @@ describe("validateBrands", () => {
 
     expect(() => validateBrands([first, second])).toThrow(/Duplikált Meilisearch index/);
   });
+
+  it("elutasítja, ha két brand ugyanazt a feladó címet vagy Resend-kulcs env-nevet használja", () => {
+    const sender = {
+      name: "Minta Shop",
+      address: "rendeles@mail.example.com",
+      replyTo: "hello@example.com",
+      apiKeyEnv: "RESEND_GAMER_API_KEY",
+    };
+    const first = structuredClone(brands[0]!);
+    first.email = { ...first.email, sender };
+    const second = structuredClone(brands[0]!);
+    second.id = "masodik";
+    second.domains = ["masodik.localhost"];
+    second.woo.baseUrlEnv = "WOO_MASODIK_URL";
+    second.search.index = "products_masodik";
+
+    second.email = { sender: { ...sender, address: "rendeles@mail.masodik.example" } };
+    expect(() => validateBrands([first, second])).toThrow(/Duplikált email-feladó/);
+
+    second.email = {
+      sender: {
+        ...sender,
+        address: "Rendeles@mail.example.com",
+        apiKeyEnv: "RESEND_MASODIK_API_KEY",
+      },
+    };
+    expect(() => validateBrands([first, second])).toThrow(/Duplikált email-feladó/);
+
+    second.email = {
+      sender: {
+        ...sender,
+        address: "rendeles@mail.masodik.example",
+        apiKeyEnv: "RESEND_MASODIK_API_KEY",
+      },
+    };
+    expect(validateBrands([first, second])).toHaveLength(2);
+  });
+
+  it("a regisztrált brandek feladó címe és Resend-kulcs env-neve egyedi", () => {
+    const values = brands.flatMap((brand) =>
+      brand.email?.sender ? [brand.email.sender.apiKeyEnv, brand.email.sender.address] : [],
+    );
+    expect(new Set(values).size).toBe(values.length);
+  });
 });
 
 describe("brandSchema: billingo", () => {
@@ -189,9 +233,24 @@ describe("emailSchema", () => {
       'Minta "Shop"',
       "Minta <x@evil.test>",
       "Minta, x@evil.test",
+      "support@brand",
+      "Minta: Shop",
+      "Minta (Shop)",
       "Minta\r\nBcc: x@evil.test",
+      "Minta\tShop",
+      " ",
+      " Minta",
+      "M".repeat(65),
     ]) {
       expect(emailSchema.safeParse({ sender: { ...sender, name } }).success).toBe(false);
+    }
+    for (const name of [
+      "KincsGoblin",
+      "Kincs Goblin Kft.",
+      "Ébredő Sárkány & Társa",
+      "Bob's Shop+1",
+    ]) {
+      expect(emailSchema.safeParse({ sender: { ...sender, name } }).success).toBe(true);
     }
     for (const apiKeyEnv of ["re_123456789", "BILLINGO_GAMER_API_KEY", "resend_gamer_api_key"]) {
       expect(emailSchema.safeParse({ sender: { ...sender, apiKeyEnv } }).success).toBe(false);

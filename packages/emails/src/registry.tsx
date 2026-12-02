@@ -10,6 +10,15 @@ import { NoticeEmail } from "./templates/notice-email";
 /**
  * Egy küldhető email-típus: a props sémája (a `send-email` task bemenete ezen validálódik), a tárgy és a sablon.
  * A tárgy és a tartalom személyes adatot tartalmazhat, ezért a regiszter sem logol.
+ *
+ * Szabályok minden típusra (KG-85):
+ * - **Titok nem lehet a propsban.** A props a Trigger.dev futás-payloadjában (külső adatfeldolgozó) tárolódik és a
+ *   dashboardon látszik: jelszó-visszaállító nyers token (ADR-0016), egyszer használatos link, kulcs nem kerülhet
+ *   bele. Ilyen emailnél a props csak hivatkozást hordoz (pl. felhasználó-azonosító), a titkot a task állítja elő.
+ * - **Rendelés-emailnél csak hivatkozás:** a KG-86 sablonjai `orderId`-t kapnak, a címzettet és a tartalmat a task a
+ *   Woo REST v3-ból olvassa, hogy a személyes adat ne a payloadban utazzon.
+ * - **Determinisztikus render:** a sablon ne használjon aktuális időt vagy véletlent; ugyanaz a props ugyanazt a
+ *   levelet adja, különben a Resend ugyanarra az idempotencia-kulcsra 409 `invalid_idempotent_request`-et ad.
  */
 export interface EmailTemplateDefinition<TProps> {
   propsSchema: z.ZodType<TProps>;
@@ -34,16 +43,31 @@ const safeHref = z.string().refine((href) => {
 }, "Csak abszolút https:, mailto: vagy tel: link");
 
 /**
+ * Query és fragment nélküli link: a tipikus tokenes link (`?key=...`, `#token=...`) így nem kerülhet a payloadba.
+ * Útvonalba ágyazott titkot ez nem fog meg, arra a fenti szabály vonatkozik.
+ */
+const tokenFreeHref = safeHref.refine((href) => {
+  const url = new URL(href);
+  return url.search === "" && url.hash === "";
+}, "A link nem tartalmazhat query stringet vagy fragmentet (titok nem kerülhet a payloadba)");
+
+/** A tárgy minden típusnál egy sor, legfeljebb 150 karakter (a renderelt tárgyat a regiszter is ellenőrzi). */
+const SUBJECT_PATTERN = /^[^\r\n]{1,150}$/;
+
+/**
  * Email-típus → sablon. Új típus (pl. a KG-86 rendelés-visszaigazolása) egy új kulccsal kerül ide; a kulcs a
- * `send-email` idempotencia-kulcsának része, ezért kiadott kulcsot ne nevezz át.
+ * `send-email` idempotencia-kulcsának része, ezért kiadott kulcsot ne nevezz át. A típus az eseményt jelöli
+ * (`order-shipped`, nem általános „értesítés”), mert típus + `referenceId` csak egyszer megy ki: ha ugyanarra a
+ * rendelésre többször jöhet ugyanaz az esemény, a `referenceId` hordozza az esemény egyediségét (pl. `1001-2`).
+ * A `notice` csak minta és teszt; éles hívója nem lehet.
  */
 export const emailTemplates = {
   notice: defineEmailTemplate({
     propsSchema: z.object({
       preview: z.string().min(1),
-      heading: z.string().min(1),
+      heading: z.string().regex(SUBJECT_PATTERN),
       paragraphs: z.array(z.string().min(1)).min(1),
-      action: z.object({ label: z.string().min(1), href: safeHref }).optional(),
+      action: z.object({ label: z.string().min(1), href: tokenFreeHref }).optional(),
     }),
     subject: (props) => props.heading,
     render: (props, brand) => <NoticeEmail brand={brand} {...props} />,
@@ -91,6 +115,11 @@ export async function renderEmailTemplate(
   }
 
   const emailBrand = resolveEmailBrand(brand);
+  const subject = template.subject(parsed.data, emailBrand);
+  // Minden típusra: a tárgy egy sor és korlátos hosszú (fejléc-injekció és csonkolt tárgy ellen).
+  if (!SUBJECT_PATTERN.test(subject)) {
+    return { ok: false, reason: "invalid-props", paths: ["(subject)"] };
+  }
   const { html, text } = await renderEmail(template.render(parsed.data, emailBrand));
-  return { ok: true, email: { subject: template.subject(parsed.data, emailBrand), html, text } };
+  return { ok: true, email: { subject, html, text } };
 }

@@ -130,19 +130,24 @@ export const emailSchema = z.object({
   sender: z
     .object({
       /**
-       * A `From` megjelenő neve, idézőjel nélkül kerül a `Név <cím>` alakba, ezért nem tartalmazhat címhatárolót
-       * (`<`, `>`, `"`, `,`, `;`) és sortörést.
+       * A `From` megjelenő neve, idézőjel nélkül kerül a `Név <cím>` alakba, ezért pozitív lista: betű, szám,
+       * szóköz és `.'’&+-`, betűvel vagy számmal kezdve, legfeljebb 64 karakter. Így címhatároló (`<`, `>`, `"`,
+       * `,`, `;`, `@`, `:`), zárójel, vezérlőkarakter és sortörés nem kerülhet a fejlécbe.
        */
       name: z
         .string()
         .regex(
-          /^[^<>",;\r\n]+$/,
-          'A feladó neve nem tartalmazhat <, >, ", vessző, pontosvessző vagy sortörés karaktert',
+          /^[\p{L}\p{N}][\p{L}\p{N} .'’&+-]{0,63}$/u,
+          "A feladó neve csak betűt, számot, szóközt és .'’&+- jelet tartalmazhat (legfeljebb 64 karakter)",
         ),
+      /** A feladó cím; két brand nem használhatja ugyanazt (`validateBrands`). */
       address: z.email(),
       /** Ide mennek a vásárló válaszai (ügyfélszolgálat), nem a feladó címére. */
       replyTo: z.email(),
-      /** A Resend API-kulcs env-változójának neve (pl. `RESEND_GAMER_API_KEY`), nem az értéke. */
+      /**
+       * A Resend API-kulcs env-változójának neve (pl. `RESEND_GAMER_API_KEY`), nem az értéke. Brandenként egyedi
+       * (`validateBrands`), hogy egy brand kulcsa ne küldhessen a másik nevében.
+       */
       apiKeyEnv: z.string().regex(/^RESEND_[A-Z0-9_]+_API_KEY$/),
     })
     .optional(),

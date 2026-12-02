@@ -47,22 +47,45 @@ email-típus → props-séma, tárgy, sablon) renderel, és a `src/adapters/rese
 (`POST /emails`). Bemenet: `{ brandId, type, referenceId, to, props }`; a `props`-ot a típus sémája validálja.
 
 - **Feladó brandenként:** a brand-config `email.sender` blokkja (`name`, `address`, `replyTo`, `apiKeyEnv`). Ha
-  hiányzik, vagy az `apiKeyEnv` nevű változó üres, nincs küldés (`JOB.CONFIG_MISSING`, fail-closed). A kulcs
-  brandenként külön env-változó (pl. `RESEND_GAMER_API_KEY`), így a domainre korlátozott Resend-kulccsal az egyik
-  brand kulcsa nem küldhet a másik nevében.
+  hiányzik, vagy az `apiKeyEnv` nevű változó üres vagy fejlécbe nem illő, nincs küldés (`JOB.CONFIG_MISSING`,
+  fail-closed). Ezt a `triggerSendEmail` már az indítás előtt ellenőrzi (nincs futás és riasztás), a futás pedig
+  újra; a kulcs env-változójának ezért a hívó jobs worker környezetében is meg kell lennie. A feladó címe és a
+  kulcs env-neve brandenként egyedi (`validateBrands`), így a domainre korlátozott Resend-kulccsal az egyik brand
+  nem küldhet a másik nevében.
 - **Idempotencia:** `send-email:<brand>:<típus>:<referenceId>` (rendelés-emailnél a `referenceId` a Woo
   rendelés-azonosító). Ezzel indul a Trigger.dev futás (`triggerSendEmail`, globális kulcs), és ez megy a Resend
-  `Idempotency-Key` fejlécében is: a Resend 24 órán belül ugyanarra a kulcsra és tartalomra nem küld újra.
-- **Újrapróba csak biztos hibánál:** kapcsolódási hiba, 429 (`rate_limit_exceeded`) és 409
-  `concurrent_idempotent_requests` után a Trigger.dev újrapróbál. Időtúllépés vagy kapcsolatbontás küldés után,
-  5xx, illetve azonosító nélküli 2xx: `EMAIL.SEND_UNCERTAIN`, nincs automatikus újrapróba, az `onFailure` hook
-  jelez. Kézi újraküldés: `triggerSendEmailManualRetry` (saját Trigger-kulcs, ugyanaz a Resend-kulcs, így 24 órán
-  belül a már kiment levél nem megy ki kétszer).
+  `Idempotency-Key` fejlécében is: a Resend 24 órán belül ugyanarra a kulcsra és tartalomra nem küld újra. A típus
+  az eseményt jelöli (`order-shipped`), és típus + `referenceId` egyszer megy ki: ha ugyanaz az esemény többször
+  jöhet ugyanarra a rendelésre, a `referenceId` hordozza az egyediséget (pl. `1001-2`). A `notice` minta típusnak
+  nincs éles hívója.
+- **Újrapróba csak biztos hibánál:** kapcsolódás előtti hiba (DNS, elérhetetlen hálózat, elutasított kapcsolat,
+  TLS-tanúsítvány), 429 (`rate_limit_exceeded`) és 409 `concurrent_idempotent_requests` után a Trigger.dev
+  újrapróbál. Időtúllépés vagy kapcsolatbontás küldés után, 5xx, illetve azonosító nélküli 2xx:
+  `EMAIL.SEND_UNCERTAIN`, nincs automatikus újrapróba, az `onFailure` hook jelez. Váratlan (nem `AppError`) hiba
+  a küldés előtt keletkezik, ezért `APP.UNEXPECTED`-del áll meg, újrapróba nélkül.
+- **Kézi újraküldés:** `triggerSendEmailManualRetry({ ...payload, retryId, confirmedNotDeliveredInResend: true })`.
+  Megerősítés nélkül nem indul (`EMAIL.MANUAL_RETRY_UNCONFIRMED`): a Resend csak 24 óráig őrzi a kulcsot, utána
+  ugyanazzal a kulccsal is duplán küldene. Teendő: a Resend felületén (Emails, a címzettre és az időpontra szűrve)
+  ellenőrizd, hogy a levél nem ment ki, és csak utána indítsd. Alapból az eredeti Resend-kulcs marad (24 órán belül
+  így a Resend is véd); `freshResendKey: true` friss kulcsot ad (`...:confirmed:<retryId>`), ha a Resend az eredeti
+  kulcsra hibás választ tárolt (pl. 403 a domain hitelesítése előtt) vagy a tartalom változott (409
+  `invalid_idempotent_request`). Az eredeti futás kora a Trigger.dev-ből nem bizonyítható megbízhatóan, ezért nincs
+  automatikus 24 órás határ, a megerősítés kötelező.
+- **Replay és ismételt esemény (kockázat):** a Trigger.dev dashboard „Replay” gombja (és a `runs.replay`) új futást
+  indít ugyanazzal a payloaddal; 24 óra után ez duplán küldene, ezért a task Replay-futásban nem küld
+  (`EMAIL.REPLAY_BLOCKED`), a kézi újraküldést kell használni. A Trigger.dev a **bukott** futás idempotencia-kulcsát
+  törli (trigger.dev/docs/idempotency), így egy bizonytalan kimenetű futás után ugyanaz az esemény (pl. a Woo
+  webhook újraküldése) új futást indít ugyanazzal a Resend-kulccsal: 24 órán belül a Resend dedupál, utána duplán
+  menne ki. Az eseményforrást (KG-86) úgy kell bekötni, hogy ugyanazt az eseményt ne indítsa 24 órán túl újra.
+- **Payload és titok:** a payload (benne a címzett és a props) a Trigger.dev futásadataiban tárolódik és a
+  dashboardon látszik (külső adatfeldolgozó). Titok (pl. jelszó-visszaállító nyers token, ADR-0016) **soha** nem
+  kerülhet bele; rendelés-emailnél a KG-86 csak hivatkozást (`orderId`) ad, a címzettet és a tartalmat a task a Woo
+  REST v3-ból olvassa.
 - **Log:** csak brand, típus, `referenceId`, Resend-azonosító, hibakód és PII-mentes ok. Címzett, tárgy, tartalom
-  és API-kulcs nem kerül logba és hibaüzenetbe (teszt: `src/trigger/send-email.test.ts`). A task payloadja (benne
-  a címzett) a Trigger.dev futásadataiban tárolódik.
+  és API-kulcs nem kerül logba és hibaüzenetbe (teszt: `src/trigger/send-email.test.ts`).
 - **Domain és DNS (SPF, DKIM, DMARC):** `docs/process/email-dns.md`; a beállítás külső művelet, jóváhagyással.
-- **Teszt:** élő Resend nélkül, a `src/adapters/resend/fake-resend.ts` memóriabeli szerverével.
+- **Teszt:** élő Resend nélkül, a `src/adapters/resend/fake-resend.ts` memóriabeli szerverével; a kapcsolódási
+  hiba felismerését egy valós Node `fetch` is ellenőrzi zárt helyi portra.
 
 ## Számlázás (`issue-invoice`, ADR-0015)
 

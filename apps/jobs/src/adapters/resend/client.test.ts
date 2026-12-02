@@ -1,3 +1,6 @@
+import { createServer } from "node:net";
+import type { AddressInfo } from "node:net";
+
 import { describe, expect, it } from "vitest";
 
 import type { OutgoingEmail } from "../../domain/email/port";
@@ -76,6 +79,12 @@ describe("createResendClient", () => {
       "429 daily_quota_exceeded",
       { kind: "status", status: 429, name: "daily_quota_exceeded" },
       "RESEND.QUOTA_EXCEEDED",
+      false,
+    ],
+    [
+      "409 resource_locked (nem idempotencia-ütközés)",
+      { kind: "status", status: 409, name: "resource_locked" },
+      "RESEND.REJECTED",
       false,
     ],
     [
@@ -160,4 +169,34 @@ describe("createResendClient", () => {
     }
     expect(error.internalReason).toContain("invalid_parameter");
   });
+
+  it.each(["ENETUNREACH", "EHOSTUNREACH", "UNABLE_TO_VERIFY_LEAF_SIGNATURE"])(
+    "%s a kérés elküldése előtt: biztosan nem ment el, újrapróbálható",
+    async (code) => {
+      const client = createResendClient({
+        apiKey: API_KEY,
+        fetchImpl: async () => {
+          throw new TypeError("fetch failed", { cause: Object.assign(new Error(code), { code }) });
+        },
+      });
+
+      await expect(client.send(email, { idempotencyKey: IDEMPOTENCY_KEY })).rejects.toMatchObject({
+        code: "RESEND.CONNECT_FAILED",
+        retryable: true,
+      });
+    },
+  );
+
+  it("valós Node fetch zárt helyi portra: kapcsolódási hibaként ismeri fel (a hibaalak védelme frissítéskor)", async () => {
+    const server = createServer();
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const { port } = server.address() as AddressInfo;
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+
+    const client = createResendClient({ apiKey: API_KEY, baseUrl: `http://127.0.0.1:${port}` });
+    await expect(client.send(email, { idempotencyKey: IDEMPOTENCY_KEY })).rejects.toMatchObject({
+      code: "RESEND.CONNECT_FAILED",
+      retryable: true,
+    });
+  }, 15_000);
 });

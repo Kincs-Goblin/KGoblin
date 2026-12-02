@@ -23,6 +23,10 @@ csak renderel; a küldés (Resend) az `apps/jobs` `send-email` taskjában van (K
   props-séma (Zod), tárgy és sablon. A `send-email` task (`apps/jobs`) ezen át renderel; ismeretlen típusra vagy
   hibás propsra nem dob, hanem okot ad vissza (hibás propsnál csak a mezők útvonalát, értéket nem). Új típus
   (pl. a KG-86 sablonjai) új kulccsal kerül a regiszterbe; a kulcs az idempotencia-kulcs része, ne nevezd át.
+  Szabályok minden típusra: a props-ban **titok nem lehet** (a Trigger.dev payloadjában tárolódik; jelszó-visszaállító
+  tokent a task állítja elő), rendelés-emailnél csak hivatkozás jön; a tárgy egy sor, legfeljebb 150 karakter; a
+  render determinisztikus (nincs aktuális idő vagy véletlen, különben a Resend 409-et ad ugyanarra a kulcsra); a típus
+  az eseményt jelöli, a `notice` csak minta. A `notice` linkje nem tartalmazhat query stringet vagy fragmentet.
 
 ## Előnézet
 

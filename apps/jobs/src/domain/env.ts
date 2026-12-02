@@ -155,6 +155,12 @@ export function getBrandEmailSenderConfig(
       internalReason: `Hiányzó kötelező környezeti változó: ${sender.apiKeyEnv}`,
     });
   }
+  // Fejlécbe kerül: vezérlőkarakter vagy szóköz konfigurációs hiba, nem bizonytalan küldés (a fetch dobna).
+  if (!/^[\x21-\x7E]+$/.test(apiKey)) {
+    throw new AppError("JOB.CONFIG_MISSING", {
+      internalReason: `Érvénytelen karakter a(z) ${sender.apiKeyEnv} környezeti változóban`,
+    });
+  }
 
   return { from: `${sender.name} <${sender.address}>`, replyTo: sender.replyTo, apiKey };
 }

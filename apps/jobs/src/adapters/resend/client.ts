@@ -25,14 +25,22 @@ export type ResendClientOptions = {
 };
 
 /**
- * Kapcsolódás előtti hibák (DNS, elutasított vagy időtúllépett kapcsolat): a kérés biztosan nem ért el a
- * Resendhez. Minden más hálózati hiba (pl. időtúllépés vagy kapcsolatbontás küldés után) bizonytalan.
+ * Kapcsolódás előtti hibák (DNS, elérhetetlen hálózat, elutasított vagy időtúllépett kapcsolat, TLS-tanúsítvány):
+ * a HTTP-kérés biztosan nem ért el a Resendhez. Minden más hálózati hiba (pl. időtúllépés vagy kapcsolatbontás
+ * küldés után) bizonytalan.
  */
 const CONNECT_ERROR_CODES = new Set([
   "ECONNREFUSED",
   "ENOTFOUND",
   "EAI_AGAIN",
+  "ENETUNREACH",
+  "EHOSTUNREACH",
   "UND_ERR_CONNECT_TIMEOUT",
+  "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+  "CERT_HAS_EXPIRED",
+  "DEPTH_ZERO_SELF_SIGNED_CERT",
+  "SELF_SIGNED_CERT_IN_CHAIN",
+  "ERR_TLS_CERT_ALTNAME_INVALID",
 ]);
 
 function isConnectError(error: unknown): boolean {
@@ -53,9 +61,12 @@ function errorCodeFor(status: number, name: string | undefined): JobErrorCode {
       : "RESEND.RATE_LIMITED";
   }
   if (status === 409) {
-    return name === "concurrent_idempotent_requests"
-      ? "RESEND.IDEMPOTENCY_IN_PROGRESS"
-      : "RESEND.IDEMPOTENCY_MISMATCH";
+    if (name === "concurrent_idempotent_requests") return "RESEND.IDEMPOTENCY_IN_PROGRESS";
+    // Név nélkül is eltérésként kezeljük: konzervatív, nincs újrapróba.
+    if (name === "invalid_idempotent_request" || name === undefined) {
+      return "RESEND.IDEMPOTENCY_MISMATCH";
+    }
+    return "RESEND.REJECTED";
   }
   if (status === 401 || status === 403) return "RESEND.AUTH_FAILED";
   if (status >= 400 && status < 500) return "RESEND.REJECTED";
