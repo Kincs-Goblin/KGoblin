@@ -34,7 +34,7 @@ function stripWww(hostname: string): string {
 /**
  * Validálja és ellenőrzi a brandek regisztrációját: minden brand átmegy a Zod-sémán, és sem
  * az azonosító, sem a domain (beleértve a `www.` változatot), sem a Woo alap-URL env neve, sem
- * a Meilisearch index nem fedheti át egymást a brandek között.
+ * a Meilisearch index, sem az email-feladó címe és Resend-kulcsának env-neve nem fedheti át egymást a brandek között.
  */
 export function validateBrands(rawBrands: readonly Brand[]): readonly Brand[] {
   const parsed = rawBrands.map((brand) => brandSchema.parse(brand));
@@ -42,6 +42,7 @@ export function validateBrands(rawBrands: readonly Brand[]): readonly Brand[] {
   const seenDomains = new Map<string, string>();
   const seenWooEnvs = new Map<string, string>();
   const seenSearchIndexes = new Map<string, string>();
+  const seenSenders = new Map<string, string>();
 
   for (const brand of parsed) {
     if (seenIds.has(brand.id)) {
@@ -66,6 +67,18 @@ export function validateBrands(rawBrands: readonly Brand[]): readonly Brand[] {
       );
     }
     seenSearchIndexes.set(searchIndexKey, brand.id);
+
+    // Az email-feladó címe és a Resend-kulcs env-neve brandenként egyedi (brand-elkülönítés, KG-85).
+    const sender = brand.email?.sender;
+    for (const value of sender ? [sender.apiKeyEnv, sender.address.toLowerCase()] : []) {
+      const senderOwner = seenSenders.get(value);
+      if (senderOwner && senderOwner !== brand.id) {
+        throw new Error(
+          `Duplikált email-feladó a brand-configban (${value}): már a(z) "${senderOwner}" brandhez tartozik.`,
+        );
+      }
+      seenSenders.set(value, brand.id);
+    }
 
     const brandDomains = brand.canonicalDomain
       ? [...brand.domains, brand.canonicalDomain]

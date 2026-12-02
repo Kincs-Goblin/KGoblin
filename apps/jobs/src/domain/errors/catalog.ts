@@ -169,6 +169,61 @@ export const jobErrorCatalog = {
     retryable: false,
     message: "A rendelés nem található a beszállítónál.",
   },
+  "EMAIL.SEND_UNCERTAIN": {
+    status: 504,
+    retryable: false,
+    message:
+      "Az email küldésének eredménye bizonytalan; kézi ellenőrzés szükséges, vak újrapróba nincs.",
+  },
+  "RESEND.CONNECT_FAILED": {
+    status: 503,
+    retryable: true,
+    message: "A Resend nem volt elérhető, az email nem ment el.",
+  },
+  "RESEND.RATE_LIMITED": {
+    status: 429,
+    retryable: true,
+    message: "A Resend sebességkorlátja miatt az email nem ment el.",
+  },
+  "RESEND.QUOTA_EXCEEDED": {
+    status: 429,
+    retryable: false,
+    message: "Elfogyott a Resend napi vagy havi kerete, az email nem ment el.",
+  },
+  "RESEND.IDEMPOTENCY_IN_PROGRESS": {
+    status: 409,
+    retryable: true,
+    message: "Ugyanezzel az idempotencia-kulccsal egy másik küldés folyamatban van.",
+  },
+  "RESEND.IDEMPOTENCY_MISMATCH": {
+    status: 409,
+    retryable: false,
+    message:
+      "Ezzel az idempotencia-kulccsal már ment eltérő tartalmú kérés a Resendnek; kézi ellenőrzés szükséges.",
+  },
+  "RESEND.AUTH_FAILED": {
+    status: 401,
+    retryable: false,
+    message:
+      "A Resend elutasította a kérést (API-kulcs, jogosultság vagy nem hitelesített feladó domain).",
+  },
+  "RESEND.REJECTED": {
+    status: 422,
+    retryable: false,
+    message: "A Resend érvénytelennek találta a küldési kérést, az email nem ment el.",
+  },
+  "EMAIL.MANUAL_RETRY_UNCONFIRMED": {
+    status: 409,
+    retryable: false,
+    message:
+      "Kézi email-újraküldés csak megerősítéssel indulhat: előbb a Resend felületén ellenőrizd, hogy a levél nem ment ki.",
+  },
+  "EMAIL.REPLAY_BLOCKED": {
+    status: 409,
+    retryable: false,
+    message:
+      "A send-email futás Replay-jel nem küld (lejárt Resend-kulcsnál duplán menne ki); használd a kézi újraküldést.",
+  },
   "FORWARD.ORDER_NOT_FOUND": {
     status: 404,
     retryable: false,

@@ -1,7 +1,7 @@
 # packages/emails
 
 React Email sablonrendszer (KG-84): közös brand-layout, HTML + plain-text render, előnézeti szerver. A csomag
-csak renderel; a küldés (Resend) az `apps/jobs` tervezett `send-email` taskjában lesz (KG-85). Helyének indoklása:
+csak renderel; a küldés (Resend) az `apps/jobs` `send-email` taskjában van (KG-85). Helyének indoklása:
 `.agents/skills/kg-architecture/references/placement.md` → „Email-sablonok”.
 
 - **`resolveEmailBrand(brand)`:** a brand-configból a layout bemenete. A sötét paletta a téma `oklch()`
@@ -19,6 +19,14 @@ csak renderel; a küldés (Resend) az `apps/jobs` tervezett `send-email` taskjá
 - **`renderEmail(element)`:** `{ html, text }`; a plain-text ugyanabból a sablonból készül (az előnézeti sor
   kimarad belőle). Nem logol, mert a sablonadat személyes adatot tartalmazhat.
 - **`NoticeEmail`:** minta sablon a rendszerhez; a konkrét tranzakciós sablonok a KG-86-ban készülnek.
+- **`emailTemplates` és `renderEmailTemplate(type, brand, props)`:** bővíthető típus-regiszter (KG-85): email-típus →
+  props-séma (Zod), tárgy és sablon. A `send-email` task (`apps/jobs`) ezen át renderel; ismeretlen típusra vagy
+  hibás propsra nem dob, hanem okot ad vissza (hibás propsnál csak a mezők útvonalát, értéket nem). Új típus
+  (pl. a KG-86 sablonjai) új kulccsal kerül a regiszterbe; a kulcs az idempotencia-kulcs része, ne nevezd át.
+  Szabályok minden típusra: a props-ban **titok nem lehet** (a Trigger.dev payloadjában tárolódik; jelszó-visszaállító
+  tokent a task állítja elő), rendelés-emailnél csak hivatkozás jön; a tárgy egy sor, legfeljebb 150 karakter; a
+  render determinisztikus (nincs aktuális idő vagy véletlen, különben a Resend 409-et ad ugyanarra a kulcsra); a típus
+  az eseményt jelöli, a `notice` csak minta. A `notice` linkje nem tartalmazhat query stringet vagy fragmentet.
 
 ## Előnézet
 

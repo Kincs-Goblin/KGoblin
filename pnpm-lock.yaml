@@ -181,6 +181,9 @@ importers:
       '@kg/brand-config':
         specifier: workspace:*
         version: link:../../packages/brand-config
+      '@kg/emails':
+        specifier: workspace:*
+        version: link:../../packages/emails
       '@kg/woo-client':
         specifier: workspace:*
         version: link:../../packages/woo-client
@@ -376,6 +379,9 @@ importers:
       react-email:
         specifier: 6.11.12
         version: 6.11.12(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
     devDependencies:
       '@kg/config':
         specifier: workspace:*
