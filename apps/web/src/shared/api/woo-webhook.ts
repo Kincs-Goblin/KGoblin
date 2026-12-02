@@ -9,11 +9,17 @@ import { serverEnv } from "../config/env";
 import type { ErrorCode } from "../lib/errors";
 import { readBoundedRequestBody } from "./bff-guard";
 import { cacheTags } from "./cache-tags";
+import type { OrderPaidJobResult } from "./order-paid-jobs";
 
 export type WooWebhookDependencies = {
   revalidate: (tag: string) => void;
   /** Opcionális inkrementális kereső-újraindexelés termékváltozásra (KG-49); fail-open. */
   onProductChange?: (brandId: string, productId: number) => Promise<void>;
+  /**
+   * Fizetett (`processing`) rendelésre induló háttérjobok (KG-73: `forward-order`); alapból a route a
+   * `triggerOrderPaidJobs`-t köti be. A hibája nem ad 5xx-et (fail-open válasz, lásd `handleWooWebhookRequest`).
+   */
+  onOrderPaid?: (brandId: string, orderId: number) => Promise<OrderPaidJobResult[]>;
   env?: Record<string, string | undefined>;
   resolveBrand?: (brandId: string) => Brand | undefined;
   /** Alapból a buildkor beégetett `NEXT_PUBLIC_APP_ENV`. */
@@ -59,6 +65,15 @@ export function collectWebhookCacheTags(brandId: string, event: VerifiedWooWebho
 }
 
 const MAX_WEBHOOK_BODY_BYTES = 1024 * 1024; // 1 MiB
+
+/** Csak a fizetett, teljesítésre váró állapot indít rendelés-jobokat (a task maga is ellenőrzi a Woo-ból). */
+const PAID_ORDER_STATUS = "processing";
+
+/** Az aláírt és Zod-dal validált order-webhook rendelés-azonosítója, ha a rendelés fizetett; különben `null`. */
+export function getPaidOrderId(event: VerifiedWooWebhookEvent): number | null {
+  if (event.topic !== "order.created" && event.topic !== "order.updated") return null;
+  return event.payload.status === PAID_ORDER_STATUS ? event.payload.id : null;
+}
 
 export async function handleWooWebhookRequest(
   request: Request,
@@ -142,10 +157,41 @@ export async function handleWooWebhookRequest(
     }
   }
 
+  // Fail-open válasz: a task-indítás hibája (vagy időtúllépése) után is 200 megy vissza. A Woo a sikertelen
+  // kézbesítést nem küldi újra, viszont egymás utáni 5 hiba után letiltja a webhookot, ami a későbbi fizetett
+  // rendelések továbbítását is megállítaná. A kimaradt indítást hibanapló jelzi, a pótlás kézi (docs/runbooks/forward-order.md).
+  const paidOrderId = getPaidOrderId(verified.event);
+  let jobs: Array<{ taskId: string; ok: boolean }> | undefined;
+  if (paidOrderId !== null && deps.onOrderPaid) {
+    let results: OrderPaidJobResult[];
+    try {
+      results = await deps.onOrderPaid(brand.id, paidOrderId);
+    } catch (error) {
+      results = [];
+      console.error("[woo-webhook] order-paid jobok indítása sikertelen", {
+        brandId: brand.id,
+        orderId: paidOrderId,
+        message: error instanceof Error ? error.message : "Ismeretlen hiba",
+      });
+    }
+    for (const result of results) {
+      if (result.ok) continue;
+      console.error("[woo-webhook] order-paid task indítása sikertelen", {
+        brandId: brand.id,
+        orderId: paidOrderId,
+        taskId: result.taskId,
+        reason: result.reason,
+        message: result.message,
+      });
+    }
+    jobs = results.map((result) => ({ taskId: result.taskId, ok: result.ok }));
+  }
+
   return NextResponse.json({
     ok: true,
     brand: brand.id,
     topic: verified.event.topic,
     revalidated,
+    ...(jobs ? { jobs } : {}),
   });
 }
