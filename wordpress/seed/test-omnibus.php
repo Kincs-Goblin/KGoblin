@@ -50,6 +50,18 @@ assert_same( 2000, Omnibus::parse_price_to_int( '19.995', 2 ), 'Kerekítés felf
 assert_same( null, Omnibus::parse_price_to_int( '', 0 ), 'Üres sztring -> null' );
 assert_same( null, Omnibus::parse_price_to_int( '0', 0 ), 'Nulla ár -> null' );
 
+// A jobs domain/pricing (KG-69) kimenete: a Woo-ba írt sztring oda-vissza azonos, és akció csak 0 < sale < regular esetén.
+assert_same( '16990', Omnibus::format_int_to_price_string( 16990, 0 ), 'Jobs-ár formázása HUF-ra (16990)' );
+assert_same( 16990, Omnibus::parse_price_to_int( '16990', 0 ), 'Jobs-ár visszaolvasása HUF-ban (16990)' );
+assert_same( 19999, Omnibus::parse_price_to_int( Omnibus::format_int_to_price_string( 19999, 2 ), 2 ), 'Jobs-ár oda-vissza 2 tizedesjeggyel (199.99)' );
+$jobs_now   = 1_700_000_000;
+$jobs_sale  = Omnibus::calculate_omnibus_state( array(), 16990, 13990, 0, $jobs_now );
+$jobs_equal = Omnibus::calculate_omnibus_state( array(), 16990, 16990, 0, $jobs_now );
+$jobs_above = Omnibus::calculate_omnibus_state( array(), 16990, 17990, 0, $jobs_now );
+assert_same( $jobs_now, $jobs_sale['sale_started_at'], 'Jobs-akció (13990 < 16990) akciónak számít' );
+assert_same( 0, $jobs_equal['sale_started_at'], 'Akciós ár = normál ár nem akció' );
+assert_same( 0, $jobs_above['sale_started_at'], 'Akciós ár > normál ár nem akció' );
+
 echo "\n=== 2. EU Omnibus 30 napos legalacsonyabb ár invariánsok ===\n";
 $now = 1_700_000_000;
 
