@@ -1,7 +1,11 @@
 import { idempotencyKeys, tasks } from "@trigger.dev/sdk";
 import { describe, expect, it, vi } from "vitest";
 
-import { buildOrderPaidTriggerOptions, triggerOrderPaidJobs } from "./order-paid-jobs";
+import {
+  buildOrderPaidTriggerOptions,
+  selectOrderPaidTasks,
+  triggerOrderPaidJobs,
+} from "./order-paid-jobs";
 
 describe("triggerOrderPaidJobs", () => {
   it("forward-order és send-order-confirmation taskot indít brand-előtagú idempotencia-kulccsal és rendelésenkénti concurrencyKey-jel", async () => {
@@ -25,6 +29,36 @@ describe("triggerOrderPaidJobs", () => {
       { taskId: "forward-order", ok: true, runId: "run_1" },
       { taskId: "send-order-confirmation", ok: true, runId: "run_1" },
     ]);
+  });
+
+  it("az állapot-metával (bármilyen értékkel) rendelkező rendelésre a send-order-confirmation nem indul újra", async () => {
+    for (const metaKeys of [
+      ["kg_email_order_confirmation"],
+      ["kg_forward_status", "kg_email_order_confirmation"],
+    ]) {
+      const trigger = vi.fn().mockResolvedValue({ id: "run_1" });
+
+      const results = await triggerOrderPaidJobs(
+        { brandId: "gamer", orderId: 1001 },
+        { trigger },
+        { metaKeys },
+      );
+
+      expect(trigger).toHaveBeenCalledExactlyOnceWith(
+        "forward-order",
+        { brandId: "gamer", orderId: 1001 },
+        { idempotencyKey: "forward-order:gamer:1001", concurrencyKey: "gamer:1001" },
+      );
+      expect(results).toEqual([{ taskId: "forward-order", ok: true, runId: "run_1" }]);
+    }
+  });
+
+  it("más meta-kulcs (pl. a forward-order saját metája) nem szűri a taskokat", () => {
+    expect(selectOrderPaidTasks(["kg_forward_status", "_billing_is_company"])).toEqual([
+      "forward-order",
+      "send-order-confirmation",
+    ]);
+    expect(selectOrderPaidTasks()).toEqual(["forward-order", "send-order-confirmation"]);
   });
 
   it("egyik task indításának hibája nem akadályozza a másikat", async () => {

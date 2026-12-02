@@ -6,6 +6,7 @@ export async function POST(request: Request, context: { params: Promise<{ brand:
   const { brand } = await context.params;
   return handleWooWebhookRequest(request, brand, {
     revalidate: (tag) => revalidateTag(tag, { expire: 0 }),
-    onOrderPaid: (brandId, orderId) => triggerOrderPaidJobs({ brandId, orderId }),
+    onOrderPaid: (brandId, orderId, metaKeys) =>
+      triggerOrderPaidJobs({ brandId, orderId }, {}, { metaKeys }),
   });
 }

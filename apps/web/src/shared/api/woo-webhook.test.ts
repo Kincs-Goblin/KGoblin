@@ -244,7 +244,7 @@ describe("handleWooWebhookRequest: fizetett rendelés → order-paid jobok (KG-7
   const secret = "whsec_gamer";
   const env = { WOO_GAMER_WEBHOOK_SECRET: secret, WOO_MASIK_WEBHOOK_SECRET: "whsec_masik" };
 
-  function orderBody(status: string) {
+  function orderBody(status: string, metaData: Array<{ key: string; value: unknown }> = []) {
     return JSON.stringify({
       id: 1001,
       status,
@@ -252,6 +252,7 @@ describe("handleWooWebhookRequest: fizetett rendelés → order-paid jobok (KG-7
       total: "25980",
       billing: { email: "vevo@example.test", phone: "+36301234567" },
       shipping: { address_1: "Fő utca 1." },
+      meta_data: metaData,
     });
   }
 
@@ -261,8 +262,9 @@ describe("handleWooWebhookRequest: fizetett rendelés → order-paid jobok (KG-7
     status?: string;
     signWith?: string;
     signature?: string;
+    metaData?: Array<{ key: string; value: unknown }>;
   }) {
-    const body = orderBody(options.status ?? "processing");
+    const body = orderBody(options.status ?? "processing", options.metaData);
     const signature =
       options.signature ?? (await computeWooWebhookSignature(body, options.signWith ?? secret));
     return new Request(`http://localhost:3000/api/webhooks/woo/${options.brandPath ?? "gamer"}`, {
@@ -290,7 +292,7 @@ describe("handleWooWebhookRequest: fizetett rendelés → order-paid jobok (KG-7
       });
 
       expect(res.status).toBe(200);
-      expect(onOrderPaid).toHaveBeenCalledExactlyOnceWith("gamer", 1001);
+      expect(onOrderPaid).toHaveBeenCalledExactlyOnceWith("gamer", 1001, []);
       expect(await res.json()).toMatchObject({
         ok: true,
         topic,
@@ -366,6 +368,29 @@ describe("handleWooWebhookRequest: fizetett rendelés → order-paid jobok (KG-7
       "forward-order:gamer:1001",
       "send-order-confirmation:gamer:1001",
     ]);
+  });
+
+  it("a task saját állapot-metájával érkező webhook nem indítja újra a send-order-confirmation-t (nincs hurok)", async () => {
+    const trigger = vi.fn().mockResolvedValue({ id: "run_1" });
+    const deps = {
+      revalidate: vi.fn(),
+      onOrderPaid: (brandId: string, orderId: number, metaKeys: string[]) =>
+        triggerOrderPaidJobs({ brandId, orderId }, { trigger }, { metaKeys }),
+      resolveBrand,
+      env,
+    };
+
+    for (const value of ["sending", "not_sent", "sent"]) {
+      trigger.mockClear();
+      const res = await handleWooWebhookRequest(
+        await orderRequest({ metaData: [{ key: "kg_email_order_confirmation", value }] }),
+        "gamer",
+        deps,
+      );
+
+      expect(res.status).toBe(200);
+      expect(trigger.mock.calls.map((call) => call[0])).toEqual(["forward-order"]);
+    }
   });
 
   it("a task-indítás hibájánál is 200 (fail-open), hibanaplóval, vásárlói adat nélkül", async () => {

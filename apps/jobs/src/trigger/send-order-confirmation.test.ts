@@ -163,6 +163,20 @@ describe("runSendOrderConfirmationTask", () => {
     expect(fake.delivered).toHaveLength(1);
   });
 
+  it("tartós, nem újrapróbálható Resend-hiba (403, nem hitelesített domain): not_sent, AbortTaskRunError", async () => {
+    // Újraindítási hurok ellen a web nem indít új futást, ha a webhook rendelésén már van állapot-meta
+    // (`order-paid-jobs` `ORDER_PAID_TASK_STATE_META`); a javítás után a kézi út a Replay.
+    fake.failNext({ kind: "status", status: 403, name: "validation_error" });
+
+    expectAbort(await runExpectingError(), "RESEND.AUTH_FAILED");
+    expect(woo.meta(ORDER_CONFIRMATION_META)).toBe("not_sent");
+    expect(fake.delivered).toHaveLength(0);
+
+    const replayed = await runSendOrderConfirmationTask(payload, runtime);
+    expect(replayed.outcome).toBe("sent");
+    expect(fake.delivered).toHaveLength(1);
+  });
+
   it("küldés utáni időtúllépésnél a sending meta marad, és a következő futás sem küld újra", async () => {
     fake.failNext({ kind: "timeout-after-send" });
 

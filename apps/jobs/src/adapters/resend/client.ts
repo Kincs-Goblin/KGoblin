@@ -54,6 +54,8 @@ function isConnectError(error: unknown): boolean {
  * Csak az automatikusan újrapróbálható kódok biztosak abban, hogy a levél nem ment el (sebességkorlát, futó
  * párhuzamos kérés ugyanazzal a kulccsal). Az 5xx bizonytalan: a Resend a kérést feldolgozhatta.
  */
+const UNCERTAIN_4XX: ReadonlySet<number> = new Set([408, 425, 499]);
+
 function errorCodeFor(status: number, name: string | undefined): JobErrorCode {
   if (status === 429) {
     return name === "daily_quota_exceeded" || name === "monthly_quota_exceeded"
@@ -69,6 +71,8 @@ function errorCodeFor(status: number, name: string | undefined): JobErrorCode {
     return "RESEND.REJECTED";
   }
   if (status === 401 || status === 403) return "RESEND.AUTH_FAILED";
+  // Időtúllépés vagy megszakítás jellegű 4xx (pl. proxytól): a kérés feldolgozása elindulhatott, ezért bizonytalan.
+  if (UNCERTAIN_4XX.has(status)) return "EMAIL.SEND_UNCERTAIN";
   if (status >= 400 && status < 500) return "RESEND.REJECTED";
   return "EMAIL.SEND_UNCERTAIN";
 }
