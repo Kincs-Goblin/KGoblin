@@ -1,4 +1,8 @@
 {
   "extends": "@kg/config/tsconfig/library.json",
-  "include": ["src", "trigger.config.ts"]
+  "compilerOptions": {
+    // A `@kg/woo-client/rest` forrása a DOM `RequestInit` típusát használja (pl. `cache`), mint a woo-client saját tsconfigja.
+    "lib": ["ES2023", "DOM"]
+  },
+  "include": ["src", "bundler", "trigger.config.ts"]
 }
