@@ -48,3 +48,11 @@ export {
   type RestProductCategory,
   type RestProductBatchResponse,
 } from "./schemas";
+export {
+  restFulfillmentAddressSchema,
+  restFulfillmentLineItemSchema,
+  restFulfillmentOrderSchema,
+  type RestFulfillmentAddress,
+  type RestFulfillmentLineItem,
+  type RestFulfillmentOrder,
+} from "./schemas";

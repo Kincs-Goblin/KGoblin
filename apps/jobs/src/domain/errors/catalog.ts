@@ -224,6 +224,29 @@ export const jobErrorCatalog = {
     message:
       "A send-email futás Replay-jel nem küld (lejárt Resend-kulcsnál duplán menne ki); használd a kézi újraküldést.",
   },
+  "FORWARD.ORDER_NOT_FOUND": {
+    status: 404,
+    retryable: false,
+    message: "A továbbítandó rendelés nem található a WooCommerce-ben.",
+  },
+  "FORWARD.ORDER_NOT_PAID": {
+    status: 409,
+    retryable: false,
+    message:
+      "A rendelés nem fizetett (processing) állapotú, ezért nem továbbítható a beszállítónak.",
+  },
+  "FORWARD.ORDER_INVALID": {
+    status: 422,
+    retryable: false,
+    message:
+      "A rendelésből nem állítható elő beszállítói rendelés (pl. hiányzó SKU vagy szállítási cím).",
+  },
+  "FORWARD.RECORD_FAILED": {
+    status: 502,
+    retryable: false,
+    message:
+      "A beszállítói rendelés létrejött, de az azonosítója nem került a Woo-rendelésbe; kézi rögzítés szükséges.",
+  },
   "CATALOG_SYNC.WRITE_UNCERTAIN": {
     status: 504,
     retryable: false,

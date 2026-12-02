@@ -5,12 +5,14 @@ import { resolveBrandRestCredentials } from "./env";
 import { mapWooErrorCode, WooError } from "../errors";
 import { wooApiErrorBodySchema } from "../store/schemas";
 import {
+  restFulfillmentOrderSchema,
   restOrderNoteSchema,
   restOrderSchema,
   restProductBatchResponseSchema,
   restProductCategoryListSchema,
   restProductListSchema,
   restProductSchema,
+  type RestFulfillmentOrder,
   type RestOrder,
   type RestOrderNote,
   type RestProduct,
@@ -40,6 +42,8 @@ export type RestListProductsQuery = {
   /** Stabil lapozáshoz `orderby: "id"`, `order: "asc"` (a Woo alapja a dátum szerint csökkenő). */
   orderby?: "id" | "date" | "title";
   order?: "asc" | "desc";
+  /** Csak ezek a termék-azonosítók (REST v3 `include`); a `perPage` legyen legalább ennyi. */
+  include?: readonly number[];
 };
 
 export type RestListProductCategoriesQuery = {
@@ -93,6 +97,8 @@ export type RestClient = {
   listProductCategories(query?: RestListProductCategoriesQuery): Promise<RestProductCategory[]>;
   batchProducts(input: RestProductBatchInput): Promise<RestProductBatchResponse>;
   getOrder(id: number): Promise<RestOrder | null>;
+  /** A rendelés a beszállítói továbbításhoz szükséges szállítási címmel és tételekkel (`forward-order`). */
+  getFulfillmentOrder(id: number): Promise<RestFulfillmentOrder | null>;
   updateOrder(id: number, input: RestOrderUpdateInput): Promise<RestOrder>;
   addOrderNote(
     orderId: number,
@@ -324,6 +330,7 @@ export function createRestClient({
           per_page: query.perPage ?? 50,
           sku: query.sku,
           status: query.status,
+          include: query.include?.join(","),
           orderby: query.orderby,
           order: query.order,
         },
@@ -367,6 +374,14 @@ export function createRestClient({
         method: "GET",
         path: `/orders/${id}`,
         schema: restOrderSchema,
+        allowNotFound: true,
+      });
+    },
+    getFulfillmentOrder(id) {
+      return request({
+        method: "GET",
+        path: `/orders/${id}`,
+        schema: restFulfillmentOrderSchema,
         allowNotFound: true,
       });
     },

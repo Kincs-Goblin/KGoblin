@@ -126,6 +126,30 @@ A `src/trigger/supplier-feed-sync.ts` óránként (`15 * * * *`) brandenként é
 - **Élesítési feltétel:** a lokális Docker-Woo-n végigpróbált első és második futás (`created: 0`, a meta és a
   piszkozatok látszanak `status=any` listázásban).
 
+## Rendelés-továbbítás (`forward-order`, KG-73)
+
+- **Indító:** a Woo order-webhook (`apps/web`, `app/api/webhooks/woo/[brand]`) aláírt, `processing` állapotú
+  `order.created`/`order.updated` eseményre `{ brandId, orderId }` payloaddal, `forward-order:<brand>:<orderId>`
+  globális idempotencia-kulccsal és `<brand>:<orderId>` `concurrencyKey`-jel indítja (`TRIGGER_SECRET_KEY` a web
+  szerveroldali env-jében). A task-indítás hibája után is 200 a webhook-válasz (a Woo nem küldi újra, és 5 hiba után
+  letiltja a webhookot), a kimaradt indítás hibanaplóba kerül.
+- **Logika:** `src/domain/orders/` (tiszta függvények, Woo- és beszállítói port), task: `src/trigger/forward-order.ts`
+  (`concurrency: { perKey: 1, total: 1 }`, 6 kísérlet exponenciális backoff-fal). A Woo-rendelést REST v3-mal olvassa
+  (`getFulfillmentOrder`: szállítási cím és tételek). A beszállítói SKU a tétel termékének `_kg_supplier_sku`
+  metájából jön (KG-70; a termékeket egy `products?include=` kéréssel kéri le), a Woo-SKU csak beszállítói meta nélküli terméknél tartalék; más
+  beszállító terméke (`_kg_supplier`) vagy beszállítói termék variációja esetén `FORWARD.ORDER_INVALID`, hívás nélkül.
+- **Állapottár a Woo-rendelés metája:** `kg_forward_status`, `kg_supplier_order_id`, `kg_supplier_forwarded_at`; minden
+  lépésről belső rendelési megjegyzés. Ha az azonosító már rögzítve van, nincs beszállítói hívás.
+- **Nincs vak újrapróba:** a `placeOrder` előtt kötelező `forward_pending` jelölés. Küldés előtti hiba
+  (`SUPPLIER.UNAVAILABLE`) → `forward_not_sent` és Trigger.dev-újrapróba; minden más nem egyértelmű kimenet
+  (időtúllépés küldés után, váratlan hiba, egy korábbi futásból ottmaradt `forward_pending`) → `forward_uncertain`,
+  riasztás (`onFailure` → `reportTaskFailure`), és csak kézi újraküldés. A `manualRetry` csak a futás első kísérletében
+  érvényes, a Trigger.dev-újrapróba az automatikus szabályt követi.
+- **Kézi újraküldés:** `docs/runbooks/forward-order.md` (Trigger.dev dashboard, `manualRetry: true`): `forward_pending`
+  jelölés, majd bármely állapotból hivatkozás szerinti keresés a beszállítónál; nem egyértelmű keresésnél
+  `forward_uncertain`, küldés nélkül.
+- **Teszt:** `src/domain/orders/forward-order.test.ts` (fake Woo + fake beszállító), `src/trigger/forward-order.test.ts`.
+
 ## Számlázás (`issue-invoice`, ADR-0015)
 
 - Indítás: `triggerIssueInvoice({ brandId, orderId })`, idempotencia-kulcs `issue-invoice:<brand>:<orderId>`,
