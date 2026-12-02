@@ -17,7 +17,7 @@ apps/jobs/src/
 | `forward-order` | Woo webhook: fizetett rendelés | rendelés továbbítása a beszállítónak, a beszállítói azonosító visszaírása a Woo-rendelésbe |
 | `sync-order-status` | ütemezett vagy beszállítói webhook | szállítási státusz és csomagkövetési szám visszaírása, email a vásárlónak |
 | `issue-invoice` | Woo webhook: fizetett rendelés | Billingo-számla API v3-mal (`vendor_id` idempotenciával), számlalink visszaírása a rendelésbe |
-| `send-email` | rendelés-események | React Email sablon → Resend |
+| `send-email` | rendelés-események | `@kg/emails` sablon (`renderEmail` → HTML + plain-text) → Resend |
 | `reindex-search` | termékváltozás | Meilisearch-dokumentum frissítése a brand indexében |
 | `merchant-feed` | ütemezett | Google Merchant feed generálása brandenként |
 | `meta-capi` | rendelés-események | szerveroldali Purchase esemény, `event_id` a pixel-dedupához |
