@@ -279,7 +279,10 @@ describe("forward-order: kézi újraküldés (runbook)", () => {
     const { woo, placeOrder, run } = setup({ script: { getOrderStatus: ["timeout_after_send"] } });
     await withStatus(woo, FORWARD_STATUS.uncertain);
 
-    await expect(run(true)).rejects.toMatchObject({ code: "SUPPLIER.UNAVAILABLE" });
+    await expect(run(true)).rejects.toMatchObject({
+      code: "SUPPLIER.ORDER_FORWARD_UNCERTAIN",
+      retryable: false,
+    });
     expect(placeOrder).not.toHaveBeenCalled();
     expect(woo.meta(FORWARD_META.status)).toBe(FORWARD_STATUS.uncertain);
   });
@@ -413,5 +416,111 @@ describe("forward-order: review-javítások", () => {
     });
     expect(placeOrder).not.toHaveBeenCalled();
     expect(supplier.listOrders()).toHaveLength(1);
+  });
+});
+
+describe("forward-order: kézi keresés és rögzítés (re-review R1, R2, R6)", () => {
+  const knownOrder = {
+    orderReference: reference,
+    lines: [{ supplierSku: "FAKE-KB-001", quantity: 1 }],
+    shippingAddress: {
+      name: "Teszt Elek",
+      addressLine1: "Fő utca 1.",
+      postcode: "1011",
+      city: "Budapest",
+      country: "HU",
+    },
+  };
+
+  for (const initial of [undefined, FORWARD_STATUS.notSent]) {
+    it(`R1: kézi futás ${initial ?? "állapot nélküli"} rendelésen, újrapróbálható keresési hibával → bizonytalan, és a következő automatikus futás sem küld`, async () => {
+      const { woo, placeOrder, run } = setup({
+        script: { getOrderStatus: ["timeout_before_send"] },
+      });
+      if (initial) await withStatus(woo, initial);
+
+      await expect(run(true)).rejects.toMatchObject({
+        code: "SUPPLIER.ORDER_FORWARD_UNCERTAIN",
+        retryable: false,
+      });
+      expect(woo.meta(FORWARD_META.status)).toBe(FORWARD_STATUS.uncertain);
+
+      // A Trigger.dev-újrapróba vagy egy későbbi webhook már nem kézi futás.
+      await expect(run()).rejects.toMatchObject({ code: "SUPPLIER.ORDER_FORWARD_UNCERTAIN" });
+      expect(placeOrder).not.toHaveBeenCalled();
+    });
+  }
+
+  it("R1: ha a bizonytalan jelölés is elbukik, a keresés előtti forward_pending miatt sem küld automatikus futás", async () => {
+    const { woo, placeOrder, run } = setup({ script: { getOrderStatus: ["timeout_before_send"] } });
+    const updateOrder = woo.updateOrder.bind(woo);
+    let calls = 0;
+    woo.updateOrder = async (id, input) => {
+      calls += 1;
+      // 1.: forward_pending (a keresés előtt); 2.: a forward_uncertain jelölés elbukik.
+      if (calls === 2) woo.failNextUpdates(1);
+      return updateOrder(id, input);
+    };
+
+    await expect(run(true)).rejects.toMatchObject({ code: "SUPPLIER.ORDER_FORWARD_UNCERTAIN" });
+    expect(woo.meta(FORWARD_META.status)).toBe(FORWARD_STATUS.pending);
+
+    await expect(run()).rejects.toMatchObject({ code: "SUPPLIER.ORDER_FORWARD_UNCERTAIN" });
+    expect(placeOrder).not.toHaveBeenCalled();
+  });
+
+  it("R2: megtalált rendelés, de a rögzítés elbukik → a következő automatikus futás nem küld újra", async () => {
+    const { woo, supplier, placeOrder, run } = setup();
+    await supplier.placeOrder(knownOrder);
+    placeOrder.mockClear();
+    const updateOrder = woo.updateOrder.bind(woo);
+    let calls = 0;
+    woo.updateOrder = async (id, input) => {
+      calls += 1;
+      // 1.: forward_pending; 2.: a megtalált azonosító rögzítése elbukik.
+      if (calls === 2) woo.failNextUpdates(1);
+      return updateOrder(id, input);
+    };
+
+    await expect(run(true)).rejects.toMatchObject({
+      code: "FORWARD.RECORD_FAILED",
+      retryable: false,
+    });
+    expect(woo.meta(FORWARD_META.status)).toBe(FORWARD_STATUS.pending);
+
+    await expect(run()).rejects.toMatchObject({ code: "SUPPLIER.ORDER_FORWARD_UNCERTAIN" });
+    expect(placeOrder).not.toHaveBeenCalled();
+    expect(supplier.listOrders()).toHaveLength(1);
+  });
+
+  it("R6: 100-nál több termék-azonosítót 100-as csomagokban kér le, ismétlődés nélkül", async () => {
+    const ids = Array.from({ length: 101 }, (_, index) => 2000 + index);
+    const { woo, run } = setup({
+      order: paidOrder({
+        line_items: [...ids, ids[0]!].map((productId, index) => ({
+          id: index + 1,
+          product_id: productId,
+          variation_id: 0,
+          quantity: 1,
+          sku: "FAKE-KB-001",
+        })),
+      }),
+      products: [],
+    });
+    const listProducts = vi.spyOn(woo, "listProducts");
+
+    // Egy SKU-ra összevonva 102 db: a fake készlete kevés, de a csomagolás a küldés előtt dől el.
+    await run().catch(() => undefined);
+    expect(listProducts).toHaveBeenCalledTimes(2);
+    expect(listProducts.mock.calls[0]![0]).toEqual({
+      include: ids.slice(0, 100),
+      perPage: 100,
+      status: "any",
+    });
+    expect(listProducts.mock.calls[1]![0]).toEqual({
+      include: [ids[100]],
+      perPage: 1,
+      status: "any",
+    });
   });
 });

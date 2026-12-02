@@ -104,7 +104,12 @@ export const forwardOrderTask = task({
   },
   run: async (payload: ForwardOrderPayload, { ctx }): Promise<ForwardOrderResult> => {
     const result = await runForwardOrderTask(payload, defaultRuntime, ctx.attempt.number);
-    logger.info("Order forwarded to supplier", { ...result });
+    logger.info(
+      result.outcome === "skipped_closed"
+        ? "Closed order skipped, not forwarded"
+        : "Order forwarded to supplier",
+      { ...result },
+    );
     return result;
   },
 });

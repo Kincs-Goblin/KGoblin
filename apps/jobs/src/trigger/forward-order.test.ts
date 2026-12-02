@@ -108,4 +108,19 @@ describe("forward-order task", () => {
     expect(getOrderStatus).toHaveBeenCalledTimes(1);
     expect(supplier.listOrders()).toHaveLength(1);
   });
+
+  it("R1: kézi futás 1. kísérlete újrapróbálható keresési hibát kap → nem újrapróbálható, a 2. (nem kézi) kísérlet sem küld", async () => {
+    const { woo, supplier, runtime: rt } = runtime({ getOrderStatus: ["timeout_before_send"] });
+    const placeOrder = vi.spyOn(supplier, "placeOrder");
+    const payload = { brandId: "gamer", orderId: 1001, manualRetry: true };
+
+    const first = await runForwardOrderTask(payload, rt, 1).catch((caught: unknown) => caught);
+    expect(first).toBeInstanceOf(AbortTaskRunError);
+    expect((first as Error).message).toMatch(/^\[SUPPLIER\.ORDER_FORWARD_UNCERTAIN\] /);
+
+    const second = await runForwardOrderTask(payload, rt, 2).catch((caught: unknown) => caught);
+    expect(second).toBeInstanceOf(AbortTaskRunError);
+    expect(placeOrder).not.toHaveBeenCalled();
+    expect(woo.meta(FORWARD_META.status)).toBe(FORWARD_STATUS.uncertain);
+  });
 });

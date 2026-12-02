@@ -121,4 +121,20 @@ describe("buildSupplierOrderRequest", () => {
       { supplierSku: "FAKE-PD-004", quantity: 1 },
     ]);
   });
+
+  it("szinkronizált termék (van _kg_supplier) _kg_supplier_sku nélkül: a Woo-SKU tartalék tiltott", () => {
+    expect(
+      reasonOf(() =>
+        buildSupplierOrderRequest(
+          paidOrder({
+            line_items: [
+              { id: 4, product_id: 10, variation_id: 0, quantity: 1, sku: "FAKE-KB-001" },
+            ],
+          }),
+          reference,
+          { products: [wooProduct(10, { _kg_supplier: "fake" })], supplierName: "fake" },
+        ),
+      ),
+    ).toBe("szinkronizált termék beszállítói SKU nélkül (tétel: 4)");
+  });
 });

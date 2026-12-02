@@ -55,11 +55,13 @@ A `cancelled`, `refunded` és `failed` rendelést a task riasztás nélkül kiha
    ```json
    { "brandId": "gamer", "orderId": 1234, "manualRetry": true }
    ```
-   - A kézi futás bármilyen állapotból előbb a hivatkozással keres a beszállítónál, és csak „nincs ilyen rendelés”
-     válasznál küld; ha a keresés is bizonytalan, nem küld, a rendelés bizonytalan marad.
-   - A `manualRetry` csak a futás első kísérletében érvényes. Ha a kézi futás a küldés közben összeomlik, a
-     Trigger.dev-újrapróba az automatikus szabályt követi: `forward_pending` → `forward_uncertain`, új küldés nincs.
-     Ilyenkor újra az 1-3. lépés jön.
+   - A kézi futás bármilyen állapotból előbb `forward_pending` jelölést ír, majd a hivatkozással keres a beszállítónál,
+     és csak „nincs ilyen rendelés” válasznál küld. Ha a keresés nem egyértelmű (időtúllépés, hiba), nem küld: a
+     rendelés `forward_uncertain` lesz, és riasztás megy.
+   - A `manualRetry` csak a futás első kísérletében érvényes. Ha a kézi futás bármilyen okból újrapróbálódik
+     (összeomlás, átmeneti Woo- vagy beszállítói hiba), a Trigger.dev-újrapróba az automatikus szabályt követi:
+     `forward_pending` vagy `forward_uncertain` állapotból nem küld, és a futás hibával zárul. Ilyenkor újra az 1-3. lépés
+     jön, és szükség esetén új kézi futás.
    - A task összesen egyszerre egy futást enged (`concurrency.total: 1`), így a dashboard-futás nem fut párhuzamosan
      egy automatikussal.
    - Ha a task el sem indult (webhook-napló), és a rendelésen nincs `kg_forward_status`, a payload `manualRetry`

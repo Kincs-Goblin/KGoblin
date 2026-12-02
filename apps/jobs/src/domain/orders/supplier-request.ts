@@ -1,16 +1,8 @@
 import type { RestFulfillmentOrder, RestProduct } from "@kg/woo-client/rest";
 
+import { SUPPLIER_META } from "../catalog-sync";
 import { AppError, isAppError } from "../errors";
 import { parseSupplierOrderRequest, type SupplierOrderRequest } from "../suppliers";
-
-/**
- * A feed-szinkron (KG-70, `supplier-feed-sync`) által a Woo-termékre írt stabil kulcs. A kulcsnevek egyeznek a KG-70
- * `SUPPLIER_META` konstansával; ha az a demóra kerül, a kettő egy helyre vonható össze.
- */
-export const SUPPLIER_PRODUCT_META = {
-  supplier: "_kg_supplier",
-  supplierSku: "_kg_supplier_sku",
-} as const;
 
 export type SupplierRequestContext = {
   /** A tételek termékei (REST v3 `products?include=`); a hiányzó termék tétele a Woo-SKU tartalékot kapja. */
@@ -37,8 +29,9 @@ function invalidOrder(reason: string, cause?: unknown): AppError {
 
 /**
  * Woo-rendelésből beszállítói rendelés (`SupplierOrderRequest`).
- * - A beszállítói SKU forrása a termék `_kg_supplier_sku` metája (a KG-70 feed-szinkron írja); a tétel Woo-SKU-ja
- *   csak tartalék, ha a meta hiányzik (pl. kézzel felvett vagy seed-termék).
+ * - A beszállítói SKU forrása a termék `_kg_supplier_sku` metája (a KG-70 feed-szinkron írja, `SUPPLIER_META`); a tétel
+ *   Woo-SKU-ja csak beszállítói meta nélküli terméknél tartalék (pl. kézzel felvett vagy seed-termék). Szinkronizált
+ *   terméknél (van `_kg_supplier`) a `_kg_supplier_sku` hiánya fail-closed: a szerkeszthető Woo-SKU nem stabil kulcs.
  * - Ha a termék `_kg_supplier` metája más beszállítót jelöl, mint a futó adapter, a rendelés nem továbbítható.
  * - Variáció: a KG-70 csak egyszerű terméket hoz létre, így a variációra nincs beszállítói meta. A szülő termék
  *   `_kg_supplier_sku`-ja a variációt nem azonosítja, ezért ilyenkor a rendelés nem továbbítható; beszállítói meta
@@ -60,17 +53,22 @@ export function buildSupplierOrderRequest(
   if (order.line_items.length === 0) problems.push("a rendelésben nincs tétel");
   for (const item of order.line_items) {
     const product = productsById.get(item.product_id);
-    const productSupplier = metaString(product, SUPPLIER_PRODUCT_META.supplier);
+    const productSupplier = metaString(product, SUPPLIER_META.supplier);
     if (productSupplier && productSupplier !== context.supplierName) {
       problems.push(`más beszállító terméke (tétel: ${item.id}, beszállító: ${productSupplier})`);
       continue;
     }
-    const metaSku = metaString(product, SUPPLIER_PRODUCT_META.supplierSku);
-    if (item.variation_id > 0 && metaSku) {
+    const metaSku = metaString(product, SUPPLIER_META.supplierSku);
+    const synced = Boolean(productSupplier || metaSku);
+    if (item.variation_id > 0 && synced) {
       problems.push(`beszállítói termék variációja nem képezhető le (tétel: ${item.id})`);
       continue;
     }
-    const sku = metaSku ?? optional(item.sku);
+    if (synced && !metaSku) {
+      problems.push(`szinkronizált termék beszállítói SKU nélkül (tétel: ${item.id})`);
+      continue;
+    }
+    const sku = synced ? metaSku : optional(item.sku);
     if (!sku) {
       problems.push(`hiányzó SKU (tétel: ${item.id})`);
       continue;

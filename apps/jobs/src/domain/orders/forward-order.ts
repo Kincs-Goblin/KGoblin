@@ -220,7 +220,7 @@ async function markUncertain(
 
 /**
  * Kézi újraküldésnél előbb a hivatkozással megnézzük, létezik-e már a rendelés a beszállítónál; csak
- * `SUPPLIER.ORDER_NOT_FOUND` esetén megy új `placeOrder`.
+ * `SUPPLIER.ORDER_NOT_FOUND` esetén megy új `placeOrder`. Minden más hibát a hívó bizonytalan kimenetként kezel.
  */
 async function findExistingSupplierOrder(
   supplier: SupplierPort,
@@ -322,16 +322,35 @@ export async function forwardOrderToSupplier(
     throw error;
   }
 
+  // A `forward_pending` jelölés minden beszállítói művelet előtt kötelező, a kézi keresés előtt is. Ha ez a Woo-írás nem
+  // sikerül, még semmi nem történt (újrapróbálható Woo-hiba). Utána minden félbemaradt kimenet (keresési hiba,
+  // összeomlás, sikertelen rögzítés) `forward_pending` vagy `forward_uncertain` állapotot hagy, amelyből automatikus
+  // futás (a Trigger.dev-újrapróba és egy későbbi webhook sem) nem küld.
+  await callWoo("updateOrder:pending", () => setStatus(woo, orderId, FORWARD_STATUS.pending));
+
   // Kézi újraküldésnél az előzetes keresés állapottól függetlenül fut: a `forward_not_sent` is csak az adapter
-  // szerződésén múlik, a keresés pedig olcsó és ritka.
+  // szerződésén múlik, a keresés pedig olcsó és ritka. Ha a keresés nem egyértelmű (nem „nincs ilyen rendelés”), a
+  // rendelés bizonytalan lesz, és nincs küldés.
   let placement: Pick<SupplierOrderPlacement, "supplierOrderId" | "duplicate">;
-  const existingId = input.manualRetry
-    ? await findExistingSupplierOrder(supplier, orderReference)
-    : null;
+  let existingId: string | null = null;
+  if (input.manualRetry) {
+    try {
+      existingId = await findExistingSupplierOrder(supplier, orderReference);
+    } catch (error) {
+      return markUncertain(
+        woo,
+        orderId,
+        orderReference,
+        isAppError(error)
+          ? `Kézi újraküldés: a hivatkozás szerinti keresés nem egyértelmű (${error.code})`
+          : "Kézi újraküldés: váratlan hiba a hivatkozás szerinti keresésben",
+        error,
+      );
+    }
+  }
   if (existingId) {
     placement = { supplierOrderId: existingId, duplicate: true };
   } else {
-    await callWoo("updateOrder:pending", () => setStatus(woo, orderId, FORWARD_STATUS.pending));
     try {
       placement = await supplier.placeOrder(request);
     } catch (error) {
@@ -370,8 +389,9 @@ export async function forwardOrderToSupplier(
       ],
     });
   } catch (error) {
-    // A beszállítónál a rendelés megvan, de a Woo nem tudja: a `forward_pending` miatt minden későbbi futás
-    // bizonytalannak látja, így dupla továbbítás nem lesz; a beszállítói azonosítót kézzel kell rögzíteni.
+    // A beszállítónál a rendelés megvan, de a Woo nem tudja: a beszállítói művelet előtt megírt `forward_pending` miatt
+    // minden későbbi futás bizonytalannak látja (a megtalált rendelés ágán is), így dupla továbbítás nem lesz; a
+    // beszállítói azonosítót kézzel kell rögzíteni.
     throw new AppError("FORWARD.RECORD_FAILED", {
       cause: error,
       internalReason: `Beszállítói azonosító: ${placement.supplierOrderId} (hivatkozás: ${orderReference})`,
