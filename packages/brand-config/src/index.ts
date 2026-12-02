@@ -7,11 +7,14 @@ export {
   emailPaletteSchema,
   emailSchema,
   fontKeys,
+  pricingDefaults,
+  pricingSchema,
   themeSchema,
 } from "./schema";
 export type {
   Brand,
   BrandEmail,
+  BrandPricing,
   BrandTheme,
   ColorTokenName,
   EmailPalette,

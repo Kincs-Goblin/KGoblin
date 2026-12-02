@@ -32,6 +32,7 @@ Brandenként egy típusos objektum (Zod-dal validálva build időben):
 | `payments` | `["stripe", "barion", "simplepay"]` | csak megjelenítési sorrend és engedélyezés; a forrás a Woo |
 | `analytics` | Meta pixel ID, PostHog projekt, GA/Merchant ID | publikus ID-k; a CAPI-token env-ben. Még nincs a sémában: a mérés bekötésekor kerül be |
 | `search` | Meilisearch index neve | `products_<brand>` |
+| `pricing` | `{ defaultRule: { percentBasisPoints: 3000, minMarginMinor: 1000 }, categoryRules, rounding }` | opcionális; árrés bázispontban és minor unitban, ÁFA-kulcs, nettó/bruttó, kerekítési sávok (alapértékek: `pricingDefaults`: 27%, nettó beszerzés, bruttó Woo-ár, 990-re végződés). Az árrés felár a nettó beszerzési árra (markup), nem a végárból számolt árrés. A kategória-szabály csak a termékhez közvetlenül rendelt slugra illeszkedik, a szülőkategóriára nem. A séma tiltja a sávhatáron visszaugró kerekítést. Hiányában a jobok nem számolnak árat (fail-closed). Csak az `apps/jobs` `domain/pricing` használja (`KG-69`), kliens-komponens soha nem kaphatja meg (üzleti adat) |
 | `billingo` | `{ apiKeyEnv: "BILLINGO_GAMER_API_KEY", blockId }` | a kulcs értéke csak Trigger.dev env-ben; még nincs a sémában: a `KG-16` számlázás bekötésekor kerül be (ADR-0015) |
 
 ## Elkülönítés (kockázatos terület)
