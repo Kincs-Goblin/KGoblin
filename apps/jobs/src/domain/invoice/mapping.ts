@@ -23,11 +23,11 @@ export type InvoiceDraft = {
 export type InvoiceDraftOptions = {
   vendorId: string;
   blockId: number;
-  /** A kiállítás napja a bolt időzónájában (`YYYY-MM-DD`). */
+  /** A kiállítás napja Europe/Budapest szerint (`YYYY-MM-DD`). */
   today: string;
 };
 
-/** `kg-headless` HPOS-mezők (`class-kg-checkout-fields.php`). */
+/** `kg-headless` HPOS-mezők (`class-kg-checkout-fields.php`); az `_billing_is_company` mindig `yes` vagy `no`. */
 export const COMPANY_META = {
   isCompany: "_billing_is_company",
   companyName: "_billing_company_name",
@@ -39,12 +39,6 @@ const SERVICE_UNIT = "alkalom";
 const DEFAULT_SHIPPING_NAME = "Szállítási díj";
 const DISCOUNT_NAME = "Kedvezmény";
 
-/**
- * A Woo a HUF végösszeget egész forintra kerekíti, a sorok adóját viszont 6 tizedesig tárolja,
- * ezért a tételek összege legfeljebb 1 Ft-nál kisebb mértékben térhet el a fizetett végösszegtől.
- */
-const ROUNDING_TOLERANCE_CENTS = 99;
-
 const PAYMENT_METHOD_MAP: Record<string, BillingoPaymentMethod> = {
   barion: "barion",
   simplepay: "online_bankcard",
@@ -55,6 +49,16 @@ const PAYMENT_METHOD_MAP: Record<string, BillingoPaymentMethod> = {
 
 function mappingFailed(reason: string): AppError {
   return new AppError("INVOICE.MAPPING_FAILED", { internalReason: reason });
+}
+
+/** `YYYY-MM-DD` Europe/Budapest időzónában. */
+export function toBudapestDate(date: Date): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Budapest",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
 }
 
 /** Woo pénzösszeg (string, legfeljebb 6 tizedes) → egész fillér, egyetlen kerekítéssel. */
@@ -70,8 +74,20 @@ function toCents(...values: string[]): number {
   return Math.round(sum * 100);
 }
 
-function fromCents(cents: number): number {
+/**
+ * HUF-számlán minden bruttó összeg egész forint (a bolt bruttó, egész forintos árakkal dolgozik). Tört forintos
+ * összeget nem kerekítünk csendben: a tételek összegének pontosan a fizetett végösszegnek kell lennie.
+ */
+function toWholeForints(cents: number, label: string): number {
+  if (cents % 100 !== 0) {
+    throw mappingFailed(`${label}: tört forintos összeg`);
+  }
   return cents / 100;
+}
+
+/** A rendelés végösszege egész forintban (a számla végösszegével való összevetéshez is). */
+export function orderTotalForints(order: RestOrder): number {
+  return toWholeForints(toCents(order.total), "Végösszeg");
 }
 
 function readMetaString(meta: readonly RestMetaData[], key: string): string {
@@ -124,6 +140,16 @@ function mapPaymentMethod(wooMethod: string): BillingoPaymentMethod {
   return PAYMENT_METHOD_MAP[normalized] ?? "other";
 }
 
+/** Magyar adószám `12345678-1-23` alakra; a kg-headless 11 számjegyet is elfogad. */
+function normalizeTaxNumber(raw: string): string {
+  const compact = raw.replace(/\s+/g, "");
+  if (/^\d{8}-\d-\d{2}$/.test(compact)) return compact;
+  if (/^\d{11}$/.test(compact)) {
+    return `${compact.slice(0, 8)}-${compact.slice(8, 9)}-${compact.slice(9)}`;
+  }
+  throw mappingFailed("Érvénytelen formátumú adószám");
+}
+
 function mapPartner(order: RestOrder): BillingoPartnerInput {
   const billing = order.billing;
   if (!billing) {
@@ -142,15 +168,30 @@ function mapPartner(order: RestOrder): BillingoPartnerInput {
   const email = billing.email?.trim();
   const emails = email ? [email] : [];
 
-  if (readMetaString(order.meta_data, COMPANY_META.isCompany) === "yes") {
+  // Fail-closed: a kg-headless minden checkouton `yes`/`no`-t ír; hiánya nem jelenthet csendben magánszemélyt.
+  const isCompany = readMetaString(order.meta_data, COMPANY_META.isCompany);
+  if (isCompany !== "yes" && isCompany !== "no") {
+    throw mappingFailed("Hiányzó vagy ismeretlen _billing_is_company érték");
+  }
+
+  if (isCompany === "yes") {
     const companyName = readMetaString(order.meta_data, COMPANY_META.companyName);
     const taxNumber = readMetaString(order.meta_data, COMPANY_META.taxNumber);
     if (!companyName || !taxNumber) {
       throw mappingFailed("Céges rendelésnél hiányzik a cégnév vagy az adószám");
     }
-    return { name: companyName, address, emails, taxcode: taxNumber, tax_type: "HAS_TAX_NUMBER" };
+    return {
+      name: companyName,
+      address,
+      emails,
+      taxcode: normalizeTaxNumber(taxNumber),
+      tax_type: "HAS_TAX_NUMBER",
+    };
   }
 
+  if (billing.company.trim()) {
+    throw mappingFailed("Cégnév szerepel a számlázási címben, de a rendelés nem céges");
+  }
   // Magyar névsorrend: vezetéknév (`last_name`) + keresztnév (`first_name`).
   const name = [billing.last_name.trim(), billing.first_name.trim()].filter(Boolean).join(" ");
   if (!name) {
@@ -159,59 +200,70 @@ function mapPartner(order: RestOrder): BillingoPartnerInput {
   return { name, address, emails, tax_type: "NO_TAX_NUMBER" };
 }
 
+function item(
+  name: string,
+  unitPrice: number,
+  quantity: number,
+  unit: string,
+  vat: BillingoVat,
+): BillingoDocumentItemInput {
+  return { name, unit_price: unitPrice, unit_price_type: "gross", quantity, unit, vat };
+}
+
+/**
+ * Egy terméksor bruttó összegét egész forintos egységárakra bontja, maradék nélkül: ha nem osztható a
+ * darabszámmal, a maradék darabok 1 Ft-tal drágábbak (pl. 1270 Ft / 7 db → 3 × 182 + 4 × 181).
+ */
+function splitLineItem(
+  name: string,
+  totalForints: number,
+  quantity: number,
+  vat: BillingoVat,
+): BillingoDocumentItemInput[] {
+  const base = Math.floor(totalForints / quantity);
+  const remainder = totalForints - base * quantity;
+  if (remainder === 0) return [item(name, base, quantity, ITEM_UNIT, vat)];
+  return [
+    item(name, base + 1, remainder, ITEM_UNIT, vat),
+    item(name, base, quantity - remainder, ITEM_UNIT, vat),
+  ];
+}
+
 /**
  * A kedvezményt negatív tételként adjuk át (NAV), a tételsorok kedvezmény előtti bruttó áron szerepelnek.
- * A kedvezmény ÁFA-kulcsonként a Woo sorszintű `subtotal - total` különbségéből adódik, és egyeznie kell a
- * `coupon_lines` összegével. Egyetlen ÁFA-kulcsnál kuponónként egy sor, több kulcsnál kulcsonként egy sor.
+ * A kedvezmény ÁFA-kulcsonként a Woo sorszintű `subtotal - total` különbségéből adódik, és pontosan egyeznie
+ * kell a `coupon_lines` összegével. Egyetlen ÁFA-kulcsnál kuponónként egy sor, több kulcsnál kulcsonként egy sor.
  */
 function mapDiscountItems(
   order: RestOrder,
   discountByVat: ReadonlyMap<BillingoVat, number>,
 ): BillingoDocumentItemInput[] {
-  const discountCents = [...discountByVat.values()].reduce((sum, cents) => sum + cents, 0);
+  const discountForints = [...discountByVat.values()].reduce((sum, value) => sum + value, 0);
   const coupons = order.coupon_lines.map((coupon) => ({
     code: coupon.code,
-    cents: toCents(coupon.discount, coupon.discount_tax),
+    forints: toWholeForints(toCents(coupon.discount, coupon.discount_tax), `Kupon #${coupon.id}`),
   }));
-  const couponCents = coupons.reduce((sum, coupon) => sum + coupon.cents, 0);
+  const couponForints = coupons.reduce((sum, coupon) => sum + coupon.forints, 0);
 
-  if (Math.abs(discountCents - couponCents) > ROUNDING_TOLERANCE_CENTS) {
+  if (discountForints !== couponForints) {
     throw mappingFailed("A tételsorok kedvezménye nem egyezik a kuponok összegével");
   }
-  if (discountCents === 0) return [];
+  if (discountForints === 0) return [];
 
-  const buckets = [...discountByVat.entries()].filter(([, cents]) => cents !== 0);
+  const buckets = [...discountByVat.entries()].filter(([, value]) => value !== 0);
   if (buckets.length === 1) {
-    const [vat, bucketCents] = buckets[0]!;
-    const discounted = coupons.filter((coupon) => coupon.cents > 0);
-    if (discounted.length === 0) {
-      throw mappingFailed("Kedvezmény kupon nélkül");
-    }
-    let remaining = bucketCents;
-    return discounted.map((coupon, index) => {
-      // A kerekítési maradékot az utolsó kupon viszi, így a sorok összege pontosan a sorszintű kedvezmény.
-      const cents = index === discounted.length - 1 ? remaining : coupon.cents;
-      remaining -= cents;
-      return {
-        name: `${DISCOUNT_NAME} (${coupon.code})`,
-        unit_price: -fromCents(cents),
-        unit_price_type: "gross" as const,
-        quantity: 1,
-        unit: SERVICE_UNIT,
-        vat,
-      };
-    });
+    const [vat] = buckets[0]!;
+    return coupons
+      .filter((coupon) => coupon.forints > 0)
+      .map((coupon) =>
+        item(`${DISCOUNT_NAME} (${coupon.code})`, -coupon.forints, 1, SERVICE_UNIT, vat),
+      );
   }
 
   const codes = coupons.map((coupon) => coupon.code).join(", ");
-  return buckets.map(([vat, cents]) => ({
-    name: `${DISCOUNT_NAME} (${codes}) - ${vat}`,
-    unit_price: -fromCents(cents),
-    unit_price_type: "gross" as const,
-    quantity: 1,
-    unit: SERVICE_UNIT,
-    vat,
-  }));
+  return buckets.map(([vat, value]) =>
+    item(`${DISCOUNT_NAME} (${codes}) - ${vat}`, -value, 1, SERVICE_UNIT, vat),
+  );
 }
 
 function mapItems(order: RestOrder): BillingoDocumentItemInput[] {
@@ -224,21 +276,14 @@ function mapItems(order: RestOrder): BillingoDocumentItemInput[] {
       throw mappingFailed(`${label}: érvénytelen mennyiség`);
     }
     const vat = resolveVat(line.taxes, order.tax_lines, label);
-    const grossBeforeDiscount = toCents(line.subtotal, line.subtotal_tax);
-    const grossAfterDiscount = toCents(line.total, line.total_tax);
-    const lineDiscount = grossBeforeDiscount - grossAfterDiscount;
+    const beforeDiscount = toWholeForints(toCents(line.subtotal, line.subtotal_tax), label);
+    const afterDiscount = toWholeForints(toCents(line.total, line.total_tax), label);
+    const lineDiscount = beforeDiscount - afterDiscount;
     if (lineDiscount < 0) {
       throw mappingFailed(`${label}: a kedvezmény utáni ár nagyobb az eredetinél`);
     }
     discountByVat.set(vat, (discountByVat.get(vat) ?? 0) + lineDiscount);
-    items.push({
-      name: line.name,
-      unit_price: fromCents(Math.round(grossBeforeDiscount / line.quantity)),
-      unit_price_type: "gross",
-      quantity: line.quantity,
-      unit: ITEM_UNIT,
-      vat,
-    });
+    items.push(...splitLineItem(line.name, beforeDiscount, line.quantity, vat));
   }
 
   if (items.length === 0) {
@@ -248,40 +293,40 @@ function mapItems(order: RestOrder): BillingoDocumentItemInput[] {
   items.push(...mapDiscountItems(order, discountByVat));
 
   for (const shipping of order.shipping_lines) {
-    const cents = toCents(shipping.total, shipping.total_tax);
-    if (cents === 0) continue;
-    items.push({
-      name: shipping.method_title.trim() || DEFAULT_SHIPPING_NAME,
-      unit_price: fromCents(cents),
-      unit_price_type: "gross",
-      quantity: 1,
-      unit: SERVICE_UNIT,
-      vat: resolveVat(shipping.taxes, order.tax_lines, `Szállítás #${shipping.id}`),
-    });
+    const label = `Szállítás #${shipping.id}`;
+    const forints = toWholeForints(toCents(shipping.total, shipping.total_tax), label);
+    if (forints === 0) continue;
+    const vat = resolveVat(shipping.taxes, order.tax_lines, label);
+    items.push(
+      item(shipping.method_title.trim() || DEFAULT_SHIPPING_NAME, forints, 1, SERVICE_UNIT, vat),
+    );
   }
 
   for (const fee of order.fee_lines) {
-    const cents = toCents(fee.total, fee.total_tax);
-    if (cents === 0) continue;
-    items.push({
-      name: fee.name,
-      unit_price: fromCents(cents),
-      unit_price_type: "gross",
-      quantity: 1,
-      unit: SERVICE_UNIT,
-      vat: resolveVat(fee.taxes, order.tax_lines, `Díj #${fee.id}`),
-    });
+    const label = `Díj #${fee.id}`;
+    const forints = toWholeForints(toCents(fee.total, fee.total_tax), label);
+    if (forints === 0) continue;
+    items.push(
+      item(fee.name, forints, 1, SERVICE_UNIT, resolveVat(fee.taxes, order.tax_lines, label)),
+    );
   }
 
-  const itemsCents = items.reduce(
-    (sum, item) => sum + Math.round(item.unit_price * 100) * item.quantity,
-    0,
-  );
-  if (Math.abs(itemsCents - toCents(order.total)) > ROUNDING_TOLERANCE_CENTS) {
+  const itemsForints = items.reduce((sum, entry) => sum + entry.unit_price * entry.quantity, 0);
+  if (itemsForints !== orderTotalForints(order)) {
     throw mappingFailed("A számlatételek összege nem egyezik a rendelés végösszegével");
   }
 
   return items;
+}
+
+/** A teljesítés napja: a fizetés napja Europe/Budapest szerint (`date_paid_gmt`), ennek hiányában a mai nap. */
+function resolveFulfillmentDate(order: RestOrder, today: string): string {
+  if (order.date_paid_gmt) {
+    const paidAt = new Date(`${order.date_paid_gmt.replace(" ", "T")}Z`);
+    if (!Number.isNaN(paidAt.getTime())) return toBudapestDate(paidAt);
+  }
+  const localDate = order.date_paid?.slice(0, 10);
+  return localDate && /^\d{4}-\d{2}-\d{2}$/.test(localDate) ? localDate : today;
 }
 
 /**
@@ -297,9 +342,7 @@ export function mapOrderToInvoiceDraft(
     throw mappingFailed(`Nem támogatott pénznem: ${order.currency}`);
   }
 
-  const paidDate = order.date_paid?.slice(0, 10);
-  const fulfillmentDate =
-    paidDate && /^\d{4}-\d{2}-\d{2}$/.test(paidDate) ? paidDate : options.today;
+  const fulfillmentDate = resolveFulfillmentDate(order, options.today);
   const dueDate = fulfillmentDate > options.today ? fulfillmentDate : options.today;
 
   return {
@@ -319,6 +362,8 @@ export function mapOrderToInvoiceDraft(
       items: mapItems(order),
       settings: {
         order_number: order.number || String(order.id),
+        // A tételek egész forintosak és pontosan a fizetett végösszeget adják: a Billingo ne kerekítsen.
+        round: "none",
       },
     },
   };

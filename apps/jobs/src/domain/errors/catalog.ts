@@ -123,10 +123,21 @@ export const jobErrorCatalog = {
     retryable: false,
     message: "A Billingo-számla kiállításának eredménye bizonytalan; kézi ellenőrzés szükséges.",
   },
-  "INVOICE.PDF_NOT_READY": {
+  "BILLINGO.CONNECT_FAILED": {
     status: 503,
     retryable: true,
-    message: "A Billingo-számla elkészült, de a nyilvános linkje még nem érhető el.",
+    message: "A Billingo API nem érhető el (a kérés nem ment el).",
+  },
+  "INVOICE.DOCUMENT_CANCELLED": {
+    status: 409,
+    retryable: false,
+    message: "A rendeléshez tartozó Billingo-számla sztornózott; kézi ellenőrzés szükséges.",
+  },
+  "INVOICE.TOTAL_MISMATCH": {
+    status: 409,
+    retryable: false,
+    message:
+      "A Billingo-számla végösszege eltér a rendelés végösszegétől; kézi ellenőrzés szükséges.",
   },
 } as const satisfies Record<string, { status: number; retryable: boolean; message: string }>;
 

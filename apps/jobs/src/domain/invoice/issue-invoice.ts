@@ -5,12 +5,12 @@ import { z } from "zod";
 
 import { AppError, isAppError } from "../errors";
 import type { BillingoDocument, BillingoPort } from "./billingo-port";
-import { mapOrderToInvoiceDraft } from "./mapping";
+import { mapOrderToInvoiceDraft, orderTotalForints, toBudapestDate } from "./mapping";
 
 export const issueInvoicePayloadSchema = z.object({
   brandId: z.string().min(1),
   orderId: z.number().int().positive(),
-  /** Kézi újrapróba `invoice_uncertain` állapotú rendelésre, a Billingo-felület ellenőrzése után. */
+  /** Kézi újrapróba bizonytalan (`invoice_uncertain` vagy félbeszakadt `pending`) rendelésre, ellenőrzés után. */
   manualRetry: z.boolean().optional(),
 });
 
@@ -25,14 +25,24 @@ export const INVOICE_META = {
 } as const;
 
 export const INVOICE_STATUS = {
-  /** A `POST /documents` elindult; ha ezután a `vendor_id` lekérdezés sem sikerül, az eredmény bizonytalan. */
+  /** A `POST /documents` elindult, az eredménye még nincs rögzítve. */
   pending: "pending",
+  /** Egy korábbi kísérlet igazoltan nem hozott létre számlát (pl. kapcsolódási hiba, elutasítás). */
+  notCreated: "not_created",
   issued: "issued",
   uncertain: "invoice_uncertain",
+  cancelled: "invoice_cancelled",
+  totalMismatch: "invoice_total_mismatch",
 } as const;
 
 /** Csak fizetett rendelés számlázható. */
 const INVOICEABLE_ORDER_STATUSES = new Set(["processing", "completed"]);
+
+/**
+ * A nyilvános link lekérésének várakozásai: az aszinkron PDF-generálás miatt a számla után néhány percig
+ * próbálkozunk (Trigger.dev `wait.for`, a futás nem bukik el miatta). Utána a link egy későbbi futásban pótolható.
+ */
+export const PUBLIC_URL_WAITS_MS = [0, 15_000, 60_000, 120_000] as const;
 
 export type InvoiceOrderPort = {
   getOrder(id: number): Promise<RestOrder | null>;
@@ -45,6 +55,7 @@ export type IssueInvoiceDeps = {
   billingo: BillingoPort;
   blockId: number;
   now?: () => Date;
+  sleep?: (ms: number) => Promise<void>;
 };
 
 export type IssueInvoiceResult = {
@@ -55,6 +66,8 @@ export type IssueInvoiceResult = {
   invoiceNumber: string;
   /** `created`: most jött létre; `recovered`: `vendor_id` alapján megtalálva; `already_issued`: a Woo-meta szerint kész. */
   outcome: "created" | "recovered" | "already_issued";
+  /** `null`, ha a PDF-link a várakozások után sem volt elérhető (egy későbbi futás pótolja). */
+  publicUrl: string | null;
 };
 
 type VendorLookup =
@@ -84,15 +97,6 @@ export function parseIssueInvoicePayload(payload: unknown): IssueInvoicePayload 
   return { ...parsed.data, brand };
 }
 
-function toBudapestDate(date: Date): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Europe/Budapest",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(date);
-}
-
 function readMeta(order: RestOrder, key: string): string | undefined {
   const entry = order.meta_data.find((item) => item.key === key);
   if (entry === undefined) return undefined;
@@ -116,6 +120,15 @@ async function callWoo<T>(step: string, fn: () => Promise<T>): Promise<T> {
   }
 }
 
+async function bestEffort(fn: () => Promise<unknown>): Promise<void> {
+  try {
+    await fn();
+  } catch {
+    // Tájékoztató írás (jelölés, megjegyzés): a hiánya nem okoz dupla számlát, mert minden futás a
+    // `vendor_id` lekérdezéssel indul.
+  }
+}
+
 async function lookupByVendorId(billingo: BillingoPort, vendorId: string): Promise<VendorLookup> {
   try {
     const document = await billingo.findDocumentByVendorId(vendorId);
@@ -125,12 +138,18 @@ async function lookupByVendorId(billingo: BillingoPort, vendorId: string): Promi
   }
 }
 
-/** A biztosan meg nem történt `POST /documents` hibái: ezek után nem kell `vendor_id` lekérdezés. */
+/** A `POST /documents` biztosan nem érte el a Billingót, vagy az még a feldolgozás előtt elutasította. */
 function isDefinitelyNotCreated(error: unknown): boolean {
   return (
     isAppError(error) &&
-    (error.code === "BILLINGO.AUTH_FAILED" || error.code === "BILLINGO.RATE_LIMITED")
+    (error.code === "BILLINGO.CONNECT_FAILED" ||
+      error.code === "BILLINGO.AUTH_FAILED" ||
+      error.code === "BILLINGO.RATE_LIMITED")
   );
+}
+
+async function setStatus(woo: InvoiceOrderPort, orderId: number, status: string): Promise<void> {
+  await woo.updateOrder(orderId, { meta_data: [{ key: INVOICE_META.status, value: status }] });
 }
 
 /**
@@ -141,22 +160,19 @@ async function markUncertain(
   woo: InvoiceOrderPort,
   orderId: number,
   vendorId: string,
-  cause: unknown,
+  reason: string,
+  cause?: unknown,
 ): Promise<never> {
-  try {
-    await woo.updateOrder(orderId, {
-      meta_data: [{ key: INVOICE_META.status, value: INVOICE_STATUS.uncertain }],
-    });
-    await woo.addOrderNote(
+  await bestEffort(() => setStatus(woo, orderId, INVOICE_STATUS.uncertain));
+  await bestEffort(() =>
+    woo.addOrderNote(
       orderId,
       `Billingo-számla: a kiállítás eredménye bizonytalan (vendor_id: ${vendorId}). Ellenőrizd a Billingo felületén; újrapróba csak kézzel (manualRetry).`,
-    );
-  } catch {
-    // A jelölés hiánya nem okoz dupla számlát: minden újabb futás előbb a `vendor_id`-t kérdezi le.
-  }
+    ),
+  );
   throw new AppError("INVOICE.UNCERTAIN", {
     cause,
-    internalReason: `A számla állapota bizonytalan (vendor_id: ${vendorId})`,
+    internalReason: `${reason} (vendor_id: ${vendorId})`,
   });
 }
 
@@ -169,11 +185,7 @@ async function createDocumentOnce(
   const draft = mapOrderToInvoiceDraft(order, { vendorId, blockId: deps.blockId, today });
   const partner = await deps.billingo.createPartner(draft.partner);
 
-  await callWoo("updateOrder:pending", () =>
-    deps.woo.updateOrder(order.id, {
-      meta_data: [{ key: INVOICE_META.status, value: INVOICE_STATUS.pending }],
-    }),
-  );
+  await callWoo("updateOrder:pending", () => setStatus(deps.woo, order.id, INVOICE_STATUS.pending));
 
   try {
     const document = await deps.billingo.createDocument({
@@ -182,30 +194,95 @@ async function createDocumentOnce(
     });
     return { document, outcome: "created" };
   } catch (error) {
-    if (isDefinitelyNotCreated(error)) throw error;
+    if (isDefinitelyNotCreated(error)) {
+      await bestEffort(() => setStatus(deps.woo, order.id, INVOICE_STATUS.notCreated));
+      throw error;
+    }
 
-    // Bizonytalan válasz (hálózati hiba, időtúllépés, 5xx, érvénytelen válasz vagy elutasítás, pl. duplikált
-    // `vendor_id`): vak újralétrehozás helyett a `vendor_id` dönt.
+    // Minden más hiba után a `vendor_id` dönt. Ha a válasz kétértelmű volt (időtúllépés, küldés utáni hálózati
+    // hiba, 5xx, érvénytelen válasz), a 404 is csak pillanatfelvétel: nincs automatikus újra-POST (ADR-0015).
     const lookup = await lookupByVendorId(deps.billingo, vendorId);
     if (lookup.kind === "found") {
       return { document: lookup.document, outcome: "recovered" };
     }
-    if (lookup.kind === "failed") {
-      return markUncertain(deps.woo, order.id, vendorId, lookup.error);
+    if (lookup.kind === "not_found" && isAppError(error) && error.code === "BILLINGO.REJECTED") {
+      // A 400/422 elutasítás a feldolgozás előtti végleges válasz (pl. érvénytelen adat).
+      await bestEffort(() => setStatus(deps.woo, order.id, INVOICE_STATUS.notCreated));
+      throw error;
     }
-    if (isAppError(error) && !error.retryable) throw error;
-    // Igazoltan nem jött létre: a Trigger.dev backoffal újrapróbálhatja (a következő futás is a lekérdezéssel indul).
-    throw new AppError("BILLINGO.UNAVAILABLE", {
-      cause: error,
-      internalReason: `POST /documents sikertelen, vendor_id szerint nem jött létre (${vendorId})`,
-    });
+    return markUncertain(
+      deps.woo,
+      order.id,
+      vendorId,
+      lookup.kind === "failed"
+        ? "Bizonytalan POST /documents után a vendor_id lekérdezés is sikertelen"
+        : "Bizonytalan POST /documents, a vendor_id lekérdezés még nem találja",
+      lookup.kind === "failed" ? lookup.error : error,
+    );
   }
 }
 
+async function fetchPublicUrl(
+  billingo: BillingoPort,
+  documentId: number,
+  sleep: (ms: number) => Promise<void>,
+): Promise<string | null> {
+  for (const waitMs of PUBLIC_URL_WAITS_MS) {
+    if (waitMs > 0) await sleep(waitMs);
+    try {
+      return await billingo.getPublicUrl(documentId);
+    } catch {
+      // „Document PDF has not generated yet.” vagy átmeneti hiba: késleltetett újrapróba.
+    }
+  }
+  return null;
+}
+
 /**
- * `issue-invoice` üzleti logika (ADR-0015), kettős idempotenciával: a Trigger.dev kulcs mellett minden
- * kiállítás előtt `GET /documents/vendor/{vendor_id}` ellenőrzés fut, és bizonytalan esetben nincs vak
- * újralétrehozás. Sztornó itt soha nem történik.
+ * A talált vagy most létrehozott számla ellenőrzése: sztornózott vagy a Woo végösszegétől eltérő számla nem
+ * lehet `issued`; jelölés, belső megjegyzés és nem újrapróbálható hiba (riasztás). Sztornó itt nem történik.
+ */
+async function verifyDocument(
+  woo: InvoiceOrderPort,
+  order: RestOrder,
+  document: BillingoDocument,
+): Promise<void> {
+  let problem: { status: string; code: "INVOICE.DOCUMENT_CANCELLED" | "INVOICE.TOTAL_MISMATCH" };
+  if (document.cancelled) {
+    problem = { status: INVOICE_STATUS.cancelled, code: "INVOICE.DOCUMENT_CANCELLED" };
+  } else if (
+    document.grossTotal === undefined ||
+    Math.round(document.grossTotal * 100) !== orderTotalForints(order) * 100
+  ) {
+    problem = { status: INVOICE_STATUS.totalMismatch, code: "INVOICE.TOTAL_MISMATCH" };
+  } else {
+    return;
+  }
+
+  await callWoo("updateOrder:needs-review", () =>
+    woo.updateOrder(order.id, {
+      meta_data: [
+        { key: INVOICE_META.documentId, value: String(document.id) },
+        { key: INVOICE_META.invoiceNumber, value: document.invoiceNumber },
+        { key: INVOICE_META.status, value: problem.status },
+      ],
+    }),
+  );
+  await bestEffort(() =>
+    woo.addOrderNote(
+      order.id,
+      `Billingo-számla ellenőrzése sikertelen (${problem.status}): ${document.invoiceNumber || "-"} (dokumentum: ${document.id}). Kézi ellenőrzés szükséges.`,
+    ),
+  );
+  throw new AppError(problem.code, {
+    internalReason: `${problem.status} (dokumentum: ${document.id})`,
+  });
+}
+
+/**
+ * `issue-invoice` üzleti logika (ADR-0015), kettős idempotenciával: a Trigger.dev kulcs (és a rendelésenkénti
+ * sorosítás) mellett minden kiállítás előtt `GET /documents/vendor/{vendor_id}` ellenőrzés fut. Kétértelmű
+ * eredménynél nincs vak újralétrehozás: `invoice_uncertain` és kézi döntés. Sztornó itt soha nem történik.
  */
 export async function issueInvoiceForOrder(
   input: { brand: Brand; orderId: number; manualRetry?: boolean | undefined },
@@ -214,6 +291,7 @@ export async function issueInvoiceForOrder(
   const { brand, orderId } = input;
   const vendorId = buildInvoiceVendorId(brand.id, orderId);
   const today = toBudapestDate((deps.now ?? (() => new Date()))());
+  const sleep = deps.sleep ?? ((ms) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
 
   const order = await callWoo("getOrder", () => deps.woo.getOrder(orderId));
   if (!order) {
@@ -222,98 +300,115 @@ export async function issueInvoiceForOrder(
     });
   }
 
-  const storedDocumentId = Number(readMeta(order, INVOICE_META.documentId));
-  const storedPublicUrl = readMeta(order, INVOICE_META.publicUrl);
-  const status = readMeta(order, INVOICE_META.status);
-
-  let document: BillingoDocument;
-  let outcome: IssueInvoiceResult["outcome"];
-
-  if (Number.isInteger(storedDocumentId) && storedDocumentId > 0) {
-    document = {
-      id: storedDocumentId,
-      invoiceNumber: readMeta(order, INVOICE_META.invoiceNumber) ?? "",
-      cancelled: false,
-    };
-    outcome = "already_issued";
-    if (storedPublicUrl) {
-      return {
-        brandId: brand.id,
-        orderId,
-        vendorId,
-        documentId: document.id,
-        invoiceNumber: document.invoiceNumber,
-        outcome,
-      };
-    }
-  } else {
-    if (status === INVOICE_STATUS.uncertain && !input.manualRetry) {
-      throw new AppError("INVOICE.UNCERTAIN", {
-        internalReason: `invoice_uncertain rendelés, automatikus újrapróba tiltva (vendor_id: ${vendorId})`,
-      });
-    }
-    if (!INVOICEABLE_ORDER_STATUSES.has(order.status)) {
-      throw new AppError("INVOICE.ORDER_NOT_PAID", {
-        internalReason: `Nem számlázható rendelésstátusz: ${order.status}`,
-      });
-    }
-
-    const lookup = await lookupByVendorId(deps.billingo, vendorId);
-    if (lookup.kind === "failed") {
-      // Ha egy korábbi futás már elindította a `POST /documents`-et, a lekérdezés hibája bizonytalanná teszi az állapotot.
-      if (status === INVOICE_STATUS.pending || status === INVOICE_STATUS.uncertain) {
-        return markUncertain(deps.woo, orderId, vendorId, lookup.error);
-      }
-      throw lookup.error;
-    }
-
-    if (lookup.kind === "found") {
-      document = lookup.document;
-      outcome = "recovered";
-    } else {
-      ({ document, outcome } = await createDocumentOnce(deps, order, vendorId, today));
-    }
-  }
-
-  let publicUrl: string | undefined;
-  try {
-    publicUrl = await deps.billingo.getPublicUrl(document.id);
-  } catch {
-    // Az aszinkron PDF-generálás miatt a link később is lekérhető (`INVOICE.PDF_NOT_READY`, késleltetett újrapróba).
-    publicUrl = undefined;
-  }
-
-  const meta: Array<{ key: string; value: string }> = [
-    { key: INVOICE_META.documentId, value: String(document.id) },
-    { key: INVOICE_META.invoiceNumber, value: document.invoiceNumber },
-    { key: INVOICE_META.status, value: INVOICE_STATUS.issued },
-  ];
-  if (publicUrl) meta.push({ key: INVOICE_META.publicUrl, value: publicUrl });
-  await callWoo("updateOrder:issued", () => deps.woo.updateOrder(orderId, { meta_data: meta }));
-
-  if (outcome !== "already_issued") {
-    try {
-      await deps.woo.addOrderNote(
-        orderId,
-        `Billingo-számla kiállítva: ${document.invoiceNumber || "-"} (dokumentum: ${document.id}).`,
-      );
-    } catch {
-      // A megjegyzés csak tájékoztató; a számla adatai már a rendelés-metában vannak.
-    }
-  }
-
-  if (!publicUrl) {
-    throw new AppError("INVOICE.PDF_NOT_READY", {
-      internalReason: `A(z) ${document.id} dokumentum nyilvános linkje még nem érhető el`,
-    });
-  }
-
-  return {
+  const result = (
+    document: BillingoDocument,
+    outcome: IssueInvoiceResult["outcome"],
+    publicUrl: string | null,
+  ): IssueInvoiceResult => ({
     brandId: brand.id,
     orderId,
     vendorId,
     documentId: document.id,
     invoiceNumber: document.invoiceNumber,
     outcome,
-  };
+    publicUrl,
+  });
+
+  const storedDocumentId = Number(readMeta(order, INVOICE_META.documentId));
+  if (Number.isInteger(storedDocumentId) && storedDocumentId > 0) {
+    // Már rögzített számla: legfeljebb a hiányzó PDF-linket pótoljuk, az állapotot nem írjuk felül.
+    const stored: BillingoDocument = {
+      id: storedDocumentId,
+      invoiceNumber: readMeta(order, INVOICE_META.invoiceNumber) ?? "",
+      cancelled: false,
+      grossTotal: undefined,
+    };
+    const storedUrl = readMeta(order, INVOICE_META.publicUrl);
+    if (storedUrl) return result(stored, "already_issued", storedUrl);
+
+    const publicUrl = await fetchPublicUrl(deps.billingo, stored.id, sleep);
+    if (publicUrl) {
+      await callWoo("updateOrder:public-url", () =>
+        deps.woo.updateOrder(orderId, {
+          meta_data: [{ key: INVOICE_META.publicUrl, value: publicUrl }],
+        }),
+      );
+    }
+    return result(stored, "already_issued", publicUrl);
+  }
+
+  const status = readMeta(order, INVOICE_META.status);
+  if (status === INVOICE_STATUS.uncertain && !input.manualRetry) {
+    throw new AppError("INVOICE.UNCERTAIN", {
+      internalReason: `invoice_uncertain rendelés, automatikus újrapróba tiltva (vendor_id: ${vendorId})`,
+    });
+  }
+  if (!INVOICEABLE_ORDER_STATUSES.has(order.status)) {
+    throw new AppError("INVOICE.ORDER_NOT_PAID", {
+      internalReason: `Nem számlázható rendelésstátusz: ${order.status}`,
+    });
+  }
+
+  // `pending` meta számlaazonosító nélkül: egy korábbi futás elindította a POST-ot, de nem rögzítette az eredményét
+  // (pl. a folyamat leállt). Ilyenkor a 404 sem bizonyíték, csak kézi döntés után hozunk létre újat.
+  const unresolvedAttempt =
+    status === INVOICE_STATUS.pending || status === INVOICE_STATUS.uncertain;
+
+  let document: BillingoDocument;
+  let outcome: "created" | "recovered";
+  const lookup = await lookupByVendorId(deps.billingo, vendorId);
+  if (lookup.kind === "failed") {
+    if (unresolvedAttempt) {
+      return markUncertain(
+        deps.woo,
+        orderId,
+        vendorId,
+        "Korábbi félbeszakadt kiállítás után a vendor_id lekérdezés sikertelen",
+        lookup.error,
+      );
+    }
+    throw lookup.error;
+  }
+  if (lookup.kind === "found") {
+    document = lookup.document;
+    outcome = "recovered";
+  } else {
+    if (status === INVOICE_STATUS.pending && !input.manualRetry) {
+      return markUncertain(
+        deps.woo,
+        orderId,
+        vendorId,
+        "Korábbi félbeszakadt kiállítás (pending), a vendor_id lekérdezés nem találja",
+      );
+    }
+    ({ document, outcome } = await createDocumentOnce(deps, order, vendorId, today));
+  }
+
+  await verifyDocument(deps.woo, order, document);
+
+  await callWoo("updateOrder:issued", () =>
+    deps.woo.updateOrder(orderId, {
+      meta_data: [
+        { key: INVOICE_META.documentId, value: String(document.id) },
+        { key: INVOICE_META.invoiceNumber, value: document.invoiceNumber },
+        { key: INVOICE_META.status, value: INVOICE_STATUS.issued },
+      ],
+    }),
+  );
+  await bestEffort(() =>
+    deps.woo.addOrderNote(
+      orderId,
+      `Billingo-számla kiállítva: ${document.invoiceNumber || "-"} (dokumentum: ${document.id}).`,
+    ),
+  );
+
+  const publicUrl = await fetchPublicUrl(deps.billingo, document.id, sleep);
+  if (publicUrl) {
+    await callWoo("updateOrder:public-url", () =>
+      deps.woo.updateOrder(orderId, {
+        meta_data: [{ key: INVOICE_META.publicUrl, value: publicUrl }],
+      }),
+    );
+  }
+  return result(document, outcome, publicUrl);
 }

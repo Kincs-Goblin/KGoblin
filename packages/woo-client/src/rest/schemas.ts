@@ -145,6 +145,8 @@ export const restOrderSchema = z.object({
   prices_include_tax: z.boolean().default(false),
   /** A bolt időzónájában (`YYYY-MM-DDTHH:mm:ss`), fizetés előtt `null`. */
   date_paid: z.string().nullable().default(null),
+  /** UTC-ben (`YYYY-MM-DDTHH:mm:ss`, zóna nélkül), fizetés előtt `null`. */
+  date_paid_gmt: z.string().nullable().default(null),
   discount_total: restMoneySchema,
   discount_tax: restMoneySchema,
   shipping_total: restMoneySchema,

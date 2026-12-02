@@ -82,6 +82,8 @@ export type BillingoDocumentInput = {
   items: BillingoDocumentItemInput[];
   settings: {
     order_number: string;
+    /** A `Round` enum (`five`, `none`, `one`, `ten`); a tételek pontos összegéhez `none`. */
+    round: "none";
   };
 };
 
@@ -89,6 +91,8 @@ export type BillingoDocument = {
   id: number;
   invoiceNumber: string;
   cancelled: boolean;
+  /** A számla bruttó végösszege (`gross_total`); a séma nem kötelezőnek írja le. */
+  grossTotal: number | undefined;
 };
 
 export type BillingoPort = {

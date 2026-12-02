@@ -77,6 +77,50 @@ describe("mapOrderToInvoiceDraft: partner", () => {
     );
   });
 
+  it("a 11 számjegyű adószámot 8-1-2 alakra normalizálja, az érvénytelent elutasítja", () => {
+    const company = (taxNumber: string) =>
+      buildOrder({
+        meta_data: [
+          { id: 1, key: "_billing_is_company", value: "yes" },
+          { id: 2, key: "_billing_company_name", value: "Goblin Kincs Kft." },
+          { id: 3, key: "_billing_tax_number", value: taxNumber },
+        ],
+      });
+
+    expect(mapOrderToInvoiceDraft(company("12345678242"), options).partner.taxcode).toBe(
+      "12345678-2-42",
+    );
+    expect(() => mapOrderToInvoiceDraft(company("1234-5678"), options)).toThrowError(
+      expect.objectContaining({ code: "INVOICE.MAPPING_FAILED" }),
+    );
+  });
+
+  it("hiányzó vagy ismeretlen _billing_is_company értékre fail-closed (nem lesz csendben magánszemély)", () => {
+    for (const meta_data of [[], [{ id: 1, key: "_billing_is_company", value: "1" }]]) {
+      expect(() => mapOrderToInvoiceDraft(buildOrder({ meta_data }), options)).toThrowError(
+        expect.objectContaining({ code: "INVOICE.MAPPING_FAILED" }),
+      );
+    }
+  });
+
+  it("cégnév a számlázási címben, de a rendelés nem céges: INVOICE.MAPPING_FAILED", () => {
+    const order = buildOrder({
+      billing: {
+        first_name: "János",
+        last_name: "Kovács",
+        company: "Goblin Kincs Kft.",
+        address_1: "Fő utca 1.",
+        city: "Budapest",
+        postcode: "1011",
+        country: "HU",
+        email: "janos@example.test",
+      },
+    });
+    expect(() => mapOrderToInvoiceDraft(order, options)).toThrowError(
+      expect.objectContaining({ code: "INVOICE.MAPPING_FAILED" }),
+    );
+  });
+
   it("hiányos számlázási címre INVOICE.MAPPING_FAILED", () => {
     const order = buildOrder({
       billing: { first_name: "János", last_name: "Kovács", country: "HU", city: "Budapest" },
@@ -88,8 +132,11 @@ describe("mapOrderToInvoiceDraft: partner", () => {
 });
 
 describe("mapOrderToInvoiceDraft: számlafej", () => {
-  it("vendor_id, blokk, teljesítés a fizetés napján, fizetett, magyar nyelv, rendelésszám", () => {
-    const draft = mapOrderToInvoiceDraft(buildOrder({ date_paid: "2026-11-30T23:50:00" }), options);
+  it("vendor_id, blokk, teljesítés a fizetés napján, fizetett, magyar nyelv, rendelésszám, kerekítés nélkül", () => {
+    const draft = mapOrderToInvoiceDraft(
+      buildOrder({ date_paid: "2026-11-30T23:50:00", date_paid_gmt: "2026-11-30T22:50:00" }),
+      options,
+    );
 
     expect(draft.document).toMatchObject({
       vendor_id: "kg-gamer-1001",
@@ -101,8 +148,27 @@ describe("mapOrderToInvoiceDraft: számlafej", () => {
       language: "hu",
       currency: "HUF",
       paid: true,
-      settings: { order_number: "1001" },
+      settings: { order_number: "1001", round: "none" },
     });
+  });
+
+  it("a teljesítés napját a date_paid_gmt-ből Europe/Budapest szerint számolja (éjfél körüli fizetés)", () => {
+    const fulfillment = (overrides: Record<string, unknown>) =>
+      mapOrderToInvoiceDraft(buildOrder(overrides), options).document.fulfillment_date;
+
+    // 2026-11-30 23:30 UTC = 2026-12-01 00:30 Budapest (téli idő, UTC+1).
+    expect(
+      fulfillment({ date_paid: "2026-11-30T23:30:00", date_paid_gmt: "2026-11-30T23:30:00" }),
+    ).toBe("2026-12-01");
+    // 2026-07-31 22:30 UTC = 2026-08-01 00:30 Budapest (nyári idő, UTC+2).
+    expect(
+      fulfillment({ date_paid: "2026-07-31T22:30:00", date_paid_gmt: "2026-07-31T22:30:00" }),
+    ).toBe("2026-08-01");
+    // date_paid_gmt nélkül a bolt helyi dátuma, fizetés nélkül a mai nap.
+    expect(fulfillment({ date_paid: "2026-11-29T10:00:00", date_paid_gmt: null })).toBe(
+      "2026-11-29",
+    );
+    expect(fulfillment({ date_paid: null, date_paid_gmt: null })).toBe("2026-12-01");
   });
 
   it("a Woo fizetési módjait a Billingo enumra képezi (Stripe, SimplePay, ismeretlen)", () => {
@@ -249,6 +315,56 @@ describe("mapOrderToInvoiceDraft: tételek, szállítás, kedvezmény, ÁFA", ()
     expect(grossTotal(order)).toBe(14072);
   });
 
+  it("a darabszámmal nem osztható sorösszeg maradékát egész forintban osztja ki (1270 Ft / 7 db)", () => {
+    const line = splitGross(1270);
+    const order = buildOrder({
+      total: "1270",
+      line_items: [
+        {
+          id: 11,
+          name: "Rúnakocka",
+          quantity: 7,
+          subtotal: line.net,
+          subtotal_tax: line.tax,
+          total: line.net,
+          total_tax: line.tax,
+          taxes: [{ id: 1, total: line.tax, subtotal: line.tax }],
+        },
+      ],
+      shipping_lines: [],
+    });
+
+    expect(itemsOf(order)).toEqual([
+      { name: "Rúnakocka", unit_price: 182, quantity: 3, vat: "27%" },
+      { name: "Rúnakocka", unit_price: 181, quantity: 4, vat: "27%" },
+    ]);
+    expect(grossTotal(order)).toBe(1270);
+  });
+
+  it("tört forintos sorösszegre (nettó árazás) fail-closed, nem kerekít csendben", () => {
+    const net = 33.33;
+    const order = buildOrder({
+      total: "42",
+      prices_include_tax: false,
+      line_items: [
+        {
+          id: 11,
+          name: "Nettó áras tétel",
+          quantity: 1,
+          subtotal: net.toFixed(6),
+          subtotal_tax: (net * 0.27).toFixed(6),
+          total: net.toFixed(6),
+          total_tax: (net * 0.27).toFixed(6),
+          taxes: [{ id: 1, total: (net * 0.27).toFixed(6), subtotal: "" }],
+        },
+      ],
+      shipping_lines: [],
+    });
+    expect(() => mapOrderToInvoiceDraft(order, options)).toThrowError(
+      expect.objectContaining({ code: "INVOICE.MAPPING_FAILED" }),
+    );
+  });
+
   it("ÁFA-kulcs nélküli sorra fail-closed (nem találgat 0%-ot vagy mentességet)", () => {
     expect(() => mapOrderToInvoiceDraft(buildOrder({ tax_lines: [] }), options)).toThrowError(
       expect.objectContaining({ code: "INVOICE.MAPPING_FAILED" }),
@@ -276,6 +392,12 @@ describe("mapOrderToInvoiceDraft: tételek, szállítás, kedvezmény, ÁFA", ()
       expect.objectContaining({ code: "INVOICE.MAPPING_FAILED" }),
     );
 
+    // Nincs tűrés: már 1 Ft (vagy 1 fillér) eltérés is kézi ellenőrzést kér.
+    for (const total of ["11481", "11480.01"]) {
+      expect(() => mapOrderToInvoiceDraft(buildOrder({ total }), options)).toThrowError(
+        expect.objectContaining({ code: "INVOICE.MAPPING_FAILED" }),
+      );
+    }
     expect(() => mapOrderToInvoiceDraft(buildOrder({ total: "12000" }), options)).toThrowError(
       expect.objectContaining({ code: "INVOICE.MAPPING_FAILED" }),
     );

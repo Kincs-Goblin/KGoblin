@@ -90,6 +90,7 @@ export function buildOrder(overrides: Record<string, unknown> = {}): RestOrder {
     currency: "HUF",
     prices_include_tax: true,
     date_paid: "2026-12-01T10:15:00",
+    date_paid_gmt: "2026-12-01T09:15:00",
     total: "11480",
     billing: {
       first_name: "János",

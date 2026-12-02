@@ -10,7 +10,9 @@ export type FakeBillingoRoute =
 export type FakeBillingoFault =
   /** Nincs hiba ennél a hívásnál (a sorban későbbi hibák előtt). */
   | { kind: "none" }
-  /** A kérés nem jut el a szerverig (kapcsolódási hiba). */
+  /** A kérés nem jut el a szerverig (`ECONNREFUSED`): biztosan nem dolgozta fel. */
+  | { kind: "connect" }
+  /** Hálózati hiba válasz nélkül, feldolgozás nélkül (a kliens számára kétértelmű, pl. időtúllépés). */
   | { kind: "network" }
   /** A szerver feldolgozza a kérést, de a válasz elvész (időtúllépés küldés után). */
   | { kind: "network-after-commit" }
@@ -21,7 +23,14 @@ type StoredDocument = {
   id: number;
   invoiceNumber: string;
   body: Record<string, unknown>;
+  cancelled?: boolean;
 };
+
+/** `settings.round: none` mellett a bruttó végösszeg a bruttó tételek összege. */
+function grossTotalOf(body: Record<string, unknown>): number {
+  const items = Array.isArray(body.items) ? (body.items as Array<Record<string, unknown>>) : [];
+  return items.reduce((sum, item) => sum + Number(item.unit_price) * Number(item.quantity), 0);
+}
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -38,6 +47,8 @@ export function createFakeBillingoServer(options: { apiKey?: string } = {}) {
   const faults = new Map<FakeBillingoRoute, FakeBillingoFault[]>();
   let nextDocumentId = 9001;
   let nextPartnerId = 501;
+  /** Végösszeg-eltérés szimulálása (pl. eltérő Billingo-kerekítés). */
+  let grossTotalAdjustment = 0;
 
   function failNext(route: FakeBillingoRoute, ...queue: FakeBillingoFault[]): void {
     faults.set(route, [...(faults.get(route) ?? []), ...queue]);
@@ -48,7 +59,8 @@ export function createFakeBillingoServer(options: { apiKey?: string } = {}) {
       id: doc.id,
       invoice_number: doc.invoiceNumber,
       type: "invoice",
-      cancelled: false,
+      cancelled: doc.cancelled ?? false,
+      gross_total: grossTotalOf(doc.body) + grossTotalAdjustment,
       block_id: doc.body.block_id,
       currency: doc.body.currency,
     };
@@ -115,6 +127,11 @@ export function createFakeBillingoServer(options: { apiKey?: string } = {}) {
     calls.push(route);
 
     const fault = faults.get(route)?.shift() ?? { kind: "none" };
+    if (fault.kind === "connect") {
+      throw new TypeError("fetch failed", {
+        cause: Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" }),
+      });
+    }
     if (fault.kind === "network") {
       throw new TypeError("fetch failed");
     }
@@ -139,6 +156,9 @@ export function createFakeBillingoServer(options: { apiKey?: string } = {}) {
     partners,
     calls,
     failNext,
+    setGrossTotalAdjustment(value: number) {
+      grossTotalAdjustment = value;
+    },
     count: (route: FakeBillingoRoute) => calls.filter((call) => call === route).length,
   };
 }

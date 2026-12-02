@@ -26,7 +26,12 @@ describe("createBillingoClient", () => {
 
     const doc = await client.findDocumentByVendorId("kg-gamer-1001/x");
 
-    expect(doc).toEqual({ id: 9001, invoiceNumber: "KG-2026-000001", cancelled: false });
+    expect(doc).toEqual({
+      id: 9001,
+      invoiceNumber: "KG-2026-000001",
+      cancelled: false,
+      grossTotal: undefined,
+    });
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe(`${BILLINGO_API_BASE_URL}/documents/vendor/kg-gamer-1001%2Fx`);
     expect((init.headers as Record<string, string>)["X-API-KEY"]).toBe(SECRET_KEY);
@@ -89,7 +94,38 @@ describe("createBillingoClient", () => {
     }
   });
 
-  it("hálózati hibánál BILLINGO.UNAVAILABLE-t dob, a kulcs nélkül", async () => {
+  it("a kapcsolódás előtti hibát (ECONNREFUSED, ENOTFOUND) BILLINGO.CONNECT_FAILED-ként jelzi", async () => {
+    for (const code of ["ECONNREFUSED", "ENOTFOUND"]) {
+      const client = createBillingoClient({
+        apiKey: SECRET_KEY,
+        fetchImpl: async () => {
+          throw new TypeError("fetch failed", {
+            cause: Object.assign(new Error(code), { code }),
+          });
+        },
+      });
+      await expect(client.findDocumentByVendorId("kg-gamer-1")).rejects.toMatchObject({
+        code: "BILLINGO.CONNECT_FAILED",
+        retryable: true,
+      });
+    }
+  });
+
+  it("a gross_total-t megtartja a végösszeg-ellenőrzéshez", async () => {
+    const client = createBillingoClient({
+      apiKey: SECRET_KEY,
+      fetchImpl: async () =>
+        jsonResponse({ id: 9001, invoice_number: "KG-1", cancelled: true, gross_total: 11480 }),
+    });
+    expect(await client.findDocumentByVendorId("kg-gamer-1001")).toEqual({
+      id: 9001,
+      invoiceNumber: "KG-1",
+      cancelled: true,
+      grossTotal: 11480,
+    });
+  });
+
+  it("hálózati hibánál (pl. időtúllépés küldés után) BILLINGO.UNAVAILABLE-t dob, a kulcs nélkül", async () => {
     const client = createBillingoClient({
       apiKey: SECRET_KEY,
       fetchImpl: async () => {
@@ -121,7 +157,7 @@ describe("createBillingoClient", () => {
         electronic: false,
         paid: true,
         items: [],
-        settings: { order_number: "1" },
+        settings: { order_number: "1", round: "none" },
       }),
     ).rejects.toMatchObject({ code: "BILLINGO.INVALID_RESPONSE" });
   });

@@ -18,6 +18,7 @@ const documentSchema = z.object({
   id: z.number().int().positive(),
   invoice_number: z.string().nullable().default(""),
   cancelled: z.boolean().default(false),
+  gross_total: z.number().optional(),
 });
 
 const partnerSchema = z.object({
@@ -40,7 +41,30 @@ export type BillingoClientOptions = {
 };
 
 function toDocument(raw: z.infer<typeof documentSchema>): BillingoDocument {
-  return { id: raw.id, invoiceNumber: raw.invoice_number ?? "", cancelled: raw.cancelled };
+  return {
+    id: raw.id,
+    invoiceNumber: raw.invoice_number ?? "",
+    cancelled: raw.cancelled,
+    grossTotal: raw.gross_total,
+  };
+}
+
+/**
+ * Kapcsolódás előtti hibák (DNS, elutasított vagy időtúllépett kapcsolat): a kérés biztosan nem ért el a
+ * Billingóhoz. Minden más hálózati hiba (pl. időtúllépés vagy kapcsolatbontás küldés után) bizonytalan.
+ */
+const CONNECT_ERROR_CODES = new Set([
+  "ECONNREFUSED",
+  "ENOTFOUND",
+  "EAI_AGAIN",
+  "UND_ERR_CONNECT_TIMEOUT",
+]);
+
+function isConnectError(error: unknown): boolean {
+  const cause = error instanceof Error ? error.cause : undefined;
+  const code =
+    cause && typeof cause === "object" && "code" in cause ? String(cause.code) : undefined;
+  return code !== undefined && CONNECT_ERROR_CODES.has(code);
 }
 
 function statusToErrorCode(status: number): JobErrorCode {
@@ -78,6 +102,12 @@ export function createBillingoClient(options: BillingoClientOptions): BillingoPo
         signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (error) {
+      if (isConnectError(error)) {
+        throw new AppError("BILLINGO.CONNECT_FAILED", {
+          cause: error,
+          internalReason: `Billingo kapcsolódási hiba, a kérés nem ment el (${method} ${path})`,
+        });
+      }
       throw new AppError("BILLINGO.UNAVAILABLE", {
         cause: error,
         internalReason: `Billingo hálózati hiba vagy időtúllépés (${method} ${path})`,

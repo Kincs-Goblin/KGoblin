@@ -31,26 +31,67 @@ Tervezett taskok, idempotencia, újrapróba és beszállítói szabályok:
 
 ## Számlázás (`issue-invoice`, ADR-0015)
 
-- Indítás: `triggerIssueInvoice({ brandId, orderId })`, kulcs `issue-invoice:<brand>:<orderId>`. A fizetett
-  rendelés webhookjának bekötése a taskra még nincs kész (külön ticket).
+- Indítás: `triggerIssueInvoice({ brandId, orderId })`, idempotencia-kulcs `issue-invoice:<brand>:<orderId>`,
+  `concurrencyKey` `<brand>:<orderId>`. A fizetett rendelés webhookjának bekötésére a taskra még nincs ticket.
 - Konfiguráció: a brand-config `billingo: { apiKeyEnv, blockId }` blokkja; a kulcs értéke (pl.
   `BILLINGO_GAMER_API_KEY`) csak a Trigger.dev env-ben. Billingo-konfiguráció nélküli brandre a task
   `JOB.CONFIG_MISSING`-gel leáll (fail-closed).
+- Sorosítás: a task `concurrency: { perKey: 1, total: 1 }`. A `perKey` rendelésenként sorosít; a `total: 1` azért
+  kell, mert a `concurrencyKey` nélküli futások (pl. dashboard „Test”) közös poolban, a kulcsosokkal párhuzamosan
+  futnának. A Billingo 3.0.14 séma a `vendor_id` egyediségét nem írja elő, így két párhuzamos futás két számlát
+  hozhatna létre; ezt a sorosítás zárja ki.
 - Idempotencia: a Trigger.dev kulcs mellett a Billingo `vendor_id` = `kg-<brand>-<orderId>`. Minden kiállítás
   előtt `GET /documents/vendor/{vendor_id}`, és a `POST /documents` előtt a rendelés-meta `kg_invoice_status`
-  értéke `pending`. Bizonytalan POST után újra a `vendor_id` dönt; ha az is bizonytalan, `invoice_uncertain`
-  jelölés, belső rendelés-megjegyzés és nem újrapróbálható `INVOICE.UNCERTAIN` (riasztás az `onFailure` hookból).
+  értéke `pending`.
+- Bizonytalan eset (ADR-0015: újrapróba csak biztosan meg nem történt hívásnál):
+  - kapcsolódás előtti hiba (`BILLINGO.CONNECT_FAILED`: DNS, elutasított kapcsolat), 401/402/403, 429: a kérés
+    nem jutott el vagy nem dolgozták fel; `kg_invoice_status = not_created`, a Trigger.dev backoffal újrapróbál;
+  - 400/422 elutasítás: `vendor_id` lekérdezés; ha nincs számla, `not_created` és `BILLINGO.REJECTED` (riasztás);
+  - minden más (időtúllépés, küldés utáni hálózati hiba, 5xx, érvénytelen válasz): `vendor_id` lekérdezés; ha a
+    számla nem található (a 404 csak pillanatfelvétel) vagy a lekérdezés is hibás, `invoice_uncertain` jelölés,
+    belső rendelés-megjegyzés és nem újrapróbálható `INVOICE.UNCERTAIN` (riasztás az `onFailure` hookból);
+  - `pending` meta számlaazonosító nélkül (a folyamat a POST közben leállt): automatikusan nem hoz létre számlát,
+    `invoice_uncertain`.
+- A talált vagy létrehozott számla ellenőrzése: sztornózott számla → `invoice_cancelled` és
+  `INVOICE.DOCUMENT_CANCELLED`; a Billingo `gross_total` eltér a Woo `total`-tól → `invoice_total_mismatch` és
+  `INVOICE.TOTAL_MISMATCH`. Mindkettő riaszt, sztornó nem történik.
 - Kimenet a Woo rendelés-metában: `billingo_document_id`, `billingo_invoice_number`, `billingo_public_url`,
-  `kg_invoice_status` (`pending` / `issued` / `invoice_uncertain`).
+  `kg_invoice_status` (`pending` / `not_created` / `issued` / `invoice_uncertain` / `invoice_cancelled` /
+  `invoice_total_mismatch`).
+- PDF-link: a számla után a task 0, 15, 60 és 120 s várakozással (`wait.for`) kéri a nyilvános linket. Ha addig sem
+  érhető el, a futás sikeres marad (figyelmeztető log), és bármelyik későbbi futás (pl. kézi újrapróba) pótolja.
 - Kézi újrapróba (a Billingo felületének ellenőrzése után): `triggerIssueInvoiceManualRetry({ brandId, orderId,
-  retryId })`, vagy a Trigger.dev dashboardon a task futtatása `{ "brandId", "orderId", "manualRetry": true }`
-  payloaddal. Dupla számlát ekkor is a `vendor_id` ellenőrzés zár ki. Sztornó csak kézzel (runbook: KG-82).
-- Leképezés: tételek kedvezmény előtti bruttó egységáron, kuponok negatív tételként (egy ÁFA-kulcsnál
-  kuponónként, vegyes kulcsnál kulcsonként), szállítás és díjak külön tételként; az ÁFA-kulcs a Woo
-  `tax_lines[].rate_percent`-ből. Ha nem állítható elő pontos számla (nincs vagy 0%-os ÁFA-kulcs, eltérő
-  végösszeg, nem HUF), `INVOICE.MAPPING_FAILED` és kézi ellenőrzés.
+  retryId })`; saját kulcs (`issue-invoice:<brand>:<orderId>:manual:<retryId>`, TTL 1 óra) és ugyanaz a
+  `concurrencyKey`. **Ne a Trigger.dev dashboard „Test” futásával indítsd**: az `concurrencyKey` nélkül fut, és
+  csak a task `total: 1` korlátja sorosítja; ha ezt valaki később emeli, a dashboard-futás párhuzamos lehet egy
+  automatikus futással. Sztornó csak kézzel (runbook: KG-82).
+- Leképezés: tételek kedvezmény előtti bruttó egységáron (ha a sorösszeg nem osztható a darabszámmal, a maradék
+  darabok 1 Ft-tal drágábbak, pl. 1270 Ft / 7 db → 3 × 182 + 4 × 181), kuponok negatív tételként (egy ÁFA-kulcsnál
+  kuponónként, vegyes kulcsnál kulcsonként), szállítás és díjak külön tételként; `settings.round: none`. HUF-ban
+  minden összeg egész forint, és a tételek összege pontosan (tűrés nélkül) a Woo végösszege. A céges adatok a
+  kg-headless `_billing_is_company` (`yes`/`no`), `_billing_company_name` és `_billing_tax_number` mezőiből
+  jönnek (a 11 számjegyű adószám 8-1-2 alakra normalizálva). A teljesítés napja a `date_paid_gmt`-ből
+  Europe/Budapest szerint számolt nap. Ha nem állítható elő pontos számla (nincs vagy 0%-os ÁFA-kulcs, tört forint,
+  eltérő végösszeg, hiányzó vagy ellentmondó céges jelzés, nem HUF), `INVOICE.MAPPING_FAILED` és kézi ellenőrzés.
 - Tesztek élő Billingo nélkül: `src/adapters/billingo/fake-server.ts` (memóriabeli API v3). A `vendor_id`
   egyediségét és a `GET /documents/vendor` 404-ét feltételezésként modellezi; élő ellenőrzés: KG-83.
 - A Billingo-séma forrása: SwaggerHub `Billingo/Billingo` 3.0.14 (a SwaggerHub alapverziója, 2026-12-01).
-- A REST v3 kliens (`@kg/woo-client/rest`) `server-only`: a Trigger.dev build `react-server` feltétellel
-  (`trigger.config.ts`), a vitest aliasszal (`vitest.config.ts`) oldja fel.
+- A REST v3 kliens (`@kg/woo-client/rest`) `server-only`: a Trigger.dev buildben a célzott
+  `bundler/server-only-stub.ts` esbuild-plugin oldja fel üres modulra (`trigger.config.ts`), a vitestben alias
+  (`vitest.config.ts`). Globális `react-server` feltétel szándékosan nincs: az a `react-dom/server`-t is az
+  RSC-változatra oldaná, és eltörné a KG-85 React Email renderelését.
+
+### Nyitott pontok és élesítési feltételek
+
+- **`GET /documents/vendor/{vendor_id}` nem-találat:** a 3.0.14 séma ehhez a végponthoz nem ír 404-et (csak
+  200/400/401/402/422/429/500). A kód a 404-et tekinti „nincs ilyen számla”-nak; a valódi nem-találati kódot és a
+  duplikált `vendor_id` elutasítását a KG-83 sandbox-próba dönti el. Ez élesítési feltétel.
+- **Riasztás:** most `console.error` (`reportTaskFailure`, PII nélkül, hibakóddal); a Sentry-bekötés a KG-88.
+  A „hibánál riasztás” elfogadási feltétel így csak részben teljesül.
+- **Könyvelői jóváhagyás kell:** a teljesítés napja = a fizetés napja (Europe/Budapest), és `electronic: false`
+  (papíralapú számla PDF-ben, a Billingo alapértéke); az e-számla bevezetése könyvelői döntés.
+- **Árva partner:** a partner a `pending` jelölés előtt jön létre (`POST /partners`). Ha utána a Woo-írás vagy a
+  POST elbukik, a Billingóban partner marad számla nélkül; ez nem okoz NAV-adatot, de a partnerlista
+  takarítását kézzel kell végezni.
+- **Leképezési korlátok:** a 0 Ft-os tétel, amelyhez a Woo nem ad adósort, `INVOICE.MAPPING_FAILED`; az ÁFA-kulcs
+  kizárólag a `tax_lines[].rate_percent`-ből jön (mentességi kódok, pl. AAM, TAM, nem képezhetők).

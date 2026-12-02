@@ -51,6 +51,8 @@ A számlázás a Trigger.dev `issue-invoice` taskjában fut (`apps/jobs/src/trig
   egyedi kulcs (`kg-<brand>-<orderId>`); bizonytalan `POST /documents` válasz után előzetes ellenőrzés a `GET /documents/vendor/{vendor_id}`
   végponton. Ha maga a `vendor_id` lekérdezés is hibás vagy bizonytalan, nincs vak automatikus újralétrehozás:
   a rendelés `invoice_uncertain` állapotba kerül, riasztás megy, és kézi ellenőrzés következik.
+  A task rendelésenként sorosított (`concurrencyKey` `<brand>:<orderId>`, `concurrency: { perKey: 1, total: 1 }`),
+  mert a Billingo séma a `vendor_id` egyediségét nem írja elő.
 - **Céges adatok és tételek:** a Woo REST v3-ból beolvasott `kg-headless` HPOS-mezőkkel (`_billing_is_company`,
   `_billing_company_name`, `_billing_tax_number`), a kedvezményeket negatív tételként átadva.
 - **Kimenet és hibakezelés:** a `billingo_document_id` és a PDF/elérési link visszaírása a Woo-rendelésbe;
