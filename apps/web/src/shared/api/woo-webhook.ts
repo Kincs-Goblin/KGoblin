@@ -69,7 +69,16 @@ const MAX_WEBHOOK_BODY_BYTES = 1024 * 1024; // 1 MiB
 /** Csak a fizetett, teljesítésre váró állapot indít rendelés-jobokat (a task maga is ellenőrzi a Woo-ból). */
 const PAID_ORDER_STATUS = "processing";
 
-/** Az aláírt és Zod-dal validált order-webhook rendelés-azonosítója, ha a rendelés fizetett; különben `null`. */
+/** A kimaradt task-indítás kereshető kódja a Workers-logban (riasztási szabály és runbook erre szűr). */
+const JOB_TRIGGER_FAILED: ErrorCode = "JOBS.TRIGGER_FAILED";
+
+/**
+ * Az aláírt és Zod-dal validált order-webhook rendelés-azonosítója, ha a rendelés fizetett; különben `null`.
+ * A task saját Woo-meta írásai is `order.updated` (processing) webhookot váltanak ki: ezek szándékosan ugyanúgy
+ * indítanak, mert ugyanazt az idempotencia-kulcsot kapják (Trigger.dev-szinten egy futás), a task pedig a Woo-meta
+ * alapján továbbított vagy bizonytalan rendelésnél nem hívja a beszállítót. A taskonkénti meta-szűrés itt a webet
+ * minden task (KG-81, KG-86) állapotkulcsaihoz kötné.
+ */
 export function getPaidOrderId(event: VerifiedWooWebhookEvent): number | null {
   if (event.topic !== "order.created" && event.topic !== "order.updated") return null;
   return event.payload.status === PAID_ORDER_STATUS ? event.payload.id : null;
@@ -159,7 +168,8 @@ export async function handleWooWebhookRequest(
 
   // Fail-open válasz: a task-indítás hibája (vagy időtúllépése) után is 200 megy vissza. A Woo a sikertelen
   // kézbesítést nem küldi újra, viszont egymás utáni 5 hiba után letiltja a webhookot, ami a későbbi fizetett
-  // rendelések továbbítását is megállítaná. A kimaradt indítást hibanapló jelzi, a pótlás kézi (docs/runbooks/forward-order.md).
+  // rendelések továbbítását is megállítaná (a Woo-viselkedés nem ellenőrzött feltételezés). A kimaradt indítást a
+  // `JOBS.TRIGGER_FAILED` kódú hibanapló jelzi, a pótlás kézi (docs/runbooks/forward-order.md).
   const paidOrderId = getPaidOrderId(verified.event);
   let jobs: Array<{ taskId: string; ok: boolean }> | undefined;
   if (paidOrderId !== null && deps.onOrderPaid) {
@@ -169,6 +179,7 @@ export async function handleWooWebhookRequest(
     } catch (error) {
       results = [];
       console.error("[woo-webhook] order-paid jobok indítása sikertelen", {
+        code: JOB_TRIGGER_FAILED,
         brandId: brand.id,
         orderId: paidOrderId,
         message: error instanceof Error ? error.message : "Ismeretlen hiba",
@@ -177,6 +188,7 @@ export async function handleWooWebhookRequest(
     for (const result of results) {
       if (result.ok) continue;
       console.error("[woo-webhook] order-paid task indítása sikertelen", {
+        code: JOB_TRIGGER_FAILED,
         brandId: brand.id,
         orderId: paidOrderId,
         taskId: result.taskId,

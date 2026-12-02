@@ -386,12 +386,17 @@ describe("handleWooWebhookRequest: fizetett rendelés → order-paid jobok (KG-7
     }
 
     expect(errorSpy).toHaveBeenCalledWith("[woo-webhook] order-paid task indítása sikertelen", {
+      code: "JOBS.TRIGGER_FAILED",
       brandId: "gamer",
       orderId: 1001,
       taskId: "forward-order",
       reason: "error",
       message: "Trigger.dev API 503",
     });
+    expect(errorSpy).toHaveBeenCalledWith(
+      "[woo-webhook] order-paid jobok indítása sikertelen",
+      expect.objectContaining({ code: "JOBS.TRIGGER_FAILED", orderId: 1001 }),
+    );
     const logged = JSON.stringify(errorSpy.mock.calls);
     expect(logged).not.toContain("vevo@example.test");
     expect(logged).not.toContain("+36301234567");

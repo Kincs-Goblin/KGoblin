@@ -26,7 +26,10 @@ export type OrderPaidJobsDependencies = {
     payload: OrderPaidPayload,
     options: OrderPaidTriggerOptions,
   ) => Promise<{ id: string }>;
-  /** A Woo a webhook-kézbesítésre kb. 5 mp-et vár, ezért a task-indítás ennél hamarabb feladja (alapból 3 mp). */
+  /**
+   * A task-indítás felső korlátja (alapból 3 mp), hogy a webhook-válasz a Woo kézbesítési időtúllépése előtt
+   * megérkezzen (a Woo pontos időtúllépése nem ellenőrzött; a rövid korlát a biztonságos irány).
+   */
   timeoutMs?: number;
 };
 

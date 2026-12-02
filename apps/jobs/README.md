@@ -49,13 +49,16 @@ közös példány kell. Valódi beszállító csak kifejezett beállításra.
   letiltja a webhookot), a kimaradt indítás hibanaplóba kerül.
 - **Logika:** `src/domain/orders/` (tiszta függvények, Woo- és beszállítói port), task: `src/trigger/forward-order.ts`
   (`concurrency: { perKey: 1, total: 1 }`, 6 kísérlet exponenciális backoff-fal). A Woo-rendelést REST v3-mal olvassa
-  (`getFulfillmentOrder`: szállítási cím és tételek); a tétel SKU-ja a beszállítói SKU.
+  (`getFulfillmentOrder`: szállítási cím és tételek). A beszállítói SKU a tétel termékének `_kg_supplier_sku`
+  metájából jön (KG-70; a termékeket egy `products?include=` kéréssel kéri le), a Woo-SKU csak tartalék; más
+  beszállító terméke (`_kg_supplier`) vagy beszállítói termék variációja esetén `FORWARD.ORDER_INVALID`, hívás nélkül.
 - **Állapottár a Woo-rendelés metája:** `kg_forward_status`, `kg_supplier_order_id`, `kg_supplier_forwarded_at`; minden
   lépésről belső rendelési megjegyzés. Ha az azonosító már rögzítve van, nincs beszállítói hívás.
 - **Nincs vak újrapróba:** a `placeOrder` előtt kötelező `forward_pending` jelölés. Küldés előtti hiba
   (`SUPPLIER.UNAVAILABLE`) → `forward_not_sent` és Trigger.dev-újrapróba; minden más nem egyértelmű kimenet
   (időtúllépés küldés után, váratlan hiba, egy korábbi futásból ottmaradt `forward_pending`) → `forward_uncertain`,
-  riasztás (`onFailure` → `reportTaskFailure`), és csak kézi újraküldés.
+  riasztás (`onFailure` → `reportTaskFailure`), és csak kézi újraküldés. A `manualRetry` csak a futás első kísérletében
+  érvényes, a Trigger.dev-újrapróba az automatikus szabályt követi.
 - **Kézi újraküldés:** `docs/runbooks/forward-order.md` (Trigger.dev dashboard, `manualRetry: true`; bizonytalan
   állapotból előbb hivatkozás szerinti keresés a beszállítónál).
 - **Teszt:** `src/domain/orders/forward-order.test.ts` (fake Woo + fake beszállító), `src/trigger/forward-order.test.ts`.
