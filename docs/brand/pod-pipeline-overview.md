@@ -36,6 +36,6 @@ flowchart LR
 
 - [SKILL.md](file:///C:/Kódolás/KincsGoblin/.agents/skills/grafika/SKILL.md) és [grafika.md](file:///C:/Kódolás/KincsGoblin/.agents/workflows/grafika.md) — az automatizált 5 fázisú workflow
 - [style-bible.md](file:///C:/Kódolás/KincsGoblin/docs/brand/style-bible.md) — színek, stílus-kulcsszavak és karakter-biblia
-- [master-reference.png](file:///C:/Kódolás/KincsGoblin/assets/master-reference.png) — végleges karakter referencia (`3072×4096 px`)
+- `assets/master-reference.png` — végleges karakter referencia (`3072×4096 px`, lokális fájl, `.gitignore` kizárja a gitből)
 - [manifest.json](file:///C:/Kódolás/KincsGoblin/ready-for-print/manifest.json) — 300 DPI fájlok, Printify `product_id`-k és mockup URL-ek
 - [upload-to-printify.ts](file:///C:/Kódolás/KincsGoblin/scripts/upload-to-printify.ts) — Printify REST API feltöltő szkript

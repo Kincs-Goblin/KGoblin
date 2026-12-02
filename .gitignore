@@ -31,6 +31,11 @@ output/
 .agents/scripts/
 .env*.local
 
+# POD nyomdai nyers, referencia és 300 DPI export képek (a manifest.json és a kód marad a repóban)
+/assets/*.png
+/ready-for-print/*.png
+/ready-for-print/*.svg
+
 # Monorepo build-kimenetek
 .turbo/
 .trigger/
