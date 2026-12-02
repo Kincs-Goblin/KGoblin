@@ -99,18 +99,31 @@ email-típus → props-séma, tárgy, sablon) renderel, és a `src/adapters/rese
   riasztás nélkül zár (`skipped_not_configured`). Feladóval, de hiányzó Resend-kulccsal `JOB.CONFIG_MISSING`.
 - **Menet** (`src/domain/email/order-confirmation.ts`): rendelés REST v3-mal (`getOrder`) → nem `processing` vagy
   `completed` rendelésnél kihagyás → props a regiszter sémáján (`EMAIL.ORDER_INVALID`, ha nincs érvényes számlázási
-  email-cím, vagy a rendelésből nem állítható elő) → `sending` jelölés → küldés a `send-email` logikájával
-  (`send-email:<brand>:order-confirmation:<orderId>` Resend-kulccsal) → `sent` jelölés. Összegek: tételenként a
-  kedvezmény előtti bruttó (`subtotal + subtotal_tax`), kedvezmény, szállítási sorok, díjak; a végösszeg a Woo
-  `total`-ja. A várható szállítási idő és az elállási tájékoztató linkje a brand-config `email.deliveryEstimate` és
-  `email.withdrawalInfoUrl` mezőjéből jön; hiányukban a sor kimarad.
+  email-cím vagy számlázási cím, vagy a rendelésből nem állítható elő; a számlázási cím a magyar számlázás miatt
+  kötelező) → render és küldő kliens (`prepareTransactionalEmail`) → `sending` jelölés → Resend-hívás
+  (`send-email:<brand>:order-confirmation:<orderId>` kulccsal) → `sent` jelölés. Ami a `sending` jelölés előtt bukik el
+  (konfiguráció, render, váratlan hiba), nem ír metát. Összegek: tételenként a kedvezmény előtti bruttó
+  (`subtotal + subtotal_tax`), kedvezmény, szállítási sorok, díjak; a végösszeg a Woo `total`-ja.
+- **Jogi tartalom:** az elállási tájékoztató linkje a brand-config `email.withdrawalInfoUrl` mezőjéből jön, és
+  `email.sender` mellett a séma kötelezővé teszi (fail-closed: feladóval rendelkező brand nem küldhet visszaigazolást
+  nélküle). A várható szállítási idő (`email.deliveryEstimate`) opcionális; hiányában a sor kimarad.
 - **Állapottár:** a Woo-rendelés `kg_email_order_confirmation` metája (`sending` / `not_sent` / `sent`). `sent` után
   minden későbbi futás (újra beérkező webhook, Replay, bukott futás után új futás) küldés nélkül zár, a Resend 24 órás
-  kulcsa után is. Biztosan el nem ment levélnél (kapcsolódási hiba, 429, Resend-elutasítás, konfigurációs hiba)
-  `not_sent`, és a Trigger.dev újrapróbálhat. Bizonytalan kimenetnél (`EMAIL.SEND_UNCERTAIN`,
-  `RESEND.IDEMPOTENCY_MISMATCH`, váratlan hiba) a `sending` marad: minden későbbi futás `EMAIL.SEND_UNCERTAIN`-nel
-  riaszt, küldés nélkül. Kézi teendő: a Resend felületén ellenőrizd, kiment-e; ha nem, állítsd a metát `not_sent`-re
-  (Woo admin), és indítsd újra a futást (Replay).
+  kulcsa után is. Biztosan el nem ment levélnél (pozitív lista: `RESEND.CONNECT_FAILED`, `RATE_LIMITED`,
+  `QUOTA_EXCEEDED`, `AUTH_FAILED`, `REJECTED`) `not_sent`, és a Trigger.dev újrapróbálhat. Minden más kimenetnél
+  (`EMAIL.SEND_UNCERTAIN`, `RESEND.IDEMPOTENCY_MISMATCH`, `RESEND.IDEMPOTENCY_IN_PROGRESS`, váratlan hiba) a `sending`
+  marad: minden későbbi futás `EMAIL.SEND_UNCERTAIN`-nel áll meg, küldés nélkül.
+- **Kézi teendő `EMAIL.SEND_UNCERTAIN` után:** a Resend felületén ellenőrizd, kiment-e a levél; ha nem, állítsd a
+  metát `not_sent`-re (Woo admin), és indítsd újra a futást (Replay). A `sending` nem mindig jelent elindult küldést:
+  ha a `sending` írásának válasza elveszett (időtúllépés), de a Woo elfogadta, a levél el sem indult. Egy bizonytalan
+  futás után minden újabb `order.updated` webhook (pl. a task saját meta-írása) új futást indíthat, amely ugyanígy
+  hibát jelez: dupla levél nincs, csak ismételt hibajelzés.
+- **Riasztás:** a „riasztás” ma a `tasks.onFailure` hibalogja (`adapters/telemetry.ts`, `console.error`); a
+  Sentry-riasztás a KG-88-cal jön. A visszaigazolás bekapcsolása előtt legyen figyelt hibalog vagy KG-88.
+- **Bekapcsolás (feladó beállítása):** a feladó nélküli futások nem írnak metát. A feladó bekapcsolása után a már
+  fizetett, `processing` állapotú régebbi rendelések a következő módosításukkor (megjegyzés, admin szerkesztés) késve
+  visszaigazolást kaphatnak, ha az eredeti futás idempotencia-kulcsa már nem érvényes. Ha ez nem kívánt, a
+  bekapcsolás előtt ezeknél a rendeléseknél állítsd a metát `sent`-re.
 - **Log:** csak brand, rendelés-azonosító, kimenet, Resend-azonosító, hibakód és PII-mentes ok.
 - **Teszt:** `src/trigger/send-order-confirmation.test.ts` (fake Woo + fake Resend).
 

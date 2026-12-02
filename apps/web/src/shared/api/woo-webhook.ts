@@ -16,7 +16,7 @@ export type WooWebhookDependencies = {
   /** Opcionális inkrementális kereső-újraindexelés termékváltozásra (KG-49); fail-open. */
   onProductChange?: (brandId: string, productId: number) => Promise<void>;
   /**
-   * Fizetett (`processing`) rendelésre induló háttérjobok (KG-73: `forward-order`); alapból a route a
+   * Fizetett (`processing`) rendelésre induló háttérjobok (KG-73: `forward-order`, KG-86: `send-order-confirmation`); alapból a route a
    * `triggerOrderPaidJobs`-t köti be. A hibája nem ad 5xx-et (fail-open válasz, lásd `handleWooWebhookRequest`).
    */
   onOrderPaid?: (brandId: string, orderId: number) => Promise<OrderPaidJobResult[]>;

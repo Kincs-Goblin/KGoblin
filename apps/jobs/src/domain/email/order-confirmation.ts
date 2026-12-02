@@ -6,7 +6,7 @@ import { z } from "zod";
 
 import { getBrandEmailSenderConfig } from "../env";
 import { AppError, isAppError } from "../errors";
-import { sendTransactionalEmail, type SendEmailDeps } from "./send-email";
+import { prepareTransactionalEmail, type SendEmailDeps } from "./send-email";
 
 export const SEND_ORDER_CONFIRMATION_TASK_ID = "send-order-confirmation";
 
@@ -103,20 +103,24 @@ const ZERO_DECIMAL_CURRENCIES: ReadonlySet<string> = new Set(["HUF", "JPY", "KRW
  * Woo pénzösszegek (string, legfeljebb 6 tizedes) összege formázva. Csak a Woo nettó és adó mezőit adja össze
  * megjelenítéshez (a REST v3 a bruttót soronként nem adja); a végösszeg mindig a Woo `total` mezője.
  */
-function formatMoney(order: RestOrder, locale: string, ...values: string[]): string {
+function sumCents(...values: string[]): number {
   let cents = 0;
   for (const value of values) {
-    const parsed = Number(value === "" ? "0" : value);
+    const parsed = Number(value.trim() === "" ? "0" : value);
     if (!Number.isFinite(parsed)) throw orderInvalid("Érvénytelen pénzösszeg a rendelésben");
     cents += parsed * 100;
   }
+  return Math.round(cents);
+}
+
+function formatCents(order: RestOrder, locale: string, cents: number): string {
   const digits = ZERO_DECIMAL_CURRENCIES.has(order.currency) ? 0 : 2;
   return new Intl.NumberFormat(locale, {
     style: "currency",
     currency: order.currency,
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
-  }).format(Math.round(cents) / 100);
+  }).format(cents / 100);
 }
 
 function countryName(code: string, locale: string): string {
@@ -148,9 +152,10 @@ function addressLines(address: RestOrderAddress, locale: string): string[] {
  */
 export function mapOrderToConfirmationProps(order: RestOrder, brand: Brand) {
   const locale = brand.locale;
-  const money = (...values: string[]) => formatMoney(order, locale, ...values);
+  const money = (...values: string[]) => formatCents(order, locale, sumCents(...values));
   const billing = order.billing;
-  const discount = Number(order.discount_total) + Number(order.discount_tax);
+  // Numerikus negálás (nem string-előtag): üres vagy hiányzó adórész sem ad `NaN`-t.
+  const discountCents = sumCents(order.discount_total, order.discount_tax);
   const shippingAddress = order.shipping?.address_1 ? addressLines(order.shipping, locale) : [];
   const shippingMethods = order.shipping_lines
     .map((line) => oneLine(line.method_title, 100))
@@ -165,8 +170,7 @@ export function mapOrderToConfirmationProps(order: RestOrder, brand: Brand) {
       total: money(item.subtotal, item.subtotal_tax),
     })),
     subtotal: money(...order.line_items.flatMap((item) => [item.subtotal, item.subtotal_tax])),
-    discount:
-      discount > 0 ? money(`-${order.discount_total}`, `-${order.discount_tax}`) : undefined,
+    discount: discountCents > 0 ? formatCents(order, locale, -discountCents) : undefined,
     shipping:
       order.shipping_lines.length > 0
         ? {
@@ -212,16 +216,22 @@ function setStatus(woo: OrderEmailWooPort, orderId: number, status: string): Pro
 }
 
 /**
- * A levél biztosan nem ment el: a küldés előtti hiba (konfiguráció, sablon) és a Resend egyértelmű elutasítása vagy
- * el nem ért kérése. Bizonytalan: `EMAIL.SEND_UNCERTAIN`, `RESEND.IDEMPOTENCY_MISMATCH` (egy korábbi, eltérő kérés
- * ugyanazzal a kulccsal kimehetett) és minden nem `AppError` hiba.
+ * A Resend-hívás hibái közül azok, amelyeknél a levél biztosan nem ment el: a kérés el sem jutott
+ * (`RESEND.CONNECT_FAILED`), vagy a Resend egyértelműen elutasította (sebességkorlát, keret, hitelesítés, érvénytelen
+ * kérés). Pozitív lista: minden más (`EMAIL.SEND_UNCERTAIN`, `RESEND.IDEMPOTENCY_MISMATCH`,
+ * `RESEND.IDEMPOTENCY_IN_PROGRESS`, egy jövőbeli új kód, nem `AppError` hiba) bizonytalan, és a `sending` marad. Az
+ * `IDEMPOTENCY_IN_PROGRESS` azt jelzi, hogy egy korábbi kérés ugyanazzal a kulccsal még fut, és kimehet.
  */
+const DEFINITELY_NOT_SENT_CODES: ReadonlySet<string> = new Set([
+  "RESEND.CONNECT_FAILED",
+  "RESEND.RATE_LIMITED",
+  "RESEND.QUOTA_EXCEEDED",
+  "RESEND.AUTH_FAILED",
+  "RESEND.REJECTED",
+]);
+
 function isDefinitelyNotSent(error: unknown): error is AppError {
-  return (
-    isAppError(error) &&
-    error.code !== "EMAIL.SEND_UNCERTAIN" &&
-    error.code !== "RESEND.IDEMPOTENCY_MISMATCH"
-  );
+  return isAppError(error) && DEFINITELY_NOT_SENT_CODES.has(error.code);
 }
 
 /** Ha a jelölés nem sikerül, a `sending` marad, és egy későbbi futás bizonytalannak veszi (konzervatív). */
@@ -283,19 +293,23 @@ export async function sendOrderConfirmation(
     );
   }
 
+  // A render és a küldő kliens a `sending` jelölés előtt készül el: ami itt elbukik (akár nem `AppError`-ral), az
+  // biztosan nem ment el, és nem hagy `sending` metát. A jelölés után már csak a Resend-hívás fut.
+  const prepared = await prepareTransactionalEmail(
+    {
+      brand,
+      type: ORDER_CONFIRMATION_TYPE,
+      referenceId: String(orderId),
+      to: to.data,
+      props: props.data,
+    },
+    deps.email,
+  );
+
   await callWoo("updateOrder:sending", () => setStatus(woo, orderId, ORDER_EMAIL_STATUS.sending));
   let messageId: string;
   try {
-    ({ messageId } = await sendTransactionalEmail(
-      {
-        brand,
-        type: ORDER_CONFIRMATION_TYPE,
-        referenceId: String(orderId),
-        to: to.data,
-        props: props.data,
-      },
-      deps.email,
-    ));
+    ({ messageId } = await prepared.send());
   } catch (error) {
     if (isDefinitelyNotSent(error)) await markNotSent(woo, orderId);
     throw error;

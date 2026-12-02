@@ -26,7 +26,7 @@ csak renderel; a küldés (Resend) az `apps/jobs` `send-email` taskjában van (K
   (szállító, csomagszám, csomagkövetés), `invoice-issued` (számlalink), `account-welcome`, `password-reset`. A
   szövegek a `src/texts.ts`-ben vannak, a pénzösszeg formázva érkezik (a sablon nem számol). A várható szállítási idő
   és az elállási tájékoztató a brand-config `email.deliveryEstimate` és `email.withdrawalInfoUrl` mezőjéből jön;
-  hiányukban a sor kimarad.
+  hiányukban a sor kimarad. Az elállási tájékoztatót `email.sender` mellett a brand-config sémája kötelezővé teszi.
 - **`emailTemplates` és `renderEmailTemplate(type, brand, props)`:** bővíthető típus-regiszter (KG-85): email-típus →
   props-séma (Zod), tárgy és sablon. A `send-email` task (`apps/jobs`) ezen át renderel; ismeretlen típusra vagy
   hibás propsra nem dob, hanem okot ad vissza (hibás propsnál csak a mezők útvonalát, értéket nem). Új típus

@@ -104,14 +104,17 @@ describe("validateBrands", () => {
       apiKeyEnv: "RESEND_GAMER_API_KEY",
     };
     const first = structuredClone(brands[0]!);
-    first.email = { ...first.email, sender };
+    first.email = { ...first.email, sender, withdrawalInfoUrl: "/elallas" };
     const second = structuredClone(brands[0]!);
     second.id = "masodik";
     second.domains = ["masodik.localhost"];
     second.woo.baseUrlEnv = "WOO_MASODIK_URL";
     second.search.index = "products_masodik";
 
-    second.email = { sender: { ...sender, address: "rendeles@mail.masodik.example" } };
+    second.email = {
+      sender: { ...sender, address: "rendeles@mail.masodik.example" },
+      withdrawalInfoUrl: "/elallas",
+    };
     expect(() => validateBrands([first, second])).toThrow(/Duplikált email-feladó/);
 
     second.email = {
@@ -120,6 +123,7 @@ describe("validateBrands", () => {
         address: "Rendeles@mail.example.com",
         apiKeyEnv: "RESEND_MASODIK_API_KEY",
       },
+      withdrawalInfoUrl: "/elallas",
     };
     expect(() => validateBrands([first, second])).toThrow(/Duplikált email-feladó/);
 
@@ -129,6 +133,7 @@ describe("validateBrands", () => {
         address: "rendeles@mail.masodik.example",
         apiKeyEnv: "RESEND_MASODIK_API_KEY",
       },
+      withdrawalInfoUrl: "/elallas",
     };
     expect(validateBrands([first, second])).toHaveLength(2);
   });
@@ -215,11 +220,34 @@ describe("emailSchema", () => {
       replyTo: "hello@example.com",
       apiKeyEnv: "RESEND_GAMER_API_KEY",
     };
-    expect(emailSchema.safeParse({ sender }).success).toBe(true);
+    expect(emailSchema.safeParse({ sender, withdrawalInfoUrl: "/elallas" }).success).toBe(true);
     for (const field of ["name", "address", "replyTo", "apiKeyEnv"] as const) {
       const partial: Record<string, string> = { ...sender };
       delete partial[field];
-      expect(emailSchema.safeParse({ sender: partial }).success).toBe(false);
+      expect(
+        emailSchema.safeParse({ sender: partial, withdrawalInfoUrl: "/elallas" }).success,
+      ).toBe(false);
+    }
+  });
+
+  it("feladóval az elállási tájékoztató kötelező (KG-86, fail-closed), feladó nélkül nem", () => {
+    const sender = {
+      name: "Minta Shop",
+      address: "rendeles@mail.example.com",
+      replyTo: "hello@example.com",
+      apiKeyEnv: "RESEND_GAMER_API_KEY",
+    };
+    const missing = emailSchema.safeParse({ sender, deliveryEstimate: "2-5 munkanap" });
+    expect(missing.success).toBe(false);
+    expect(missing.error?.issues.map((issue) => issue.path.join("."))).toEqual([
+      "withdrawalInfoUrl",
+    ]);
+    expect(
+      emailSchema.safeParse({ sender, withdrawalInfoUrl: "https://example.com/elallas" }).success,
+    ).toBe(true);
+    expect(emailSchema.safeParse({ deliveryEstimate: "2-5 munkanap" }).success).toBe(true);
+    for (const withdrawalInfoUrl of ["javascript:alert(1)", "http://example.com/elallas", ""]) {
+      expect(emailSchema.safeParse({ sender, withdrawalInfoUrl }).success).toBe(false);
     }
   });
 
@@ -243,7 +271,10 @@ describe("emailSchema", () => {
       " Minta",
       "M".repeat(65),
     ]) {
-      expect(emailSchema.safeParse({ sender: { ...sender, name } }).success).toBe(false);
+      expect(
+        emailSchema.safeParse({ withdrawalInfoUrl: "/elallas", sender: { ...sender, name } })
+          .success,
+      ).toBe(false);
     }
     for (const name of [
       "KincsGoblin",
@@ -251,10 +282,16 @@ describe("emailSchema", () => {
       "Ébredő Sárkány & Társa",
       "Bob's Shop+1",
     ]) {
-      expect(emailSchema.safeParse({ sender: { ...sender, name } }).success).toBe(true);
+      expect(
+        emailSchema.safeParse({ withdrawalInfoUrl: "/elallas", sender: { ...sender, name } })
+          .success,
+      ).toBe(true);
     }
     for (const apiKeyEnv of ["re_123456789", "BILLINGO_GAMER_API_KEY", "resend_gamer_api_key"]) {
-      expect(emailSchema.safeParse({ sender: { ...sender, apiKeyEnv } }).success).toBe(false);
+      expect(
+        emailSchema.safeParse({ withdrawalInfoUrl: "/elallas", sender: { ...sender, apiKeyEnv } })
+          .success,
+      ).toBe(false);
     }
   });
 });

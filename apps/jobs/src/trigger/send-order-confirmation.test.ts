@@ -196,6 +196,48 @@ describe("runSendOrderConfirmationTask", () => {
     expectAbort(await runExpectingError(), "EMAIL.ORDER_NOT_FOUND");
   });
 
+  it("a küldés előkészítésének váratlan (nem AppError) hibája nem hagy sending metát", async () => {
+    runtime.email.createSender = () => {
+      throw new Error("váratlan hiba a küldő kliensben");
+    };
+
+    expectAbort(await runExpectingError(), "APP.UNEXPECTED");
+    expect(woo.updates).toEqual([]);
+    expect(woo.meta(ORDER_CONFIRMATION_META)).toBeUndefined();
+  });
+
+  it("409 concurrent_idempotent_requests (egy korábbi kérés még fut): a sending marad, nincs not_sent", async () => {
+    fake.failNext({ kind: "status", status: 409, name: "concurrent_idempotent_requests" });
+
+    const error = await runExpectingError();
+    expect(error).not.toBeInstanceOf(AbortTaskRunError);
+    expect(woo.meta(ORDER_CONFIRMATION_META)).toBe("sending");
+
+    // A Trigger.dev-újrapróba a sending metát látja, és küldés nélkül bizonytalan hibával áll meg.
+    expectAbort(await runExpectingError(), "EMAIL.SEND_UNCERTAIN");
+    expect(fake.delivered).toHaveLength(0);
+  });
+
+  it("üres számlázási címnél EMAIL.ORDER_INVALID, a metát nem írja (a cím kötelező)", async () => {
+    const order = buildOrder();
+    setup({
+      ...order,
+      billing: {
+        ...order.billing!,
+        first_name: "",
+        last_name: "",
+        address_1: "",
+        address_2: "",
+        city: "",
+        postcode: "",
+        country: "",
+      },
+    });
+
+    expectAbort(await runExpectingError(), "EMAIL.ORDER_INVALID");
+    expect(woo.updates).toEqual([]);
+  });
+
   it("közben lemondott rendelésnek nem küld, hiba nélkül", async () => {
     setup(buildOrder({ status: "cancelled" }));
 
@@ -274,6 +316,15 @@ describe("mapOrderToConfirmationProps", () => {
       billingAddress: ["János Kovács", "1011 Budapest", "Fő utca 1.", "2. emelet", "Magyarország"],
       shippingAddress: ["Éva Minta", "6720 Szeged", "Próba köz 2.", "Magyarország"],
     });
+  });
+
+  it("üres kedvezmény-adórésznél sincs NaN: a kedvezmény a nettó részből formázódik", async () => {
+    const { getBrandById } = await vi.importActual<typeof BrandConfig>("@kg/brand-config");
+    const order = buildOrder({ discount_total: "1000", discount_tax: "" });
+
+    const { discount } = mapOrderToConfirmationProps(order, getBrandById("gamer")!);
+
+    expect(discount && normalizeSpaces(discount)).toBe("-1000 Ft");
   });
 
   it("sortörést és túl hosszú nevet egy sorra vág, nem buktatja a sémát", async () => {

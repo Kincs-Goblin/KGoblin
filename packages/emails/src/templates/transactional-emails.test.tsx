@@ -124,6 +124,25 @@ describe("order-confirmation", () => {
   });
 });
 
+describe("escape", () => {
+  it("a Woo-ból jövő tétel-, cím- és névadat HTML-ként nem értelmeződik", async () => {
+    const hostile = '<script>alert("x")</script>"><img src=x onerror=alert(1)>&amp;';
+    const props = sampleTemplateProps["order-confirmation"];
+    const { html } = await renderSample("order-confirmation", brands[0]!, {
+      ...props,
+      firstName: hostile,
+      items: [{ ...props.items[0], name: hostile }],
+      billingAddress: [hostile, ...props.billingAddress],
+      paymentMethod: hostile,
+    });
+
+    expect(html).not.toContain("<script");
+    expect(html).not.toContain("<img src=x");
+    expect(html).toContain("&lt;script&gt;");
+    expect(html).toContain("&amp;amp;");
+  });
+});
+
 describe("linkes sablonok", () => {
   const base = brands[0]!;
 
