@@ -224,6 +224,17 @@ export const jobErrorCatalog = {
     message:
       "A send-email futás Replay-jel nem küld (lejárt Resend-kulcsnál duplán menne ki); használd a kézi újraküldést.",
   },
+  "EMAIL.ORDER_NOT_FOUND": {
+    status: 404,
+    retryable: false,
+    message: "A rendelés-email rendelése nem található a WooCommerce-ben.",
+  },
+  "EMAIL.ORDER_INVALID": {
+    status: 422,
+    retryable: false,
+    message:
+      "A rendelésből nem állítható elő a rendelés-email (pl. hiányzó vagy érvénytelen vásárlói email-cím).",
+  },
   "FORWARD.ORDER_NOT_FOUND": {
     status: 404,
     retryable: false,

@@ -75,10 +75,12 @@ A React Email sablonok saját workspace-csomagban vannak, nem az `apps/jobs/src/
   `renderEmailTemplate` → tárgy, HTML, plain-text), nem küld, nem ír logot és nem ismer titkot. A küldés, az
   idempotencia és a Resend-kulcs az `apps/jobs`-ban van (`adapters/resend` és `send-email` task, KG-85).
 - **Brand a configból:** a layout a `packages/brand-config` téma-tokenjeiből és opcionális `email` blokkjából
-  (logó, jogi adat, elérhetőség, színfelülírás) dolgozik; a hiányzó mezőt alapérték pótolja.
+  (logó, jogi adat, elérhetőség, színfelülírás, elállási tájékoztató, várható szállítási idő) dolgozik; a hiányzó
+  mezőt alapérték pótolja, vagy a sor kimarad.
 
-Új sablon: `packages/emails/src/templates/<nev>.tsx` (az `EmailLayout` és az `EmailHeading`/`EmailText`/
-`EmailButton` elemekből), mintaadat a `src/preview/`-ben, előnézeti fájl brandenként az
+Új sablon: `packages/emails/src/templates/<nev>.tsx` (az `EmailLayout` és a `layout/elements.tsx` elemeiből, saját
+szín nélkül), szövegek a `src/texts.ts`-ben, regiszterbejegyzés Zod-sémával (`serverOnly: true`, ha a props
+rendelésadatot vagy titkos linket hordoz), mintaadat a `src/preview/`-ben, előnézeti fájl brandenként az
 `emails/<brand>/<nev>.tsx` alatt, snapshot-teszt a sablon mellett.
 
 ## Tesztek helye

@@ -115,6 +115,19 @@ export const emailSchema = z.object({
       registrationNumber: z.string().min(1).optional(),
     })
     .optional(),
+  /**
+   * Az elállási tájékoztató oldala (rendelés-visszaigazolás, KG-86): abszolút `https://` URL vagy a kanonikus
+   * originhez képesti `/útvonal`. Hiányában a visszaigazolásból a link kimarad (élesítés előtt kötelező megadni).
+   */
+  withdrawalInfoUrl: z
+    .string()
+    .regex(/^(https:\/\/|\/)[^\s"'<>]+$/, "https:// URL vagy / kezdetű útvonal")
+    .optional(),
+  /** A várható szállítási idő a rendelés-visszaigazolásban (pl. „2-5 munkanap”); hiányában a sor kimarad. */
+  deliveryEstimate: z
+    .string()
+    .regex(/^[^\r\n]{1,80}$/)
+    .optional(),
   /** Ügyfélszolgálati elérhetőség a láblécben. */
   contact: z
     .object({

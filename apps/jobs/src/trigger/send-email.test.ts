@@ -391,6 +391,26 @@ describe("triggerSendEmail", () => {
     expect(triggerSpy).not.toHaveBeenCalled();
   });
 
+  it("szerveroldali (serverOnly) típus payloadból nem indul: rendelésadat és titkos link nem kerül a Trigger.dev-be", async () => {
+    const triggerSpy = vi.spyOn(sendEmailTask, "trigger");
+    const serverOnly = {
+      ...payload,
+      type: "password-reset",
+      props: {
+        resetUrl: "https://example.com/elfelejtett-jelszo/titkos-token",
+        expiresInMinutes: 60,
+      },
+    };
+
+    await expect(triggerSendEmail(serverOnly, ENV)).rejects.toMatchObject({
+      code: "JOB.INVALID_PAYLOAD",
+    });
+    const error = await runExpectingError(serverOnly);
+    expect((error as Error).message).toMatch(/^\[JOB\.INVALID_PAYLOAD\]/);
+    expect(triggerSpy).not.toHaveBeenCalled();
+    expect(fake.requests).toHaveLength(0);
+  });
+
   it("fail-closed már indítás előtt: feladó vagy kulcs nélkül nincs futás és nincs elhasznált kulcs", async () => {
     const createKeySpy = vi.spyOn(idempotencyKeys, "create");
     const triggerSpy = vi.spyOn(sendEmailTask, "trigger");

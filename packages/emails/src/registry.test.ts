@@ -1,7 +1,7 @@
 import { brands } from "@kg/brand-config";
 import { describe, expect, it } from "vitest";
 
-import { emailTemplates, isEmailType, renderEmailTemplate } from "./registry";
+import { emailTemplates, isEmailType, isPayloadEmailType, renderEmailTemplate } from "./registry";
 
 const brand = brands[0]!;
 
@@ -30,7 +30,7 @@ describe("emailTemplates", () => {
       ok: false,
       reason: "unknown-type",
     });
-    await expect(renderEmailTemplate("order-confirmation", brand, {})).resolves.toEqual({
+    await expect(renderEmailTemplate("order-refunded", brand, {})).resolves.toEqual({
       ok: false,
       reason: "unknown-type",
     });
@@ -77,5 +77,21 @@ describe("emailTemplates", () => {
     for (const type of Object.keys(emailTemplates)) {
       expect(type).toMatch(/^[a-z][a-z0-9-]*$/);
     }
+  });
+
+  it("a rendelés- és titkot hordozó típusok csak szerveroldalon renderelhetők, payloadból nem (KG-86)", () => {
+    for (const type of [
+      "order-confirmation",
+      "payment-failed",
+      "order-shipped",
+      "invoice-issued",
+      "password-reset",
+    ]) {
+      expect(isEmailType(type)).toBe(true);
+      expect(isPayloadEmailType(type)).toBe(false);
+    }
+    expect(isPayloadEmailType("notice")).toBe(true);
+    expect(isPayloadEmailType("account-welcome")).toBe(true);
+    expect(isPayloadEmailType("toString")).toBe(false);
   });
 });

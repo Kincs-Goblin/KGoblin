@@ -2,7 +2,8 @@ import { brands, type Brand } from "@kg/brand-config";
 import { describe, expect, it } from "vitest";
 
 import { resolveEmailBrand, type EmailBrand } from "../brand/email-brand";
-import { sampleNoticeProps } from "../preview/sample-data";
+import { sampleNoticeProps, sampleTemplateProps } from "../preview/sample-data";
+import { renderEmailTemplate, type EmailType } from "../registry";
 import { renderEmail } from "../render";
 import { NoticeEmail } from "../templates/notice-email";
 
@@ -81,15 +82,41 @@ function requiredDarkProperties(element: StyledElement): string[][] {
   return required;
 }
 
-function fullBrand(config: Brand): EmailBrand {
-  return resolveEmailBrand({
+function fullConfig(config: Brand): Brand {
+  return {
     ...config,
     email: {
       logo: { src: "/email/logo.png", width: 160, height: 48 },
       legal: { companyName: "Minta Kft.", address: "1111 Budapest", taxNumber: "12345678-2-41" },
       contact: { email: "hello@example.com", phone: "+36 1 234 5678" },
+      withdrawalInfoUrl: "/elallasi-tajekoztato",
+      deliveryEstimate: "2-5 munkanap",
     },
-  });
+  };
+}
+
+function fullBrand(config: Brand): EmailBrand {
+  return resolveEmailBrand(fullConfig(config));
+}
+
+function missingDarkOverrides(html: string): string[] {
+  const rules = parseDarkRules(html);
+  const missing: string[] = [];
+  const elements = styledElements(html);
+  expect(elements.length).toBeGreaterThan(0);
+  for (const element of elements) {
+    for (const options of requiredDarkProperties(element)) {
+      const covered = element.classes.some((name) =>
+        options.some((property) => rules.get(name)?.has(property)),
+      );
+      if (!covered) {
+        missing.push(
+          `<${element.tag} class="${element.classes.join(" ")}"> → ${options.join(" | ")}`,
+        );
+      }
+    }
+  }
+  return missing;
 }
 
 describe.each(brands.map((brand) => [brand.id, brand] as const))(
@@ -108,25 +135,21 @@ describe.each(brands.map((brand) => [brand.id, brand] as const))(
       async (_name, makeProps) => {
         const props = makeProps();
         const { html } = await renderEmail(<NoticeEmail {...props} />);
-        const rules = parseDarkRules(html);
-        const missing: string[] = [];
+        expect(missingDarkOverrides(html)).toEqual([]);
+      },
+    );
 
-        const elements = styledElements(html);
-        expect(elements.length).toBeGreaterThan(0);
-        for (const element of elements) {
-          for (const options of requiredDarkProperties(element)) {
-            const covered = element.classes.some((name) =>
-              options.some((property) => rules.get(name)?.has(property)),
-            );
-            if (!covered) {
-              missing.push(
-                `<${element.tag} class="${element.classes.join(" ")}"> → ${options.join(" | ")}`,
-              );
-            }
-          }
-        }
-
-        expect(missing).toEqual([]);
+    // KG-86: a tranzakciós sablonok saját elemei (tábla, alcím, szövegközi link) is a sötét palettára váltanak.
+    it.each(Object.keys(sampleTemplateProps) as EmailType[])(
+      "%s sablon: minden inline színes elemnek van sötét felülírása",
+      async (type) => {
+        const result = await renderEmailTemplate(
+          type,
+          fullConfig(config),
+          sampleTemplateProps[type],
+        );
+        if (!result.ok) throw new Error(`A minta nem renderelhető: ${result.reason}`);
+        expect(missingDarkOverrides(result.email.html)).toEqual([]);
       },
     );
 

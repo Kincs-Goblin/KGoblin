@@ -5,10 +5,10 @@ import { idempotencyKeys, tasks } from "@trigger.dev/sdk";
 /**
  * Fizetett (`processing`) Woo-rendelésre induló Trigger.dev taskok (`apps/jobs`). Mindegyik a `{ brandId, orderId }`
  * payloadot kapja, `<taskId>:<brand>:<orderId>` globális idempotencia-kulccsal (a duplikált webhook ugyanazt a futást
- * kapja vissza) és rendelésenkénti `<brand>:<orderId>` `concurrencyKey`-jel. A számlázás (KG-81) és az emailek
- * (KG-86) ide kerülnek fel, ha a taskjuk a demón van.
+ * kapja vissza) és rendelésenkénti `<brand>:<orderId>` `concurrencyKey`-jel. A számlázás (KG-81) ide kerül fel, ha
+ * a taskja a demón van. A `send-order-confirmation` (KG-86) feladó nélküli brandnél (`email.sender`) küldés nélkül zár.
  */
-export const ORDER_PAID_TASK_IDS = ["forward-order"] as const;
+export const ORDER_PAID_TASK_IDS = ["forward-order", "send-order-confirmation"] as const;
 
 export type OrderPaidTaskId = (typeof ORDER_PAID_TASK_IDS)[number];
 

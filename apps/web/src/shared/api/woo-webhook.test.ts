@@ -357,12 +357,15 @@ describe("handleWooWebhookRequest: fizetett rendelés → order-paid jobok (KG-7
     await handleWooWebhookRequest(await orderRequest({ topic: "order.created" }), "gamer", deps);
     await handleWooWebhookRequest(await orderRequest({ topic: "order.updated" }), "gamer", deps);
 
-    expect(trigger).toHaveBeenCalledTimes(2);
-    expect(trigger.mock.calls[0]).toEqual(trigger.mock.calls[1]);
-    expect(trigger.mock.calls[0]![2]).toEqual({
-      idempotencyKey: "forward-order:gamer:1001",
-      concurrencyKey: "gamer:1001",
-    });
+    // Webhookonként két task (forward-order, send-order-confirmation), mindkét webhookon ugyanazokkal a kulcsokkal.
+    expect(trigger).toHaveBeenCalledTimes(4);
+    expect(trigger.mock.calls.slice(0, 2)).toEqual(trigger.mock.calls.slice(2));
+    expect(trigger.mock.calls.map((call) => call[2].idempotencyKey)).toEqual([
+      "forward-order:gamer:1001",
+      "send-order-confirmation:gamer:1001",
+      "forward-order:gamer:1001",
+      "send-order-confirmation:gamer:1001",
+    ]);
   });
 
   it("a task-indítás hibájánál is 200 (fail-open), hibanaplóval, vásárlói adat nélkül", async () => {

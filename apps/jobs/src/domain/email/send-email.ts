@@ -1,5 +1,5 @@
 import { getBrandById, type Brand } from "@kg/brand-config";
-import { isEmailType, renderEmailTemplate, type EmailType } from "@kg/emails";
+import { isEmailType, isPayloadEmailType, renderEmailTemplate, type EmailType } from "@kg/emails";
 import { z } from "zod";
 
 import { getBrandEmailSenderConfig } from "../env";
@@ -84,6 +84,11 @@ export function parseSendEmailPayload(input: unknown): SendEmailInput {
 
   if (!isEmailType(parsed.data.type)) {
     throw invalidPayload(`Ismeretlen email-típus: ${parsed.data.type}`, []);
+  }
+  // A rendelés- és titkot hordozó típusok (`serverOnly`) props-a nem utazhat a Trigger.dev payloadban: ezeket a
+  // saját, adatot szerveroldalon betöltő task küldi (pl. `send-order-confirmation`).
+  if (!isPayloadEmailType(parsed.data.type)) {
+    throw invalidPayload(`Payloadból nem küldhető email-típus: ${parsed.data.type}`, []);
   }
 
   return {

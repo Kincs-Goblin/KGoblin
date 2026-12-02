@@ -165,7 +165,11 @@ export const restOrderSchema = z.object({
   total_tax: restMoneySchema,
   customer_id: z.number().int().nonnegative().default(0),
   billing: restOrderAddressSchema.optional(),
+  /** A rendelés-visszaigazoló email (KG-86) szállítási címe; a Woo-ban nincs email mezője (az itt üres marad). */
+  shipping: restOrderAddressSchema.optional(),
   payment_method: z.string().default(""),
+  /** A fizetési mód vásárlónak mutatott neve (pl. „Bankkártya”); az email-visszaigazolás (KG-86) mutatja. */
+  payment_method_title: z.string().default(""),
   transaction_id: z.string().default(""),
   line_items: z.array(restOrderLineItemSchema).default([]),
   tax_lines: z.array(restOrderTaxLineSchema).default([]),

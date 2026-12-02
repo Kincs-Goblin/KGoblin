@@ -5,7 +5,7 @@ Trigger.dev v4 (`@trigger.dev/sdk`) háttérjobok lapos szerkezetben (nincs UI, 
 | Mappa / Fájl | Tartalom |
 |---|---|
 | `trigger.config.ts` | Trigger.dev projektkonfiguráció és retry-szabályok |
-| `src/trigger/` | task-definíciók (`brand-heartbeat.ts`, `reindex-search.ts`, `issue-invoice.ts`) és központi életciklus-hookok (`init.ts`); vékonyak, a domaint és az adaptereket rakják össze |
+| `src/trigger/` | task-definíciók (`brand-heartbeat.ts`, `reindex-search.ts`, `issue-invoice.ts`, `send-email.ts`, `send-order-confirmation.ts`) és központi életciklus-hookok (`init.ts`); vékonyak, a domaint és az adaptereket rakják össze |
 | `src/domain/` | tiszta függvények és portok: env-séma (`env.ts`), idempotencia és heartbeat (`heartbeat.ts`), hibakód-katalógus (`errors/`), árazás (`pricing/`: árrés, ÁFA, kerekítés minor unitban), számlázás (`invoice/`: Billingo-port, Woo → számla leképezés, kiállítás) |
 | `src/adapters/` | külső rendszerek a portok mögött: telemetria/Sentry (`telemetry.ts`), `suppliers/<név>`, `woo`, `billingo`, `meilisearch`, `resend`, `meta` |
 
@@ -76,16 +76,43 @@ email-típus → props-séma, tárgy, sablon) renderel, és a `src/adapters/rese
   (`EMAIL.REPLAY_BLOCKED`), a kézi újraküldést kell használni. A Trigger.dev a **bukott** futás idempotencia-kulcsát
   törli (trigger.dev/docs/idempotency), így egy bizonytalan kimenetű futás után ugyanaz az esemény (pl. a Woo
   webhook újraküldése) új futást indít ugyanazzal a Resend-kulccsal: 24 órán belül a Resend dedupál, utána duplán
-  menne ki. Az eseményforrást (KG-86) úgy kell bekötni, hogy ugyanazt az eseményt ne indítsa 24 órán túl újra.
+  menne ki. Az eseményforrást ezért úgy kell bekötni, hogy ugyanazt az eseményt 24 órán túl se küldje újra: a
+  rendelés-visszaigazolás (KG-86) ezt a Woo-rendelés metájával oldja meg (lent).
 - **Payload és titok:** a payload (benne a címzett és a props) a Trigger.dev futásadataiban tárolódik és a
   dashboardon látszik (külső adatfeldolgozó). Titok (pl. jelszó-visszaállító nyers token, ADR-0016) **soha** nem
-  kerülhet bele; rendelés-emailnél a KG-86 csak hivatkozást (`orderId`) ad, a címzettet és a tartalmat a task a Woo
-  REST v3-ból olvassa.
+  kerülhet bele; rendelés-emailnél csak hivatkozás (`orderId`) megy, a címzettet és a tartalmat a task a Woo REST
+  v3-ból olvassa. A regiszter `serverOnly` típusait (`order-confirmation`, `payment-failed`, `order-shipped`,
+  `invoice-issued`, `password-reset`) a `send-email` payloadból nem fogadja el (`JOB.INVALID_PAYLOAD`); payloadból
+  csak a `notice` és az `account-welcome` küldhető.
 - **Log:** csak brand, típus, `referenceId`, Resend-azonosító, hibakód és PII-mentes ok. Címzett, tárgy, tartalom
   és API-kulcs nem kerül logba és hibaüzenetbe (teszt: `src/trigger/send-email.test.ts`).
 - **Domain és DNS (SPF, DKIM, DMARC):** `docs/process/email-dns.md`; a beállítás külső művelet, jóváhagyással.
 - **Teszt:** élő Resend nélkül, a `src/adapters/resend/fake-resend.ts` memóriabeli szerverével; a kapcsolódási
   hiba felismerését egy valós Node `fetch` is ellenőrzi zárt helyi portra.
+
+## Rendelés-visszaigazolás (`send-order-confirmation`, KG-86)
+
+- **Indító:** az `apps/web` order-paid jobjai (`order-paid-jobs.ts`) a `forward-order` mellett `{ brandId, orderId }`
+  payloaddal, `send-order-confirmation:<brand>:<orderId>` globális idempotencia-kulccsal és `<brand>:<orderId>`
+  `concurrencyKey`-jel. A task `concurrency: { perKey: 1, total: 1 }`.
+- **Feladó nélküli brand** (`email.sender` hiányzik, ma minden brand): a task a Woo hívása és küldés nélkül, hiba és
+  riasztás nélkül zár (`skipped_not_configured`). Feladóval, de hiányzó Resend-kulccsal `JOB.CONFIG_MISSING`.
+- **Menet** (`src/domain/email/order-confirmation.ts`): rendelés REST v3-mal (`getOrder`) → nem `processing` vagy
+  `completed` rendelésnél kihagyás → props a regiszter sémáján (`EMAIL.ORDER_INVALID`, ha nincs érvényes számlázási
+  email-cím, vagy a rendelésből nem állítható elő) → `sending` jelölés → küldés a `send-email` logikájával
+  (`send-email:<brand>:order-confirmation:<orderId>` Resend-kulccsal) → `sent` jelölés. Összegek: tételenként a
+  kedvezmény előtti bruttó (`subtotal + subtotal_tax`), kedvezmény, szállítási sorok, díjak; a végösszeg a Woo
+  `total`-ja. A várható szállítási idő és az elállási tájékoztató linkje a brand-config `email.deliveryEstimate` és
+  `email.withdrawalInfoUrl` mezőjéből jön; hiányukban a sor kimarad.
+- **Állapottár:** a Woo-rendelés `kg_email_order_confirmation` metája (`sending` / `not_sent` / `sent`). `sent` után
+  minden későbbi futás (újra beérkező webhook, Replay, bukott futás után új futás) küldés nélkül zár, a Resend 24 órás
+  kulcsa után is. Biztosan el nem ment levélnél (kapcsolódási hiba, 429, Resend-elutasítás, konfigurációs hiba)
+  `not_sent`, és a Trigger.dev újrapróbálhat. Bizonytalan kimenetnél (`EMAIL.SEND_UNCERTAIN`,
+  `RESEND.IDEMPOTENCY_MISMATCH`, váratlan hiba) a `sending` marad: minden későbbi futás `EMAIL.SEND_UNCERTAIN`-nel
+  riaszt, küldés nélkül. Kézi teendő: a Resend felületén ellenőrizd, kiment-e; ha nem, állítsd a metát `not_sent`-re
+  (Woo admin), és indítsd újra a futást (Replay).
+- **Log:** csak brand, rendelés-azonosító, kimenet, Resend-azonosító, hibakód és PII-mentes ok.
+- **Teszt:** `src/trigger/send-order-confirmation.test.ts` (fake Woo + fake Resend).
 
 ## Beszállítói feed-szinkron (`supplier-feed-sync`, KG-70)
 
