@@ -73,6 +73,57 @@ export const themeSchema = z.object({
   }),
 });
 
+const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Emailben csak #rrggbb szín használható");
+
+/** Email-paletta; a levelezőkliensek nem ismerik az `oklch()`-t, ezért itt hex az érték. */
+export const emailPaletteSchema = z.object({
+  background: hexColor,
+  surface: hexColor,
+  text: hexColor,
+  mutedText: hexColor,
+  primary: hexColor,
+  primaryText: hexColor,
+  border: hexColor,
+});
+
+/**
+ * Tranzakciós emailek brandadatai (KG-84). Minden mező opcionális: ami hiányzik, azt a `@kg/emails`
+ * alapértékkel pótolja (paletta a témából, logó helyett szöveges név), a jogi adatot pedig kihagyja.
+ */
+export const emailSchema = z.object({
+  /** Abszolút `https://` URL vagy a kanonikus originhez képesti `/útvonal`; PNG ajánlott (SVG-t sok kliens nem mutat). */
+  logo: z
+    .object({
+      src: z.string().regex(/^(https:\/\/|\/)[^\s"'<>]+$/, "https:// URL vagy / kezdetű útvonal"),
+      width: z.number().int().positive(),
+      height: z.number().int().positive(),
+    })
+    .optional(),
+  /** Felülírás a témából számolt palettára, sémánként. */
+  colors: z
+    .object({
+      light: emailPaletteSchema.partial().optional(),
+      dark: emailPaletteSchema.partial().optional(),
+    })
+    .optional(),
+  /** A lábléc jogi adatai (üzemeltető cég). */
+  legal: z
+    .object({
+      companyName: z.string().min(1),
+      address: z.string().min(1).optional(),
+      taxNumber: z.string().min(1).optional(),
+      registrationNumber: z.string().min(1).optional(),
+    })
+    .optional(),
+  /** Ügyfélszolgálati elérhetőség a láblécben. */
+  contact: z
+    .object({
+      email: z.email().optional(),
+      phone: z.string().min(1).optional(),
+    })
+    .optional(),
+});
+
 /**
  * Árazási szabályok (`apps/jobs` `domain/pricing`, KG-69). Minden összeg minor unitban (HUF: Ft), minden arány
  * bázispontban (10000 = 100%), egészként; float nincs. A frontend ebből nem számol árat.
@@ -243,6 +294,7 @@ export const brandSchema = z.object({
     heroCta: z.string().min(1),
     footerNote: z.string().min(1),
   }),
+  email: emailSchema.optional(),
   payments: z.array(z.enum(["stripe", "barion", "simplepay"])),
   /**
    * Megjelenítési szabályok. A ritkaság elsősorban Woo-tagből jön (`ritkasag-<szint>`); ha nincs ilyen tag,
@@ -266,6 +318,18 @@ export const brandSchema = z.object({
     index: z.string().min(1),
   }),
   /**
+   * Billingo API v3 számlázás (ADR-0015). Opcionális: amíg egy brandnek nincs beállítva, az `issue-invoice`
+   * task nem állít ki számlát (fail-closed). A kulcs értéke csak a Trigger.dev env-ben él.
+   */
+  billingo: z
+    .object({
+      /** Az API-kulcs env-változójának neve (pl. `BILLINGO_GAMER_API_KEY`), nem az értéke. */
+      apiKeyEnv: z.string().regex(/^BILLINGO_[A-Z0-9_]+_API_KEY$/),
+      /** A Billingo számlatömb (`document-blocks`) azonosítója; nem titok. */
+      blockId: z.number().int().positive(),
+    })
+    .optional(),
+  /**
    * Opcionális árazási config a háttérjobokhoz. Hiányában a brandre nem számolunk eladási árat (fail-closed:
    * a feed-szinkron nem ír árat a Woo-ba).
    */
@@ -278,6 +342,8 @@ export const brandSchema = z.object({
 });
 
 export type BrandTheme = z.infer<typeof themeSchema>;
+export type BrandEmail = z.infer<typeof emailSchema>;
+export type EmailPalette = z.infer<typeof emailPaletteSchema>;
 export type BrandPricing = z.infer<typeof pricingSchema>;
 export type BrandSupplierSync = z.infer<typeof supplierSyncSchema>;
 export type Brand = z.infer<typeof brandSchema>;

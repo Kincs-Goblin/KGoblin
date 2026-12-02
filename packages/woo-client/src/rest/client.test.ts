@@ -176,6 +176,100 @@ describe("createWooRestClient(brand)", () => {
     await expect(rest.listProducts()).rejects.toMatchObject({ code: "WOO.CONTRACT_MISMATCH" });
   });
 
+  it("a számlázáshoz szükséges rendelésmezőket (billing, tételek, kupon, szállítás, díj, adó) is validálja", async () => {
+    // Kézzel összeállított, a Woo REST v3 dokumentáció szerkezetét követő válasz; az élő HPOS-meta a KG-83-ban ellenőrizendő.
+    const rest = createRestClient({
+      baseUrl: "https://woo.example.test",
+      consumerKey: "ck",
+      consumerSecret: "cs",
+      fetch: async () =>
+        jsonResponse({
+          id: 77,
+          number: "77",
+          status: "processing",
+          currency: "HUF",
+          prices_include_tax: true,
+          date_paid: "2026-12-01T10:15:00",
+          discount_total: "786.61",
+          discount_tax: "212.39",
+          shipping_total: "1173.23",
+          shipping_tax: "316.77",
+          total: "10480",
+          total_tax: "2228.02",
+          billing: {
+            first_name: "János",
+            last_name: "Kovács",
+            company: "",
+            address_1: "Fő utca 1.",
+            address_2: "",
+            city: "Budapest",
+            state: "",
+            postcode: "1011",
+            country: "HU",
+            email: "janos@example.test",
+            phone: "",
+          },
+          payment_method: "barion",
+          line_items: [
+            {
+              id: 1,
+              name: "Gamer egérpad",
+              product_id: 10,
+              variation_id: 0,
+              quantity: 1,
+              tax_class: "",
+              subtotal: "7866.14",
+              subtotal_tax: "2123.86",
+              total: "7079.53",
+              total_tax: "1911.47",
+              taxes: [{ id: 1, total: "1911.47", subtotal: "2123.86" }],
+              sku: "KG-PAD-1",
+              price: 7079.53,
+              meta_data: [],
+            },
+          ],
+          tax_lines: [
+            {
+              id: 5,
+              rate_code: "HU-AFA-1",
+              rate_id: 1,
+              label: "ÁFA",
+              compound: false,
+              tax_total: "1911.47",
+              shipping_tax_total: "316.77",
+              rate_percent: 27,
+            },
+          ],
+          shipping_lines: [
+            {
+              id: 2,
+              method_title: "Házhozszállítás (GLS)",
+              method_id: "flat_rate",
+              total: "1173.23",
+              total_tax: "316.77",
+              taxes: [{ id: 1, total: "316.77", subtotal: "" }],
+            },
+          ],
+          fee_lines: [],
+          coupon_lines: [{ id: 3, code: "goblin10", discount: "786.61", discount_tax: "212.39" }],
+          meta_data: [{ id: 9, key: "_billing_is_company", value: "no" }],
+        }),
+    });
+
+    const order = await rest.getOrder(77);
+    expect(order?.billing?.postcode).toBe("1011");
+    expect(order?.line_items[0]?.taxes[0]).toEqual({
+      id: 1,
+      total: "1911.47",
+      subtotal: "2123.86",
+    });
+    expect(order?.tax_lines[0]?.rate_percent).toBe(27);
+    expect(order?.shipping_lines[0]?.method_title).toBe("Házhozszállítás (GLS)");
+    expect(order?.coupon_lines[0]?.code).toBe("goblin10");
+    expect(order?.fee_lines).toEqual([]);
+    expect(order?.date_paid).toBe("2026-12-01T10:15:00");
+  });
+
   it("külső HTTP címre (nem loopback) azonnal elutasítja a REST v3 klienst", () => {
     expect(() =>
       createRestClient({

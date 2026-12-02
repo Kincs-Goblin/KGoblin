@@ -17,7 +17,7 @@ apps/jobs/src/
 | `forward-order` | Woo webhook: fizetett rendelés | rendelés továbbítása a beszállítónak, a beszállítói azonosító visszaírása a Woo-rendelésbe |
 | `sync-order-status` | ütemezett vagy beszállítói webhook | szállítási státusz és csomagkövetési szám visszaírása, email a vásárlónak |
 | `issue-invoice` | Woo webhook: fizetett rendelés | Billingo-számla API v3-mal (`vendor_id` idempotenciával), számlalink visszaírása a rendelésbe |
-| `send-email` | rendelés-események | React Email sablon → Resend |
+| `send-email` | rendelés-események | `@kg/emails` sablon (`renderEmail` → HTML + plain-text) → Resend |
 | `reindex-search` | termékváltozás | Meilisearch-dokumentum frissítése a brand indexében |
 | `merchant-feed` | ütemezett | Google Merchant feed generálása brandenként |
 | `meta-capi` | rendelés-események | szerveroldali Purchase esemény, `event_id` a pixel-dedupához |
@@ -52,13 +52,16 @@ apps/jobs/src/
 
 ## Billingo
 
-A számlázás a Trigger.dev `issue-invoice` taskjában fut majd (`apps/jobs/src/adapters/billingo/`, `KG-16`), a Billingo API
-v3-mal (ADR-0015); Woo Billingo-plugint nem használunk:
+A számlázás a Trigger.dev `issue-invoice` taskjában fut (`apps/jobs/src/trigger/issue-invoice.ts`, adapter:
+`apps/jobs/src/adapters/billingo/`, logika: `apps/jobs/src/domain/invoice/`; `KG-80`), a Billingo API v3-mal
+(ADR-0015); Woo Billingo-plugint nem használunk. Részletek és meta-kulcsok: `apps/jobs/README.md`.
 
 - **Idempotencia és bizonytalan eset:** Trigger.dev kulcs (`issue-invoice:<brand>:<orderId>`) és Billingo `vendor_id`
-  egyedi kulcs; bizonytalan `POST /documents` válasz után előzetes ellenőrzés a `GET /documents/vendor/{vendor_id}`
+  egyedi kulcs (`kg-<brand>-<orderId>`); bizonytalan `POST /documents` válasz után előzetes ellenőrzés a `GET /documents/vendor/{vendor_id}`
   végponton. Ha maga a `vendor_id` lekérdezés is hibás vagy bizonytalan, nincs vak automatikus újralétrehozás:
   a rendelés `invoice_uncertain` állapotba kerül, riasztás megy, és kézi ellenőrzés következik.
+  A task rendelésenként sorosított (`concurrencyKey` `<brand>:<orderId>`, `concurrency: { perKey: 1, total: 1 }`),
+  mert a Billingo séma a `vendor_id` egyediségét nem írja elő.
 - **Céges adatok és tételek:** a Woo REST v3-ból beolvasott `kg-headless` HPOS-mezőkkel (`_billing_is_company`,
   `_billing_company_name`, `_billing_tax_number`), a kedvezményeket negatív tételként átadva.
 - **Kimenet és hibakezelés:** a `billingo_document_id` és a PDF/elérési link visszaírása a Woo-rendelésbe;

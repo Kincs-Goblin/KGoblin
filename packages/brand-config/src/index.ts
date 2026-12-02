@@ -4,6 +4,8 @@ import { brandSchema, colorTokenNames, type Brand, type BrandTheme } from "./sch
 export {
   brandSchema,
   colorTokenNames,
+  emailPaletteSchema,
+  emailSchema,
   fontKeys,
   pricingDefaults,
   pricingSchema,
@@ -12,10 +14,12 @@ export {
 } from "./schema";
 export type {
   Brand,
+  BrandEmail,
   BrandPricing,
   BrandSupplierSync,
   BrandTheme,
   ColorTokenName,
+  EmailPalette,
   FontKey,
 } from "./schema";
 
