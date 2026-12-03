@@ -62,14 +62,18 @@ export function OrderConfirmationClient({
 }: OrderConfirmationClientProps) {
   const { cart, loading: cartLoading, refreshCart } = useCart();
 
+  const brandAllowedPayments = useMemo<readonly PaymentGatewayId[]>(
+    () => brandPayments.filter((gw) => gw !== "stripe" || Boolean(stripePublishableKey)),
+    [brandPayments, stripePublishableKey],
+  );
   const availablePayments = useMemo<readonly PaymentGatewayId[]>(() => {
     // Üres kosárnál egyes Woo gatewayek elrejthetik magukat a `total === 0` miatt, ezért csak akkor
     // szűrünk a kosár `paymentMethods` listájára, ha a Woo adott vissza aktív módot vagy a kosár nem üres.
     if (cartLoading || (cart.itemsCount === 0 && cart.paymentMethods.length === 0)) {
-      return brandPayments;
+      return brandAllowedPayments;
     }
-    return brandPayments.filter((gw) => cart.paymentMethods.includes(gw));
-  }, [brandPayments, cart.itemsCount, cart.paymentMethods, cartLoading]);
+    return brandAllowedPayments.filter((gw) => cart.paymentMethods.includes(gw));
+  }, [brandAllowedPayments, cart.itemsCount, cart.paymentMethods, cartLoading]);
 
   const [order, setOrder] = useState<OrderDto | null>(
     initialState.kind === "ok" ? initialState.order : null,

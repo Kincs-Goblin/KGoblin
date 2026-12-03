@@ -282,7 +282,7 @@ describe("order-bff", () => {
           origin: "http://gamer.localhost:3000",
           cookie: `${getGuestOrderCookieName(gamerBrand.id)}=${cookie}`,
         },
-        body: JSON.stringify({ key: "wc_order_42", paymentMethod: "barion" }),
+        body: JSON.stringify({ key: "wc_order_42", paymentMethod: "simplepay" }),
       });
 
     const p1 = handleRetryOrderPayment(makeRetryReq(), "42", {
@@ -492,7 +492,7 @@ describe("order-bff", () => {
           "content-type": "application/json",
           cookie: `${getGuestOrderCookieName(gamerBrand.id)}=${cookieVal}`,
         },
-        body: JSON.stringify({ key: "wc_order_42", paymentMethod: "barion" }),
+        body: JSON.stringify({ key: "wc_order_42", paymentMethod: "simplepay" }),
       });
 
     const res1 = await handleRetryOrderPayment(makeReq(), "42", {
@@ -508,5 +508,97 @@ describe("order-bff", () => {
       getStoreClient: () => createMockStoreClient(),
     });
     expect(res2.status).toBe(200);
+  });
+
+  it("extractPaymentNextAction csak a választott gateway redirect hostjait engedi meg", () => {
+    const res = extractPaymentNextAction(
+      gamerBrand,
+      {
+        order_id: 42,
+        status: "pending",
+        order_key: "wc_order_42",
+        customer_note: "",
+        billing_address: {} as never,
+        shipping_address: {} as never,
+        payment_method: "barion",
+        payment_result: {
+          payment_status: "pending",
+          payment_details: [],
+          redirect_url: "https://hooks.stripe.com/3d_secure/test",
+        },
+        extensions: {},
+      },
+      { paymentMethod: "barion" },
+    );
+    expect(res).toEqual({ ok: false, code: "CHECKOUT.REDIRECT_NOT_ALLOWED" });
+  });
+
+  it("handleRetryOrderPayment nem küld hardcode-olt accept_terms: true-t és leképezi a hibás key/email Woo hibát", async () => {
+    const cookieVal = encodeGuestOrderCookie({
+      orderId: 42,
+      orderKey: "wc_order_42",
+      billingEmail: "elek@example.com",
+    });
+    const payOrderSpy = vi.fn(async () => ({
+      checkout: {
+        order_id: 42,
+        status: "pending",
+        order_key: "wc_order_42",
+        customer_note: "",
+        billing_address: {} as never,
+        shipping_address: {} as never,
+        payment_method: "barion",
+        payment_result: {
+          payment_status: "pending" as const,
+          payment_details: [],
+          redirect_url: "https://secure.test.barion.com/Pay?Id=1",
+        },
+        extensions: {},
+      },
+      cartToken: undefined,
+      nonce: undefined,
+    }));
+    const req1 = new NextRequest("http://gamer.localhost:3000/api/checkout/42", {
+      method: "POST",
+      headers: {
+        host: "gamer.localhost:3000",
+        origin: "http://gamer.localhost:3000",
+        "content-type": "application/json",
+        cookie: `${getGuestOrderCookieName(gamerBrand.id)}=${cookieVal}`,
+      },
+      body: JSON.stringify({ key: "wc_order_42", paymentMethod: "barion" }),
+    });
+    const res1 = await handleRetryOrderPayment(req1, "42", {
+      resolveBrand: () => gamerBrand,
+      getStoreClient: () => createMockStoreClient({ payOrder: payOrderSpy }),
+    });
+    expect(res1.status).toBe(200);
+    expect(payOrderSpy).toHaveBeenCalledTimes(1);
+    expect(
+      (payOrderSpy.mock.calls[0] as unknown as [Record<string, unknown>])[0],
+    ).not.toHaveProperty("extensions");
+
+    const { WooError } = await import("@kg/woo-client");
+    const reqBadKey = new NextRequest("http://gamer.localhost:3000/api/checkout/42", {
+      method: "POST",
+      headers: {
+        host: "gamer.localhost:3000",
+        origin: "http://gamer.localhost:3000",
+        "content-type": "application/json",
+        cookie: `${getGuestOrderCookieName(gamerBrand.id)}=${cookieVal}`,
+      },
+      body: JSON.stringify({ key: "wrong_key", paymentMethod: "barion" }),
+    });
+    const resBadKey = await handleRetryOrderPayment(reqBadKey, "42", {
+      resolveBrand: () => gamerBrand,
+      getStoreClient: () =>
+        createMockStoreClient({
+          getOrder: vi.fn(async () => {
+            throw new WooError("CHECKOUT.ORDER_NOT_FOUND", "Invalid order key", { status: 404 });
+          }),
+        }),
+    });
+    expect(resBadKey.status).toBe(404);
+    expect(await resBadKey.json()).toMatchObject({ ok: false, code: "CHECKOUT.ORDER_NOT_FOUND" });
   });
 });

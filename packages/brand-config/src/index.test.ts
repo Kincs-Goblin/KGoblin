@@ -214,6 +214,11 @@ describe("getAllowedPaymentRedirectHosts", () => {
     expect(hosts).toContain("secure.test.barion.com");
     expect(hosts).toContain("custom.gateway.hu");
     expect(hosts).not.toContain("secure.simplepay.hu");
+
+    custom.payments = ["barion", "stripe"];
+    const barionOnly = getAllowedPaymentRedirectHosts(custom, "barion");
+    expect(barionOnly).toContain("secure.barion.com");
+    expect(barionOnly).not.toContain("hooks.stripe.com");
   });
 });
 

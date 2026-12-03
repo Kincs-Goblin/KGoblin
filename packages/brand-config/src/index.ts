@@ -134,9 +134,12 @@ export const DEFAULT_PAYMENT_GATEWAY_REDIRECT_HOSTS: Record<
 
 /**
  * Visszaadja a brandhez engedélyezett fizetési `redirect_url` hostok kisbetűs listáját
- * (a brand saját domainjei + az engedélyezett gatewayek hostjai + opcionális brand override).
+ * (a brand saját domainjei + a választott vagy az összes engedélyezett gateway hostjai + opcionális brand override).
  */
-export function getAllowedPaymentRedirectHosts(brand: Brand): string[] {
+export function getAllowedPaymentRedirectHosts(
+  brand: Brand,
+  gateway?: Brand["payments"][number],
+): string[] {
   const hosts = new Set<string>();
   const addHost = (raw: string): void => {
     const normalized = normalizeDomain(raw);
@@ -160,8 +163,13 @@ export function getAllowedPaymentRedirectHosts(brand: Brand): string[] {
   if (brand.canonicalDomain) {
     addBrandDomainWithWww(brand.canonicalDomain);
   }
-  for (const gateway of brand.payments) {
-    for (const gatewayHost of DEFAULT_PAYMENT_GATEWAY_REDIRECT_HOSTS[gateway]) {
+  const targetGateways = gateway
+    ? brand.payments.includes(gateway)
+      ? [gateway]
+      : []
+    : brand.payments;
+  for (const gw of targetGateways) {
+    for (const gatewayHost of DEFAULT_PAYMENT_GATEWAY_REDIRECT_HOSTS[gw]) {
       addHost(gatewayHost);
     }
   }

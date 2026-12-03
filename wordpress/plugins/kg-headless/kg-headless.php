@@ -293,6 +293,15 @@ add_filter(
 		}
 		$fe_host   = strtolower( (string) ( wp_parse_url( $frontend, PHP_URL_HOST ) ?? '' ) );
 		$loc_host  = strtolower( (string) ( wp_parse_url( $location, PHP_URL_HOST ) ?? '' ) );
+		$wp_host   = function_exists( 'home_url' )
+			? strtolower( (string) ( wp_parse_url( home_url(), PHP_URL_HOST ) ?? '' ) )
+			: '';
+		$is_internal_target = '' === $loc_host
+			|| $loc_host === $fe_host
+			|| ( '' !== $wp_host && $loc_host === $wp_host );
+		if ( ! $is_internal_target ) {
+			return $location;
+		}
 		$is_wc_api = kg_headless_is_wc_api_request();
 		if ( ! $is_wc_api && $loc_host !== $fe_host ) {
 			return $location;

@@ -117,6 +117,35 @@ function errorResponse(
   );
 }
 
+function resolveWooAddressErrorField(
+  prefix: "billingAddress" | "shippingAddress",
+  rawDetail: string,
+): string {
+  const normalized = rawDetail.toLowerCase();
+  if (normalized.includes("postcode") || normalized.includes("postal")) {
+    return `${prefix}.postcode`;
+  }
+  if (normalized.includes("city")) {
+    return `${prefix}.city`;
+  }
+  if (normalized.includes("country")) {
+    return `${prefix}.country`;
+  }
+  if (normalized.includes("phone")) {
+    return `${prefix}.phone`;
+  }
+  if (normalized.includes("email") && prefix === "billingAddress") {
+    return `${prefix}.email`;
+  }
+  if (normalized.includes("first_name")) {
+    return `${prefix}.firstName`;
+  }
+  if (normalized.includes("last_name")) {
+    return `${prefix}.lastName`;
+  }
+  return `${prefix}.address1`;
+}
+
 function mapWooCheckoutError(
   wooCode: string | undefined,
   wooParams: Record<string, string> | undefined,
@@ -155,10 +184,12 @@ function mapWooCheckoutError(
       }
       if (wooParams) {
         if (wooParams.billing_address) {
-          fieldErrors["billingAddress.address1"] = "Kérjük, ellenőrizd a számlázási cím mezőit.";
+          const field = resolveWooAddressErrorField("billingAddress", wooParams.billing_address);
+          fieldErrors[field] = "Kérjük, ellenőrizd a számlázási cím mezőit.";
         }
         if (wooParams.shipping_address) {
-          fieldErrors["shippingAddress.address1"] = "Kérjük, ellenőrizd a szállítási cím mezőit.";
+          const field = resolveWooAddressErrorField("shippingAddress", wooParams.shipping_address);
+          fieldErrors[field] = "Kérjük, ellenőrizd a szállítási cím mezőit.";
         }
         if (wooParams.payment_method) {
           fieldErrors.paymentMethod = "A választott fizetési mód jelenleg nem érhető el.";
@@ -265,6 +296,15 @@ export async function handleSubmitCheckout(
 
   try {
     const client = (deps.getStoreClient ?? getStoreClient)(brand);
+    const cartState = await client.getCart(session);
+    if (!cartState.cart.payment_methods.includes(input.paymentMethod)) {
+      return errorResponse("CHECKOUT.VALIDATION_FAILED", {
+        fieldErrors: {
+          paymentMethod: "A választott fizetési mód jelenleg nem érhető el ehhez a kosárhoz.",
+        },
+      });
+    }
+
     const billingWoo = toWooAddress(
       input.billingAddress,
       input.isCompany ? input.companyName : undefined,
@@ -291,7 +331,9 @@ export async function handleSubmitCheckout(
       session,
     );
 
-    const extracted = extractPaymentNextAction(brand, result.checkout);
+    const extracted = extractPaymentNextAction(brand, result.checkout, {
+      paymentMethod: input.paymentMethod,
+    });
     if (!extracted.ok) {
       logCheckoutBffError(brand.id, extracted.code);
       const entry = errorCatalog[extracted.code];

@@ -55,6 +55,13 @@ const VALID_PAYLOAD = {
 
 function createMockStoreClient(overrides: Partial<StoreClient> = {}): StoreClient {
   return {
+    getCart: vi.fn(async () => ({
+      cart: {
+        payment_methods: ["barion", "stripe", "simplepay"],
+      },
+      cartToken: "t",
+      nonce: "n",
+    })),
     submitCheckout: vi.fn(async () => ({
       checkout: {
         order_id: 101,
@@ -401,5 +408,62 @@ describe("checkout-bff", () => {
       },
     );
     expect(res2.status).toBe(200);
+  });
+
+  it("elutasítja a fizetési módot, ha a kosár payment_methods listájában nem szerepel (fail-closed metszet)", async () => {
+    const cartCookie = encodeCartSession({ cartToken: "tok-cart-methods" });
+    const submitSpy = vi.fn();
+    const res = await handleSubmitCheckout(
+      makeCheckoutRequest(VALID_PAYLOAD, { cookie: cartCookie }),
+      {
+        resolveBrand: () => gamerBrand,
+        getStoreClient: () =>
+          createMockStoreClient({
+            getCart: vi.fn(async () => ({
+              cart: { payment_methods: ["simplepay"] } as never,
+              cartToken: "t",
+              nonce: "n",
+            })),
+            submitCheckout: submitSpy,
+          }),
+      },
+    );
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({
+      ok: false,
+      code: "CHECKOUT.VALIDATION_FAILED",
+      fieldErrors: {
+        paymentMethod: expect.any(String),
+      },
+    });
+    expect(submitSpy).not.toHaveBeenCalled();
+  });
+
+  it("a Woo billing_address hibarészlete alapján a konkrét mezőre képezi le a fieldErrort", async () => {
+    const cartCookie = encodeCartSession({ cartToken: "tok-postcode" });
+    const res = await handleSubmitCheckout(
+      makeCheckoutRequest(VALID_PAYLOAD, { cookie: cartCookie }),
+      {
+        resolveBrand: () => gamerBrand,
+        getStoreClient: () =>
+          createMockStoreClient({
+            submitCheckout: vi.fn(async () => {
+              throw new WooError("CHECKOUT.VALIDATION_FAILED", "Invalid billing postcode", {
+                status: 400,
+                wooCode: "rest_invalid_param",
+                wooParams: { billing_address: "Invalid postcode" },
+              });
+            }),
+          }),
+      },
+    );
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({
+      ok: false,
+      code: "CHECKOUT.VALIDATION_FAILED",
+      fieldErrors: {
+        "billingAddress.postcode": expect.any(String),
+      },
+    });
   });
 });

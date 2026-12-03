@@ -64,14 +64,49 @@ function wc_clear_notices(): void {
 	global $kg_test_notices;
 	$kg_test_notices = array();
 }
+function home_url( string $path = '' ): string {
+	return 'https://wp.example.com' . $path;
+}
+function sanitize_text_field( string $str ): string {
+	return trim( strip_tags( $str ) );
+}
+function __( string $text, string $domain = 'default' ): string {
+	return $text;
+}
+class WP_REST_Request {
+	public function __construct(
+		private string $method = 'POST',
+		private string $route = '/wc/store/v1/checkout',
+		private array $params = array(),
+	) {}
+	public function get_method(): string {
+		return $this->method;
+	}
+	public function get_route(): string {
+		return $this->route;
+	}
+	public function get_param( string $key ): mixed {
+		return $this->params[ $key ] ?? null;
+	}
+}
 
 // A `woocommerce_get_checkout_order_received_url` filter típusa miatt kell egy minimális rendelés-stub.
 class WC_Order {
+	private array $meta = array();
+	public function __construct( array $initial_meta = array() ) {
+		$this->meta = $initial_meta;
+	}
 	public function get_id(): int {
 		return 42;
 	}
 	public function get_order_key(): string {
 		return 'wc_order_abc';
+	}
+	public function get_meta( string $key, bool $single = true ): mixed {
+		return $this->meta[ $key ] ?? '';
+	}
+	public function update_meta_data( string $key, mixed $value ): void {
+		$this->meta[ $key ] = $value;
 	}
 }
 
@@ -307,6 +342,56 @@ $cart_draft_open                               = new KG_Test_Cart();
 kg_headless_maybe_clear_paid_cart_in_store_api( $cart_draft_open );
 assert_same( false, $cart_draft_open->emptied, 'checkout-draft rendelésnél a kosár megmarad' );
 assert_same( 81, $kg_mock_session_data['store_api_draft_order'], 'checkout-draft session kulcs megmarad' );
+
+echo "\n=== 6. is_wc_api (?wc-api=...) külső host és \$is_order_repay ágak ===\n";
+reset_state();
+putenv( 'KG_FRONTEND_URL=https://shop.example.com' );
+$_GET = array( 'wc-api' => 'WC_Gateway_SimplePay', 'r' => $sp_r_b64 );
+assert_same( true, kg_headless_is_wc_api_request(), '?wc-api=... query paraméter felismerve' );
+assert_same(
+	'https://secure.barion.com/Pay?Id=123',
+	$wp_redirect_filter( 'https://secure.barion.com/Pay?Id=123' ),
+	'wp_redirect külső fizetési hostot ?wc-api= mellett sem módosít'
+);
+assert_same(
+	'https://shop.example.com/penztar?payment_error=cancelled&transactionId=554433',
+	$wp_redirect_filter( 'https://wp.example.com/penztar/' ),
+	'wp_redirect ?wc-api= mellett átírja a belső WP redirectet'
+);
+$_GET = array();
+
+$fields_file = file_exists( __DIR__ . '/../plugins/kg-headless/includes/class-kg-checkout-fields.php' )
+	? __DIR__ . '/../plugins/kg-headless/includes/class-kg-checkout-fields.php'
+	: '/var/www/html/wp-content/plugins/kg-headless/includes/class-kg-checkout-fields.php';
+require_once $fields_file;
+
+// 6a. Új checkoutnál accept_terms nélkül hibát dob
+$new_order_thrown = false;
+try {
+	\KG_Headless\Checkout_Fields::validate_and_save_store_api_checkout(
+		new WC_Order(),
+		new WP_REST_Request( 'POST', '/wc/store/v1/checkout', array() )
+	);
+} catch ( \Throwable $e ) {
+	$new_order_thrown = true;
+}
+assert_same( true, $new_order_thrown, 'Új checkoutnál accept_terms nélkül hibát dob' );
+
+// 6b. Repay (/wc/store/v1/checkout/42) már elfogadott nyilatkozattal accept_terms és company payload nélkül is átmegy
+$repay_order = new WC_Order(
+	array(
+		'_hu_accepted_terms_privacy'      => 'yes',
+		'_hu_accepted_payment_obligation' => 'yes',
+		'_billing_is_company'             => 'yes',
+		'_billing_company_name'           => 'Minta Kft.',
+		'_billing_tax_number'             => '12345678-2-42',
+	)
+);
+\KG_Headless\Checkout_Fields::validate_and_save_store_api_checkout(
+	$repay_order,
+	new WP_REST_Request( 'POST', '/wc/store/v1/checkout/42', array() )
+);
+assert_same( 'Minta Kft.', $repay_order->get_meta( '_billing_company_name', true ), 'Repay megőrzi a mentett cégnevet' );
 
 if ( $failures > 0 ) {
 	echo "\nÖSSZESÍTÉS: {$failures} teszt ELBUKOTT!\n";
