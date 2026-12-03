@@ -86,15 +86,19 @@ export function CheckoutForm({
   const [companyName, setCompanyName] = useState("");
   const [taxNumber, setTaxNumber] = useState("");
   const [customerNote, setCustomerNote] = useState("");
+  const brandAllowedPayments = useMemo<readonly PaymentGatewayId[]>(
+    () => brandPayments.filter((gw) => gw !== "stripe" || Boolean(stripePublishableKey)),
+    [brandPayments, stripePublishableKey],
+  );
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<PaymentGatewayId>(
-    brandPayments[0] ?? "barion",
+    brandAllowedPayments[0] ?? "barion",
   );
   const availablePayments = useMemo<readonly PaymentGatewayId[]>(() => {
-    if (loading) return brandPayments;
-    // A forrás a Woo Store API `payment_methods` listája; a `brandPayments` a sorrendet és a branden
-    // engedélyezett kört adja. Ha nincs metszet, fail-closed módon semmit nem kínálunk fel.
-    return brandPayments.filter((gw) => cart.paymentMethods.includes(gw));
-  }, [brandPayments, cart.paymentMethods, loading]);
+    if (loading) return brandAllowedPayments;
+    // A forrás a Woo Store API `payment_methods` listája; a `brandAllowedPayments` a sorrendet és a
+    // branden engedélyezett (és konfigurált) kört adja. Ha nincs metszet, fail-closed módon semmit nem kínálunk fel.
+    return brandAllowedPayments.filter((gw) => cart.paymentMethods.includes(gw));
+  }, [brandAllowedPayments, cart.paymentMethods, loading]);
   const paymentMethod = availablePayments.includes(selectedPaymentMethod)
     ? selectedPaymentMethod
     : (availablePayments[0] ?? selectedPaymentMethod);

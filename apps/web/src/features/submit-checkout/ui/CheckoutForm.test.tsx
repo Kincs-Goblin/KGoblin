@@ -85,4 +85,14 @@ describe("CheckoutForm fizetési mód szűrés (Woo payment_methods ∩ brand.pa
     expect(radios).toHaveLength(1);
     expect(screen.getByRole("radio", { name: /Barion/ })).toBeChecked();
   });
+
+  it("stripePublishableKey nélkül a Stripe opciót sem kínálja fel", () => {
+    mockNonEmptyCart(["stripe", "barion"]);
+    render(<CheckoutForm brandPayments={["stripe", "barion"]} />);
+
+    const radios = screen.getAllByRole("radio");
+    expect(radios).toHaveLength(1);
+    expect(screen.getByRole("radio", { name: /Barion/ })).toBeChecked();
+    expect(screen.queryByRole("radio", { name: /Stripe|Bankkártya/i })).not.toBeInTheDocument();
+  });
 });

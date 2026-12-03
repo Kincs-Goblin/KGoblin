@@ -30,6 +30,7 @@ import {
   paymentDataItemSchema,
   paymentGatewaySchema,
   type OrderDto,
+  type PaymentGatewayId,
   type PaymentNextActionDto,
 } from "../model/types";
 
@@ -173,11 +174,17 @@ function errorResponse(code: ErrorCode, headers?: Record<string, string>): NextR
 export function extractPaymentNextAction(
   brand: Brand,
   checkout: StoreCheckoutResponse,
-  options?: { allowLocalHttp?: boolean },
+  options?: { allowLocalHttp?: boolean; paymentMethod?: PaymentGatewayId },
 ): { ok: true; nextAction: PaymentNextActionDto } | { ok: false; code: ErrorCode } {
   const redirectUrl = checkout.payment_result?.redirect_url ?? "";
   if (redirectUrl) {
-    const allowedHosts = getAllowedPaymentRedirectHosts(brand);
+    const parsedGateway = paymentGatewaySchema.safeParse(
+      options?.paymentMethod ?? checkout.payment_method,
+    );
+    const allowedHosts = getAllowedPaymentRedirectHosts(
+      brand,
+      parsedGateway.success ? parsedGateway.data : undefined,
+    );
     if (!isRedirectUrlAllowedForHosts(redirectUrl, allowedHosts, options)) {
       return { ok: false, code: "CHECKOUT.REDIRECT_NOT_ALLOWED" };
     }
@@ -497,15 +504,11 @@ export async function handleRetryOrderPayment(
       ...(bodyResult.data.paymentData ? { payment_data: bodyResult.data.paymentData } : {}),
       billing_address: existingOrder.billing_address,
       shipping_address: existingOrder.shipping_address,
-      extensions: {
-        kg_headless: {
-          accept_terms: true,
-          accept_payment_obligation: true,
-        },
-      },
     });
 
-    const extracted = extractPaymentNextAction(brand, result.checkout);
+    const extracted = extractPaymentNextAction(brand, result.checkout, {
+      paymentMethod: bodyResult.data.paymentMethod,
+    });
     if (!extracted.ok) {
       logOrderBffError(brand.id, extracted.code);
       return errorResponse(extracted.code);
