@@ -37,6 +37,8 @@ function createLazyFixtureStoreClient(brandId: string): StoreClient {
     updateCustomer: async (input, session) => (await getClient()).updateCustomer(input, session),
     getCheckout: async (session) => (await getClient()).getCheckout(session),
     submitCheckout: async (input, session) => (await getClient()).submitCheckout(input, session),
+    getOrder: async (input) => (await getClient()).getOrder(input),
+    payOrder: async (input, session) => (await getClient()).payOrder(input, session),
   };
 }
 

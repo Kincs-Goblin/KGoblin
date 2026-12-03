@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { Brand } from "@kg/brand-config";
 import { z } from "zod";
 
 import { FIXTURES_IN_PRODUCTION_MESSAGE, isFixtureModeForbidden } from "./env-guards";
@@ -40,3 +41,18 @@ export const serverEnv = parseServerEnv({
   ...process.env,
   NEXT_PUBLIC_APP_ENV: process.env.NEXT_PUBLIC_APP_ENV,
 });
+
+/**
+ * Statikusan is hivatkozott publikus Stripe kulcsok: így a Next.js/OpenNext build-idejű beégetése
+ * és a Cloudflare Workers futásidejű `vars` környezete is működik.
+ */
+const STATIC_PUBLIC_STRIPE_KEYS: Record<string, string | undefined> = {
+  NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY_GAMER: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY_GAMER,
+};
+
+export function getBrandStripePublishableKey(brand: Brand): string | undefined {
+  const envKey = brand.stripePublishableKeyEnv;
+  if (!envKey) return undefined;
+  const trimmed = process.env[envKey]?.trim() || STATIC_PUBLIC_STRIPE_KEYS[envKey]?.trim();
+  return trimmed ? trimmed : undefined;
+}

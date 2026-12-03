@@ -74,6 +74,41 @@ export const errorCatalog = {
     retryable: false,
     message: "A fizetés nem sikerült. Próbáld újra vagy válassz másik fizetési módot.",
   },
+  "CHECKOUT.REDIRECT_NOT_ALLOWED": {
+    status: 502,
+    retryable: false,
+    message: "A fizetési átirányítás célcíme nem engedélyezett.",
+  },
+  "CHECKOUT.IN_PROGRESS": {
+    status: 409,
+    retryable: false,
+    message: "A fizetés feldolgozása már folyamatban van. Kérjük, várj egy pillanatot.",
+  },
+  "CHECKOUT.ORDER_ALREADY_PAID": {
+    status: 409,
+    retryable: false,
+    message: "Ez a rendelés már ki van fizetve, vagy jelenleg nem igényel új fizetést.",
+  },
+  "CHECKOUT.TERMS_NOT_ACCEPTED": {
+    status: 400,
+    retryable: false,
+    message: "A rendelés leadásához el kell fogadnod az ÁSZF-et és az adatkezelési tájékoztatót.",
+  },
+  "CHECKOUT.PAYMENT_OBLIGATION_NOT_ACCEPTED": {
+    status: 400,
+    retryable: false,
+    message: "A rendelés leadásához el kell fogadnod a fizetési kötelezettséget.",
+  },
+  "CHECKOUT.INVALID_TAX_NUMBER": {
+    status: 400,
+    retryable: false,
+    message: "Érvénytelen magyar adószám (elvárt formátum: 12345678-2-42 vagy 11 számjegy).",
+  },
+  "CHECKOUT.ORDER_NOT_FOUND": {
+    status: 404,
+    retryable: false,
+    message: "A keresett rendelés nem található, vagy az adatok nem egyeznek.",
+  },
   "WEBHOOK.INVALID_SIGNATURE": {
     status: 401,
     retryable: false,

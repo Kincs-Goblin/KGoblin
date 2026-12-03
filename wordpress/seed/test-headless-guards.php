@@ -17,6 +17,7 @@ define( 'ABSPATH', __DIR__ . '/' );
 // Minimális WP-stubok: a plugin betöltéskor csak hookokat regisztrál.
 $kg_test_options  = array();
 $kg_test_env_type = 'production';
+$kg_test_notices  = array();
 
 function plugin_dir_path( string $file ): string {
 	return dirname( $file ) . '/';
@@ -45,6 +46,23 @@ function untrailingslashit( string $value ): string {
 function wp_get_environment_type(): string {
 	global $kg_test_env_type;
 	return $kg_test_env_type;
+}
+function wp_parse_url( string $url, int $component = -1 ): mixed {
+	return parse_url( $url, $component );
+}
+function wp_unslash( mixed $value ): mixed {
+	return is_string( $value ) ? stripslashes( $value ) : $value;
+}
+function wc_get_notices( string $notice_type = '' ): array {
+	global $kg_test_notices;
+	if ( '' === $notice_type ) {
+		return $kg_test_notices;
+	}
+	return $kg_test_notices[ $notice_type ] ?? array();
+}
+function wc_clear_notices(): void {
+	global $kg_test_notices;
+	$kg_test_notices = array();
 }
 
 // A `woocommerce_get_checkout_order_received_url` filter típusa miatt kell egy minimális rendelés-stub.
@@ -79,9 +97,10 @@ function assert_same( mixed $expected, mixed $actual, string $label ): void {
 }
 
 function reset_state(): void {
-	global $kg_test_options, $kg_test_env_type;
+	global $kg_test_options, $kg_test_env_type, $kg_test_notices;
 	$kg_test_options  = array();
 	$kg_test_env_type = 'production';
+	$kg_test_notices  = array();
 	putenv( 'KG_FRONTEND_URL' );
 	putenv( 'KG_ALLOW_LOCAL_WEBHOOKS' );
 }
@@ -133,6 +152,161 @@ assert_same( false, kg_headless_allows_local_webhooks(), 'local, opt-in nélkül
 reset_state();
 assert_same( true, kg_headless_is_local_webhook_host( ' Host.Docker.Internal ' ), 'host.docker.internal lokális host' );
 assert_same( false, kg_headless_is_local_webhook_host( 'example.com' ), 'Külső host nem lokális' );
+
+echo "\n=== 4. allowed_redirect_hosts és fizetési hiba-notice továbbítás (ADR-0017) ===\n";
+$allowed_hosts_filter = kg_test_hook( 'allowed_redirect_hosts' );
+
+reset_state();
+assert_same( array( 'example.com' ), $allowed_hosts_filter( array( 'example.com' ) ), 'Konfig nélkül a lista változatlan' );
+
+reset_state();
+putenv( 'KG_FRONTEND_URL=https://Shop.Example.com:3000/' );
+assert_same( array( 'example.com', 'shop.example.com' ), $allowed_hosts_filter( array( 'example.com' ) ), 'Storefront host hozzáadva kisbetűsen' );
+assert_same( array( 'shop.example.com' ), $allowed_hosts_filter( array( 'shop.example.com' ) ), 'Nem duplikálja a már meglévő hostot' );
+
+reset_state();
+assert_same( 'https://shop.example.com/penztar', kg_headless_append_payment_notices_to_redirect( 'https://shop.example.com/penztar' ), 'Notice nélkül a redirect URL változatlan' );
+
+reset_state();
+$kg_test_notices['error'] = array(
+	array( 'notice' => '<strong>Hiba:</strong> Sikertelen fizetés (transactionId: sp_tx_98765).' ),
+);
+$redirected = kg_headless_append_payment_notices_to_redirect( 'https://shop.example.com/penztar', array() );
+assert_same( 'https://shop.example.com/penztar?payment_error=declined&transactionId=sp_tx_98765', $redirected, 'Zárt hibakód + SimplePay transactionId, nyers szöveg nélkül' );
+assert_same( array(), $kg_test_notices, 'Notice-ok törölve a továbbítás után' );
+
+reset_state();
+// SimplePay v2.1 base64 `r` paraméter (`{"e":"CANCEL","t":554433}`)
+$sp_r_b64   = base64_encode( '{"e":"CANCEL","t":554433}' );
+$sp_url     = kg_headless_append_payment_notices_to_redirect( 'https://shop.example.com/penztar', array( 'r' => $sp_r_b64 ) );
+assert_same( 'https://shop.example.com/penztar?payment_error=cancelled&transactionId=554433', $sp_url, 'SimplePay base64 r paraméterből cancelled + transactionId' );
+
+reset_state();
+// Belső WP cancel URL (`?wc-api=...` fázisban `wp_redirect`-en át) -> Next.js `/penztar?payment_error=cancelled`
+putenv( 'KG_FRONTEND_URL=https://shop.example.com' );
+$_GET = array( 'wc-api' => 'wc_gateway_barion_return_from_payment' );
+$wp_redirect_filter = kg_test_hook( 'wp_redirect' );
+assert_same(
+	'https://shop.example.com/penztar?payment_error=cancelled',
+	$wp_redirect_filter( 'https://wp.example.com/kosar/?cancel_order=true&order=wc_order_abc&order_id=42' ),
+	'wp_redirect átírja a belső WP cancel_order URL-t a Next.js /penztar oldalra'
+);
+$_GET = array();
+
+reset_state();
+// Pretty permalink `/wc-api/...` útvonalon érkező SimplePay return + `r` paraméter
+putenv( 'KG_FRONTEND_URL=https://shop.example.com' );
+$_SERVER['REQUEST_URI'] = '/wc-api/wc_simplepay_return/?r=' . rawurlencode( $sp_r_b64 );
+$_GET                   = array( 'r' => $sp_r_b64 );
+assert_same(
+	'https://shop.example.com/penztar?payment_error=cancelled&transactionId=554433',
+	$wp_redirect_filter( 'https://wp.example.com/penztar/' ),
+	'wp_redirect pretty /wc-api/ REQUEST_URI mellett is átírja és átviszi a SimplePay paramétert'
+);
+unset( $_SERVER['REQUEST_URI'] );
+$_GET = array();
+
+reset_state();
+// Nagybetűs magyar ékezetes notice szöveg (`ELUTASÍTVA` / `IDŐTÚLLÉPÉS`)
+$kg_test_notices['error'] = array( array( 'notice' => 'A tranzakció IDŐTÚLLÉPÉS miatt megszakadt.' ) );
+assert_same(
+	'https://shop.example.com/penztar?payment_error=timeout',
+	kg_headless_append_payment_notices_to_redirect( 'https://shop.example.com/penztar', array() ),
+	'UTF-8 nagybetűs ékezetes szöveg (IDŐTÚLLÉPÉS) helyesen felismerve'
+);
+
+echo "\n=== 5. Store API kosárürítés kifizetett order_awaiting_payment után (M1) ===\n";
+if ( ! defined( 'REST_REQUEST' ) ) {
+	define( 'REST_REQUEST', true );
+}
+$kg_mock_session_data = array();
+$kg_mock_orders       = array();
+
+class KG_Test_Session {
+	public function get( string $key ): mixed {
+		global $kg_mock_session_data;
+		return $kg_mock_session_data[ $key ] ?? null;
+	}
+	public function set( string $key, mixed $val ): void {
+		global $kg_mock_session_data;
+		$kg_mock_session_data[ $key ] = $val;
+	}
+}
+class KG_Test_Cart {
+	public bool $emptied = false;
+	public string $hash  = 'hash_abc';
+	public function is_empty(): bool {
+		return $this->emptied;
+	}
+	public function get_cart_hash(): string {
+		return $this->hash;
+	}
+	public function empty_cart(): void {
+		$this->emptied = true;
+	}
+}
+class KG_Test_Await_Order {
+	public function __construct( private string $status, private string $hash ) {}
+	public function get_status(): string {
+		return $this->status;
+	}
+	public function has_cart_hash( string $h ): bool {
+		return $this->hash === $h;
+	}
+}
+function WC(): object {
+	static $wc = null;
+	if ( null === $wc ) {
+		$wc = (object) array(
+			'session' => new KG_Test_Session(),
+			'cart'    => null,
+		);
+	}
+	return $wc;
+}
+function wc_get_order( int $id ): mixed {
+	global $kg_mock_orders;
+	return $kg_mock_orders[ $id ] ?? false;
+}
+
+// 5a. Pending rendelésnél a kosár NEM ürül
+$kg_mock_session_data['order_awaiting_payment'] = 77;
+$kg_mock_orders[77]                             = new KG_Test_Await_Order( 'pending', 'hash_abc' );
+$cart_pending                                   = new KG_Test_Cart();
+kg_headless_maybe_clear_paid_cart_in_store_api( $cart_pending );
+assert_same( false, $cart_pending->emptied, 'Pending rendelésnél a kosár megmarad' );
+
+// 5b. Eltérő cart_hash (új kosár) esetén a kosár NEM ürül, de a régi order_awaiting_payment törlődik
+$kg_mock_session_data['order_awaiting_payment'] = 78;
+$kg_mock_orders[78]                             = new KG_Test_Await_Order( 'processing', 'old_hash' );
+$cart_newer                                     = new KG_Test_Cart();
+kg_headless_maybe_clear_paid_cart_in_store_api( $cart_newer );
+assert_same( false, $cart_newer->emptied, 'Új kosár (eltérő cart_hash) nem törlődik' );
+assert_same( null, $kg_mock_session_data['order_awaiting_payment'], 'order_awaiting_payment törölve eltérő hash mellett is' );
+
+// 5c. Kifizetett (processing) rendelésnél egyező cart_hash mellett a kosár kiürül
+$kg_mock_session_data['order_awaiting_payment'] = 79;
+$kg_mock_orders[79]                             = new KG_Test_Await_Order( 'processing', 'hash_abc' );
+$cart_paid                                      = new KG_Test_Cart();
+kg_headless_maybe_clear_paid_cart_in_store_api( $cart_paid );
+assert_same( true, $cart_paid->emptied, 'Processing rendelésnél egyező cart_hash mellett a kosár kiürül' );
+assert_same( null, $kg_mock_session_data['order_awaiting_payment'], 'order_awaiting_payment törölve kosárürítés után' );
+
+// 5d. Store API draft order (`store_api_draft_order`) kifizetése után is ürül a kosár
+$kg_mock_session_data['store_api_draft_order'] = 80;
+$kg_mock_orders[80]                            = new KG_Test_Await_Order( 'processing', 'hash_abc' );
+$cart_draft_paid                               = new KG_Test_Cart();
+kg_headless_maybe_clear_paid_cart_in_store_api( $cart_draft_paid );
+assert_same( true, $cart_draft_paid->emptied, 'store_api_draft_order kifizetése után egyező hashnél a kosár kiürül' );
+assert_same( null, $kg_mock_session_data['store_api_draft_order'], 'store_api_draft_order törölve kosárürítés után' );
+
+// 5e. `checkout-draft` státuszú `store_api_draft_order` megmarad (nem törli a draft kulcsot)
+$kg_mock_session_data['store_api_draft_order'] = 81;
+$kg_mock_orders[81]                            = new KG_Test_Await_Order( 'checkout-draft', 'hash_abc' );
+$cart_draft_open                               = new KG_Test_Cart();
+kg_headless_maybe_clear_paid_cart_in_store_api( $cart_draft_open );
+assert_same( false, $cart_draft_open->emptied, 'checkout-draft rendelésnél a kosár megmarad' );
+assert_same( 81, $kg_mock_session_data['store_api_draft_order'], 'checkout-draft session kulcs megmarad' );
 
 if ( $failures > 0 ) {
 	echo "\nÖSSZESÍTÉS: {$failures} teszt ELBUKOTT!\n";

@@ -9,6 +9,7 @@ import productsJson from "../../test/fixtures/products.json";
 import { storeApiHandlers } from "../../test/msw";
 import { isWooError } from "../errors";
 import { createStoreClient, createWooClient } from "./client";
+import { isRedirectUrlAllowedForHosts, paymentResultSchema } from "./schemas";
 
 const server = setupServer(...storeApiHandlers);
 
@@ -569,5 +570,224 @@ describe("createWooClient(brand) + MSW Store API", () => {
     expect(await client.resolveSlugRedirect("product", "server-error")).toBeNull();
     expect(await client.resolveSlugRedirect("product", "offline")).toBeNull();
     expect(await client.resolveSlugRedirect("product", "   ")).toBeNull();
+  });
+
+  it("payment_result.redirect_url csak https (vagy helyi http://*.localhost) URL-t fogad el és hostlistával ellenőrizhető", async () => {
+    const { isRedirectUrlAllowedForHosts, isSafeRedirectUrlProtocol, paymentResultSchema } =
+      await import("./schemas");
+
+    expect(isSafeRedirectUrlProtocol("https://secure.barion.com/Pay?Id=123", false)).toBe(true);
+    expect(isSafeRedirectUrlProtocol("https://user:pass@secure.barion.com/Pay", false)).toBe(false);
+    expect(isSafeRedirectUrlProtocol("http://secure.barion.com/Pay?Id=123", false)).toBe(false);
+    expect(isSafeRedirectUrlProtocol("javascript:alert(1)", true)).toBe(false);
+    expect(
+      isSafeRedirectUrlProtocol("http://gamer.localhost:3000/rendeles-visszaigazolas/1", false),
+    ).toBe(false);
+    expect(
+      isSafeRedirectUrlProtocol("http://gamer.localhost:3000/rendeles-visszaigazolas/1", true),
+    ).toBe(true);
+
+    expect(
+      paymentResultSchema.safeParse({
+        payment_status: "pending",
+        redirect_url: "http://evil.example/phish",
+      }).success,
+    ).toBe(false);
+
+    expect(
+      isRedirectUrlAllowedForHosts("https://secure.barion.com/Pay?Id=123", [
+        "gamer.localhost",
+        "secure.barion.com",
+      ]),
+    ).toBe(true);
+    expect(
+      isRedirectUrlAllowedForHosts("https://evil.example/Pay?Id=123", [
+        "gamer.localhost",
+        "secure.barion.com",
+      ]),
+    ).toBe(false);
+  });
+
+  it("getOrder és payOrder lekéri a rendelést és újrapróbálja a fizetést a Store API-n", async () => {
+    const requests: Array<{ url: string; method: string }> = [];
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      requests.push({ url, method: init?.method ?? "GET" });
+      if (url.includes("/wc/store/v1/order/42")) {
+        return jsonResponse({
+          id: 42,
+          status: "pending",
+          order_key: "wc_order_abc",
+          needs_payment: true,
+          needs_shipping: true,
+          payment_method: "barion",
+          billing_address: { email: "vevo@example.com" },
+          shipping_address: {},
+          items: [],
+          totals: {
+            total_shipping: null,
+            total_price: "12990",
+            currency_code: "HUF",
+            currency_minor_unit: 0,
+          },
+        });
+      }
+      if (url.includes("/wc/store/v1/order/99")) {
+        return jsonResponse(
+          {
+            code: "woocommerce_rest_invalid_billing_email",
+            message: "Invalid billing email provided.",
+          },
+          401,
+        );
+      }
+      if (url.includes("/wc/store/v1/checkout/42")) {
+        return jsonResponse({
+          order_id: 42,
+          status: "pending",
+          order_key: "wc_order_abc",
+          billing_address: { email: "vevo@example.com" },
+          shipping_address: {},
+          payment_method: "simplepay",
+          payment_result: {
+            payment_status: "pending",
+            payment_details: [],
+            redirect_url: "https://sandbox.simplepay.hu/pay/42",
+          },
+        });
+      }
+      return jsonResponse({ code: "not_found" }, 404);
+    });
+
+    const client = createStoreClient({ baseUrl: "https://woo.example.test", fetch: fetchMock });
+
+    const order = await client.getOrder({
+      orderId: 42,
+      key: "wc_order_abc",
+      billingEmail: "vevo@example.com",
+    });
+    expect(order.id).toBe(42);
+    expect(order.needs_payment).toBe(true);
+    expect(requests[0]?.url).toContain("key=wc_order_abc");
+    expect(requests[0]?.url).toContain("billing_email=vevo%40example.com");
+
+    const retried = await client.payOrder(
+      {
+        orderId: 42,
+        key: "wc_order_abc",
+        billingEmail: "vevo@example.com",
+        payment_method: "simplepay",
+        billing_address: {
+          first_name: "Elek",
+          last_name: "Teszt",
+          address_1: "Kossuth utca 1.",
+          city: "Budapest",
+          postcode: "1053",
+          country: "HU",
+          email: "vevo@example.com",
+        },
+        shipping_address: {
+          first_name: "Elek",
+          last_name: "Teszt",
+          address_1: "Kossuth utca 1.",
+          city: "Budapest",
+          postcode: "1053",
+          country: "HU",
+        },
+      },
+      { cartToken: "tok", nonce: "n" },
+    );
+    expect(retried.checkout.payment_result?.redirect_url).toBe(
+      "https://sandbox.simplepay.hu/pay/42",
+    );
+    expect(requests[1]?.method).toBe("POST");
+
+    await expect(
+      client.getOrder({ orderId: 99, key: "wc_order_abc", billingEmail: "wrong@example.com" }),
+    ).rejects.toMatchObject({ code: "CHECKOUT.ORDER_NOT_FOUND", status: 401 });
+  });
+
+  it("kezeli a GET /checkout null payment_result / üres payment_status válaszát és a 400-as failure CheckoutSchema választ (M5)", async () => {
+    let mode: "draft" | "failed_payment" = "draft";
+    const fetchMock = vi.fn(async () => {
+      if (mode === "draft") {
+        return jsonResponse({
+          order_id: 12,
+          status: "checkout-draft",
+          order_key: "",
+          billing_address: {},
+          shipping_address: {},
+          payment_method: "",
+          payment_result: { payment_status: "", payment_details: [], redirect_url: "" },
+        });
+      }
+      return jsonResponse(
+        {
+          order_id: 12,
+          status: "failed",
+          order_key: "wc_order_fail",
+          billing_address: {},
+          shipping_address: {},
+          payment_method: "stripe",
+          payment_result: { payment_status: "failure", payment_details: [], redirect_url: "" },
+        },
+        400,
+      );
+    });
+
+    const client = createStoreClient({ baseUrl: "https://woo.example.test", fetch: fetchMock });
+    const draft = await client.getCheckout({ cartToken: "tok", nonce: "n" });
+    expect(draft.checkout.payment_result?.payment_status).toBe("");
+
+    mode = "failed_payment";
+    await expect(
+      client.submitCheckout(
+        {
+          billing_address: {
+            first_name: "A",
+            last_name: "B",
+            address_1: "Utca 1.",
+            city: "Bp",
+            postcode: "1053",
+            country: "HU",
+          },
+          shipping_address: {
+            first_name: "A",
+            last_name: "B",
+            address_1: "Utca 1.",
+            city: "Bp",
+            postcode: "1053",
+            country: "HU",
+          },
+          payment_method: "stripe",
+        },
+        { cartToken: "tok", nonce: "n" },
+      ),
+    ).rejects.toMatchObject({ code: "CHECKOUT.PAYMENT_DECLINED", status: 400 });
+  });
+
+  it("elfogadja a Stripe 3DS relatív #confirm-pi-... fragment redirect_url-t, de elutasítja a veszélyes sémákat", () => {
+    const parsed = paymentResultSchema.safeParse({
+      payment_status: "pending",
+      payment_details: [{ key: "payment_intent_secret", value: "pi_sec_123" }],
+      redirect_url: "#confirm-pi-pi_123:https%3A%2F%2Fexample.com",
+    });
+    expect(parsed.success).toBe(true);
+    expect(isRedirectUrlAllowedForHosts("#confirm-pi-pi_123", ["gamer.localhost"])).toBe(true);
+
+    expect(
+      paymentResultSchema.safeParse({
+        payment_status: "pending",
+        payment_details: [],
+        redirect_url: "javascript:alert(1)",
+      }).success,
+    ).toBe(false);
+    expect(
+      paymentResultSchema.safeParse({
+        payment_status: "pending",
+        payment_details: [],
+        redirect_url: "#bad<script>",
+      }).success,
+    ).toBe(false);
   });
 });

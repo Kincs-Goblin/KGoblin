@@ -1,7 +1,7 @@
 import "server-only";
 
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-import type { NextRequest } from "next/server";
+import type { NextRequest, NextResponse } from "next/server";
 import type { z } from "zod";
 
 /** A `wrangler.jsonc` `ratelimits` bindingjának neve és ablaka (ADR-0018); a kettőnek egyeznie kell. */
@@ -89,19 +89,37 @@ export function isSecureBffCookie(request: NextRequest, override?: boolean): boo
   return forwardedProto === "https" || request.nextUrl.protocol === "https:";
 }
 
+export function getCartCookieName(brandId: string): string {
+  return `kg_${brandId}_cart`;
+}
+
+export function clearCartCookie(response: NextResponse, brandId: string, secure: boolean): void {
+  response.cookies.set(getCartCookieName(brandId), "", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure,
+    path: "/",
+    maxAge: 0,
+  });
+}
+
 /**
  * A rate limit kulcsához használt kliens-IP. Élesben csak a Cloudflare által beállított
  * `cf-connecting-ip` hiteles; a hamisítható `x-forwarded-for` és a közös `local` vödör kizárólag
  * helyi környezetben használható. Hiányzó IP-nél a kérések egy közös `unknown` vödörbe esnek
  * (fail-closed: inkább korlátozunk, mint hogy kulcs nélkül átengedjünk).
  */
-export function getBffClientIp(request: NextRequest): string {
-  const cfIp = request.headers.get("cf-connecting-ip")?.trim();
+export function getClientIpFromHeaders(headers: Headers): string {
+  const cfIp = headers.get("cf-connecting-ip")?.trim();
   if (cfIp) return cfIp;
   if (process.env.NEXT_PUBLIC_APP_ENV !== "local") return "unknown";
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
   if (forwarded) return forwarded;
   return "local";
+}
+
+export function getBffClientIp(request: NextRequest): string {
+  return getClientIpFromHeaders(request.headers);
 }
 
 function checkMemoryRateLimit(

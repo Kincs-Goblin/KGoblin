@@ -51,8 +51,11 @@ A `kg-headless` a KGoblin multi-brand platform saját WordPress / WooCommerce b�
 |---|---|---|---|---|
 | WooCommerce | `woocommerce` | `11.3.0` | aktív (`setup.ps1`/`setup.sh`) | Alap kereskedelmi motor, Store API, REST v3, HPOS |
 | Redis Object Cache | `redis-cache` | `3.0.0` | aktív (`setup.ps1`/`setup.sh`) | Object cache a gyors Store API és REST válaszokhoz |
-| WooCommerce Stripe Gateway | `woocommerce-gateway-stripe` | `11.2.0` | tervezett (`KG-13`, ADR-0017) | Stripe UPE (kártya, Wallet) Store API-val és `@stripe/stripe-js`-szel |
-| Pay via Barion for WooCommerce | `pay-via-barion-for-woocommerce` | `3.10.2` | tervezett (`KG-13`, ADR-0017) | Barion átirányításos fizetés és IPN (`/?wc-api=wc_gateway_barion`) |
-| Payment Gateway for SimplePay | `wpxpert-payment-gateway-for-simplepay` | `0.2.1` | tervezett (`KG-13`, ADR-0017) | OTP SimplePay v2.1 kártya (`simplepay`) és azonnali átutalás (`simplepay_wire`) |
+| WooCommerce Stripe Gateway | `woocommerce-gateway-stripe` | `11.2.0` | aktív (`setup.ps1`/`setup.sh`, ADR-0017) | Stripe UPE (kártya, Wallet) Store API-val és `@stripe/stripe-js`-szel |
+| Pay via Barion for WooCommerce | `pay-via-barion-for-woocommerce` | `3.10.2` | aktív (`setup.ps1`/`setup.sh`, ADR-0017) | Barion átirányításos fizetés és IPN (`/?wc-api=wc_gateway_barion`) |
+| Payment Gateway for SimplePay | `wpxpert-payment-gateway-for-simplepay` | `0.2.1` | aktív (`setup.ps1`/`setup.sh`, ADR-0017) | OTP SimplePay v2.1 kártya (`simplepay`) és azonnali átutalás (`simplepay_wire`) |
 
-> **KG-13 TODO:** A Stripe és a SimplePay visszatéréskor `wp_safe_redirect($this->get_return_url($order))`-t hív, ezért a `KG_FRONTEND_URL` hostját fel kell venni az `allowed_redirect_hosts` filterbe, valamint a sikertelen/megszakított visszatérés `wc_add_notice` hibáit (pl. SimplePay `transactionId`) query paraméterrel kell továbbítani a storefront felé.
+5. **Fizetési visszatérés és Store API kosárürítés (`KG-13`, ADR-0017):**
+   - Az `allowed_redirect_hosts` filter engedélyezi a `KG_FRONTEND_URL` hostját a Stripe és SimplePay `wp_safe_redirect` hívásaihoz.
+   - A `wp_redirect` és `template_redirect` hookok még ugyanabban a kérésben kiolvassák a SimplePay `r` base64 választ (`transactionId`) és a `wc_get_notices('error')` üzeneteket, majd zárt hibakóddal (`payment_error=cancelled|timeout|declined|failed`) a storefront `/penztar` (vagy visszaigazoló) oldalára irányítanak.
+   - A `woocommerce_cart_loaded_from_session` hook Store API kérésben kiüríti az `order_awaiting_payment` rendeléshez tartozó kosarat, amint a rendelés fizetett/feldolgozás alatti státuszba kerül (egyező `cart_hash` mellett).

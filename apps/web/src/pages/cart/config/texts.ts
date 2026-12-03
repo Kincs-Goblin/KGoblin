@@ -21,6 +21,6 @@ export const cartPageTexts = {
   shippingFree: "Ingyenes",
   shippingPending: "Cím megadása után",
   total: "Fizetendő végösszeg",
-  checkoutSoon: "Tovább a pénztárhoz (hamarosan)",
+  checkoutSoon: "Tovább a pénztárhoz",
   continueShopping: "Vásárlás folytatása",
 } as const;

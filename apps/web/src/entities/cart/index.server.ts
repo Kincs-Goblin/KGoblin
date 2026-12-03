@@ -1,8 +1,11 @@
 import "server-only";
 
 export {
+  applyCartCookie,
   CART_RATE_LIMIT_BINDING,
   CART_RATE_LIMIT_PERIOD_SECONDS,
+  clearCartCookie,
+  decodeCartCookie,
   getCartCookieName,
   handleCartAddItem,
   handleCartApplyCoupon,

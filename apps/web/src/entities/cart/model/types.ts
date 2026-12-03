@@ -72,6 +72,7 @@ export type CartDto = {
   itemsCount: number;
   needsShipping: boolean;
   needsPayment: boolean;
+  paymentMethods: string[];
   freeShippingProgress: CartFreeShippingProgressDto | null;
 };
 
@@ -93,6 +94,7 @@ export function createEmptyCartDto(currency = "HUF"): CartDto {
     itemsCount: 0,
     needsShipping: false,
     needsPayment: false,
+    paymentMethods: [],
     freeShippingProgress: null,
   };
 }

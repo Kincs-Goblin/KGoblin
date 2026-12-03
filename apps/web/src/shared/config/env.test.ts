@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { getBrandById } from "@kg/brand-config";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { parseServerEnv } from "./env";
+import { getBrandStripePublishableKey, parseServerEnv } from "./env";
 import { parseClientEnv } from "./env.client";
 
 describe("parseServerEnv", () => {
@@ -47,5 +48,32 @@ describe("parseClientEnv", () => {
     expect(() => parseClientEnv({ NEXT_PUBLIC_APP_ENV: "staging-invalid" })).toThrow(
       /NEXT_PUBLIC_APP_ENV/,
     );
+  });
+});
+
+describe("getBrandStripePublishableKey", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("üres vagy csak szóközös env-értéknél undefined-ot ad vissza", () => {
+    const gamer = getBrandById("gamer")!;
+    vi.stubEnv("NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY_GAMER", "   ");
+    expect(getBrandStripePublishableKey(gamer)).toBeUndefined();
+
+    vi.stubEnv("NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY_GAMER", "");
+    expect(getBrandStripePublishableKey(gamer)).toBeUndefined();
+  });
+
+  it("beállított env-értéknél a trimelt publishable kulcsot adja vissza", () => {
+    const gamer = getBrandById("gamer")!;
+    vi.stubEnv("NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY_GAMER", " pk_test_12345 ");
+    expect(getBrandStripePublishableKey(gamer)).toBe("pk_test_12345");
+  });
+
+  it("ha a brandnek nincs stripePublishableKeyEnv mezője, undefined-ot ad vissza", () => {
+    const gamer = getBrandById("gamer")!;
+    const withoutStripe = { ...gamer, stripePublishableKeyEnv: undefined };
+    expect(getBrandStripePublishableKey(withoutStripe)).toBeUndefined();
   });
 });
