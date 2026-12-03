@@ -2,6 +2,7 @@ import { brands } from "@kg/brand-config";
 import { computeWooWebhookSignature } from "@kg/woo-client/webhooks";
 import { describe, expect, it, vi } from "vitest";
 
+import { triggerOrderPaidJobs } from "./order-paid-jobs";
 import { handleWooWebhookRequest } from "./woo-webhook";
 
 const gamerBrand = brands[0]!;
@@ -236,5 +237,217 @@ describe("handleWooWebhookRequest", () => {
     expect(onProductChange).toHaveBeenCalledWith("gamer", 42);
     expect(warnSpy).toHaveBeenCalled();
     warnSpy.mockRestore();
+  });
+});
+
+describe("handleWooWebhookRequest: fizetett rendelés → order-paid jobok (KG-73)", () => {
+  const secret = "whsec_gamer";
+  const env = { WOO_GAMER_WEBHOOK_SECRET: secret, WOO_MASIK_WEBHOOK_SECRET: "whsec_masik" };
+
+  function orderBody(status: string, metaData: Array<{ key: string; value: unknown }> = []) {
+    return JSON.stringify({
+      id: 1001,
+      status,
+      currency: "HUF",
+      total: "25980",
+      billing: { email: "vevo@example.test", phone: "+36301234567" },
+      shipping: { address_1: "Fő utca 1." },
+      meta_data: metaData,
+    });
+  }
+
+  async function orderRequest(options: {
+    brandPath?: string;
+    topic?: string;
+    status?: string;
+    signWith?: string;
+    signature?: string;
+    metaData?: Array<{ key: string; value: unknown }>;
+  }) {
+    const body = orderBody(options.status ?? "processing", options.metaData);
+    const signature =
+      options.signature ?? (await computeWooWebhookSignature(body, options.signWith ?? secret));
+    return new Request(`http://localhost:3000/api/webhooks/woo/${options.brandPath ?? "gamer"}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-WC-Webhook-Topic": options.topic ?? "order.updated",
+        "X-WC-Webhook-Signature": signature,
+      },
+      body,
+    });
+  }
+
+  it("aláírt, processing állapotú order.created és order.updated webhookra indít, a válaszban jelzi", async () => {
+    for (const topic of ["order.created", "order.updated"]) {
+      const onOrderPaid = vi
+        .fn()
+        .mockResolvedValue([{ taskId: "forward-order", ok: true, runId: "run_1" }]);
+
+      const res = await handleWooWebhookRequest(await orderRequest({ topic }), "gamer", {
+        revalidate: vi.fn(),
+        onOrderPaid,
+        resolveBrand,
+        env,
+      });
+
+      expect(res.status).toBe(200);
+      expect(onOrderPaid).toHaveBeenCalledExactlyOnceWith("gamer", 1001, []);
+      expect(await res.json()).toMatchObject({
+        ok: true,
+        topic,
+        jobs: [{ taskId: "forward-order", ok: true }],
+      });
+    }
+  });
+
+  it("nem fizetett állapotnál (pending, on-hold, completed, cancelled, refunded) nem indít", async () => {
+    for (const status of ["pending", "on-hold", "completed", "cancelled", "refunded", "failed"]) {
+      const onOrderPaid = vi.fn();
+      const res = await handleWooWebhookRequest(await orderRequest({ status }), "gamer", {
+        revalidate: vi.fn(),
+        onOrderPaid,
+        resolveBrand,
+        env,
+      });
+      expect(res.status).toBe(200);
+      expect(onOrderPaid).not.toHaveBeenCalled();
+      expect(await res.json()).not.toHaveProperty("jobs");
+    }
+  });
+
+  it("hibás aláírás, másik brand titka vagy ismeretlen brand esetén nem indít", async () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const onOrderPaid = vi.fn();
+    const deps = { revalidate: vi.fn(), onOrderPaid, resolveBrand, env };
+
+    const badSignature = await handleWooWebhookRequest(
+      await orderRequest({ signature: "rossz-alairas==" }),
+      "gamer",
+      deps,
+    );
+    expect(badSignature.status).toBe(401);
+
+    const otherBrand = await handleWooWebhookRequest(
+      await orderRequest({ brandPath: "masik", signWith: secret }),
+      "masik",
+      deps,
+    );
+    expect(otherBrand.status).toBe(401);
+
+    const unknownBrand = await handleWooWebhookRequest(
+      await orderRequest({ brandPath: "nincs" }),
+      "nincs",
+      deps,
+    );
+    expect(unknownBrand.status).toBe(404);
+
+    expect(onOrderPaid).not.toHaveBeenCalled();
+    warnSpy.mockRestore();
+  });
+
+  it("dupla webhook ugyanazzal az idempotencia-kulccsal indít (egy futás, egy továbbítás)", async () => {
+    const trigger = vi.fn().mockResolvedValue({ id: "run_same" });
+    const deps = {
+      revalidate: vi.fn(),
+      onOrderPaid: (brandId: string, orderId: number) =>
+        triggerOrderPaidJobs({ brandId, orderId }, { trigger }),
+      resolveBrand,
+      env,
+    };
+
+    await handleWooWebhookRequest(await orderRequest({ topic: "order.created" }), "gamer", deps);
+    await handleWooWebhookRequest(await orderRequest({ topic: "order.updated" }), "gamer", deps);
+
+    // Webhookonként két task (forward-order, send-order-confirmation), mindkét webhookon ugyanazokkal a kulcsokkal.
+    expect(trigger).toHaveBeenCalledTimes(4);
+    expect(trigger.mock.calls.slice(0, 2)).toEqual(trigger.mock.calls.slice(2));
+    expect(trigger.mock.calls.map((call) => call[2].idempotencyKey)).toEqual([
+      "forward-order:gamer:1001",
+      "send-order-confirmation:gamer:1001",
+      "forward-order:gamer:1001",
+      "send-order-confirmation:gamer:1001",
+    ]);
+  });
+
+  it("a task saját állapot-metájával érkező webhook nem indítja újra a send-order-confirmation-t (nincs hurok)", async () => {
+    const trigger = vi.fn().mockResolvedValue({ id: "run_1" });
+    const deps = {
+      revalidate: vi.fn(),
+      onOrderPaid: (brandId: string, orderId: number, metaKeys: string[]) =>
+        triggerOrderPaidJobs({ brandId, orderId }, { trigger }, { metaKeys }),
+      resolveBrand,
+      env,
+    };
+
+    for (const value of ["sending", "not_sent", "sent"]) {
+      trigger.mockClear();
+      const res = await handleWooWebhookRequest(
+        await orderRequest({ metaData: [{ key: "kg_email_order_confirmation", value }] }),
+        "gamer",
+        deps,
+      );
+
+      expect(res.status).toBe(200);
+      expect(trigger.mock.calls.map((call) => call[0])).toEqual(["forward-order"]);
+    }
+  });
+
+  it("a task-indítás hibájánál is 200 (fail-open), hibanaplóval, vásárlói adat nélkül", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    for (const onOrderPaid of [
+      vi
+        .fn()
+        .mockResolvedValue([
+          { taskId: "forward-order", ok: false, reason: "error", message: "Trigger.dev API 503" },
+        ]),
+      vi.fn().mockRejectedValue(new Error("váratlan")),
+    ]) {
+      const res = await handleWooWebhookRequest(await orderRequest({}), "gamer", {
+        revalidate: vi.fn(),
+        onOrderPaid,
+        resolveBrand,
+        env,
+      });
+      expect(res.status).toBe(200);
+    }
+
+    expect(errorSpy).toHaveBeenCalledWith("[woo-webhook] order-paid task indítása sikertelen", {
+      code: "JOBS.TRIGGER_FAILED",
+      brandId: "gamer",
+      orderId: 1001,
+      taskId: "forward-order",
+      reason: "error",
+      message: "Trigger.dev API 503",
+    });
+    expect(errorSpy).toHaveBeenCalledWith(
+      "[woo-webhook] order-paid jobok indítása sikertelen",
+      expect.objectContaining({ code: "JOBS.TRIGGER_FAILED", orderId: 1001 }),
+    );
+    const logged = JSON.stringify(errorSpy.mock.calls);
+    expect(logged).not.toContain("vevo@example.test");
+    expect(logged).not.toContain("+36301234567");
+    expect(logged).not.toContain("Fő utca");
+    errorSpy.mockRestore();
+  });
+
+  it("termék-webhook nem indít rendelés-jobot", async () => {
+    const onOrderPaid = vi.fn();
+    const body = JSON.stringify({ id: 42, slug: "x", status: "processing", categories: [] });
+    const res = await handleWooWebhookRequest(
+      new Request("http://localhost:3000/api/webhooks/woo/gamer", {
+        method: "POST",
+        headers: {
+          "X-WC-Webhook-Topic": "product.updated",
+          "X-WC-Webhook-Signature": await computeWooWebhookSignature(body, secret),
+        },
+        body,
+      }),
+      "gamer",
+      { revalidate: vi.fn(), onOrderPaid, resolveBrand, env },
+    );
+    expect(res.status).toBe(200);
+    expect(onOrderPaid).not.toHaveBeenCalled();
   });
 });

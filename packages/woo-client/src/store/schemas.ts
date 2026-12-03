@@ -324,14 +324,22 @@ export function isSafeRedirectUrlProtocol(
 }
 
 /**
- * Ellenőrzi, hogy a `redirect_url` protokollja és hostja is szerepel-e a brand engedélyezett hostlistáján.
+ * Stripe Legacy / UPE 3DS esetekben a Woo visszaküldhet relatív `#confirm-pi-…` fragment-URL-t.
+ */
+export function isSafeRedirectFragment(value: string): boolean {
+  return value.startsWith("#") && value.length > 1 && !/[\s<>"]/.test(value);
+}
+
+/**
+ * Ellenőrzi, hogy a `redirect_url` protokollja és hostja is szerepel-e a brand engedélyezett hostlistáján,
+ * vagy relatív `#...` fragment-URL.
  */
 export function isRedirectUrlAllowedForHosts(
   value: string,
   allowedHosts: readonly string[],
   options?: { allowLocalHttp?: boolean },
 ): boolean {
-  if (value === "") return true;
+  if (value === "" || isSafeRedirectFragment(value)) return true;
   if (!isSafeRedirectUrlProtocol(value, options?.allowLocalHttp)) {
     return false;
   }
@@ -355,8 +363,8 @@ export const paymentResultSchema = z.object({
     .string()
     .default("")
     .refine(
-      (value) => isSafeRedirectUrlProtocol(value),
-      "A payment_result.redirect_url csak https (vagy helyi környezetben http://*.localhost) URL lehet.",
+      (value) => isSafeRedirectUrlProtocol(value) || isSafeRedirectFragment(value),
+      "A payment_result.redirect_url csak https (vagy helyi környezetben http://*.localhost) URL vagy relatív #fragment lehet.",
     ),
 });
 

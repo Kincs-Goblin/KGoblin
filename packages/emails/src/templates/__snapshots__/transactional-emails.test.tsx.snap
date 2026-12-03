@@ -1,0 +1,293 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Tranzakciós sablonok (gamer) > account-welcome: a tárgy, a HTML és a plain-text egyezik a snapshottal > html 1`] = `
+"<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html dir="ltr" lang="hu"><head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"/><meta name="x-apple-disable-message-reformatting"/><meta name="color-scheme" content="light dark"/><meta name="supported-color-schemes" content="light dark"/><title>Elkészült a fiókod a(z) KincsGoblin webshopban.</title><style>
+:root { color-scheme: light dark; supported-color-schemes: light dark; }
+@media (prefers-color-scheme: dark) {
+  .kg-body { background-color: #1d1009 !important; }
+  .kg-surface { background-color: #2f1d12 !important; border-color: #895f34 !important; border-top-color: #eab444 !important; }
+  .kg-text { color: #f4ead5 !important; }
+  .kg-muted { color: #c3b59f !important; }
+  .kg-rule { border-color: #895f34 !important; }
+  .kg-button { background-color: #eab444 !important; color: #241104 !important; }
+}
+@media only screen and (max-width: 620px) {
+  .kg-container-inner { padding: 16px 8px !important; }
+  .kg-surface-inner { padding: 24px 16px !important; }
+}</style></head><body lang="hu" dir="ltr" class="kg-body" style="margin:0;padding:0;background-color:#f4f1ea"><!--$--><!--html--><!--head--><div style="display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0" data-skip-in-text="true">Elkészült a fiókod a(z) KincsGoblin webshopban.<div> ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿</div></div><!--body--><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" class="kg-body" style="background-color:#f4f1ea;font-family:&#x27;Alegreya Sans&#x27;, &#x27;Segoe UI&#x27;, Helvetica, Arial, sans-serif"><tbody><tr><td><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="max-width:600px;width:100%"><tbody><tr style="width:100%"><td class="kg-container-inner" style="padding:24px 12px"><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="text-align:center"><tbody><tr><td style="padding:8px 0 16px"><a class="kg-text" href="https://kincsgoblin.devdemos.workers.dev" style="color:#1f1a14;text-decoration-line:none;text-decoration:none" target="_blank"><p class="kg-text" style="font-size:24px;line-height:24px;margin:0;color:#1f1a14;font-family:Cinzel, Georgia, &#x27;Times New Roman&#x27;, serif;font-weight:700;letter-spacing:0.04em;margin-top:0;margin-bottom:0;margin-left:0;margin-right:0">KincsGoblin</p></a></td></tr></tbody></table><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" class="kg-surface" style="background-color:#ffffff;border:1px solid #e2dccf;border-top:4px solid #eab444;border-radius:8px"><tbody><tr><td class="kg-surface-inner" style="padding:32px 28px"><h1 class="kg-text" style="margin:0 0 16px;color:#1f1a14;font-family:Cinzel, Georgia, &#x27;Times New Roman&#x27;, serif;font-size:24px;line-height:32px">Elkészült a fiókod</h1><p class="kg-text" style="font-size:16px;line-height:26px;margin:0 0 16px;color:#1f1a14;margin-top:0;margin-right:0;margin-bottom:16px;margin-left:0">Szia, Kalandor!</p><p class="kg-text" style="font-size:16px;line-height:26px;margin:0 0 16px;color:#1f1a14;margin-top:0;margin-right:0;margin-bottom:16px;margin-left:0">Köszönjük, hogy regisztráltál a(z) KincsGoblin webshopban. Belépés után gyorsabban rendelhetsz, és a rendeléseidet is követheted.</p><a href="https://kincsgoblin.devdemos.workers.dev" class="kg-button" style="line-height:100%;text-decoration:none;display:inline-block;max-width:100%;mso-padding-alt:0px;margin:8px 0 16px;padding:14px 24px;border-radius:6px;background-color:#eab444;color:#241104;font-size:16px;font-weight:700;padding-top:14px;padding-right:24px;padding-bottom:14px;padding-left:24px" target="_blank"><span><!--[if mso]><i style="mso-font-width:400%;mso-text-raise:21px" hidden>&#8202;&#8202;&#8202;</i><![endif]--></span><span style="max-width:100%;display:inline-block;line-height:120%;mso-padding-alt:0px;mso-text-raise:10.5px">Irány a webshop</span><span><!--[if mso]><i style="mso-font-width:400%" hidden>&#8202;&#8202;&#8202;&#8203;</i><![endif]--></span></a><p class="kg-muted" style="font-size:16px;line-height:26px;margin:0 0 16px;color:#5c534a;margin-top:0;margin-right:0;margin-bottom:16px;margin-left:0">Ha nem te regisztráltál, írj nekünk, és töröljük a fiókot.</p></td></tr></tbody></table><hr class="kg-rule" style="width:100%;border:none;border-color:transparent;border-top:1px solid #e2dccf;margin:24px 0 0"/><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="text-align:center"><tbody><tr><td style="padding:16px 8px 0"><p class="kg-muted" style="font-size:13px;line-height:20px;margin:0 0 4px;color:#5c534a;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Webshop<!-- -->:<!-- --> <a class="kg-muted" href="https://kincsgoblin.devdemos.workers.dev" style="color:#5c534a;text-decoration-line:none;text-decoration:underline" target="_blank">kincsgoblin.devdemos.workers.dev</a></p><p class="kg-muted" style="font-size:13px;line-height:20px;margin:0 0 4px;color:#5c534a;margin-top:12px;margin-right:0;margin-bottom:4px;margin-left:0">A KincsGoblin független webshop, nem áll kapcsolatban egyetlen játékkiadóval sem.<!-- --> <!-- -->Ezt a levelet automatikusan küldtük.</p></td></tr></tbody></table></td></tr></tbody></table></td></tr></tbody></table><!--/$--></body></html>"
+`;
+
+exports[`Tranzakciós sablonok (gamer) > account-welcome: a tárgy, a HTML és a plain-text egyezik a snapshottal > subject 1`] = `"Sikeres regisztráció - KincsGoblin"`;
+
+exports[`Tranzakciós sablonok (gamer) > account-welcome: a tárgy, a HTML és a plain-text egyezik a snapshottal > text 1`] = `
+"KincsGoblin
+
+https://kincsgoblin.devdemos.workers.dev
+
+
+ELKÉSZÜLT A FIÓKOD
+
+Szia, Kalandor!
+
+Köszönjük, hogy regisztráltál a(z) KincsGoblin webshopban. Belépés után gyorsabban rendelhetsz, és a rendeléseidet is követheted.
+
+Irány a webshop https://kincsgoblin.devdemos.workers.dev
+
+Ha nem te regisztráltál, írj nekünk, és töröljük a fiókot.
+
+----------------------------------------
+
+Webshop: kincsgoblin.devdemos.workers.dev https://kincsgoblin.devdemos.workers.dev
+
+A KincsGoblin független webshop, nem áll kapcsolatban egyetlen játékkiadóval sem. Ezt a levelet automatikusan küldtük."
+`;
+
+exports[`Tranzakciós sablonok (gamer) > invoice-issued: a tárgy, a HTML és a plain-text egyezik a snapshottal > html 1`] = `
+"<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html dir="ltr" lang="hu"><head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"/><meta name="x-apple-disable-message-reformatting"/><meta name="color-scheme" content="light dark"/><meta name="supported-color-schemes" content="light dark"/><title>A(z) #1001 rendelésed számlája letölthető.</title><style>
+:root { color-scheme: light dark; supported-color-schemes: light dark; }
+@media (prefers-color-scheme: dark) {
+  .kg-body { background-color: #1d1009 !important; }
+  .kg-surface { background-color: #2f1d12 !important; border-color: #895f34 !important; border-top-color: #eab444 !important; }
+  .kg-text { color: #f4ead5 !important; }
+  .kg-muted { color: #c3b59f !important; }
+  .kg-rule { border-color: #895f34 !important; }
+  .kg-button { background-color: #eab444 !important; color: #241104 !important; }
+}
+@media only screen and (max-width: 620px) {
+  .kg-container-inner { padding: 16px 8px !important; }
+  .kg-surface-inner { padding: 24px 16px !important; }
+}</style></head><body lang="hu" dir="ltr" class="kg-body" style="margin:0;padding:0;background-color:#f4f1ea"><!--$--><!--html--><!--head--><div style="display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0" data-skip-in-text="true">A(z) #1001 rendelésed számlája letölthető.<div> ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿</div></div><!--body--><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" class="kg-body" style="background-color:#f4f1ea;font-family:&#x27;Alegreya Sans&#x27;, &#x27;Segoe UI&#x27;, Helvetica, Arial, sans-serif"><tbody><tr><td><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="max-width:600px;width:100%"><tbody><tr style="width:100%"><td class="kg-container-inner" style="padding:24px 12px"><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="text-align:center"><tbody><tr><td style="padding:8px 0 16px"><a class="kg-text" href="https://kincsgoblin.devdemos.workers.dev" style="color:#1f1a14;text-decoration-line:none;text-decoration:none" target="_blank"><p class="kg-text" style="font-size:24px;line-height:24px;margin:0;color:#1f1a14;font-family:Cinzel, Georgia, &#x27;Times New Roman&#x27;, serif;font-weight:700;letter-spacing:0.04em;margin-top:0;margin-bottom:0;margin-left:0;margin-right:0">KincsGoblin</p></a></td></tr></tbody></table><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" class="kg-surface" style="background-color:#ffffff;border:1px solid #e2dccf;border-top:4px solid #eab444;border-radius:8px"><tbody><tr><td class="kg-surface-inner" style="padding:32px 28px"><h1 class="kg-text" style="margin:0 0 16px;color:#1f1a14;font-family:Cinzel, Georgia, &#x27;Times New Roman&#x27;, serif;font-size:24px;line-height:32px">Elkészült a számlád</h1><p class="kg-text" style="font-size:16px;line-height:26px;margin:0 0 16px;color:#1f1a14;margin-top:0;margin-right:0;margin-bottom:16px;margin-left:0">Szia, Kalandor!</p><p class="kg-text" style="font-size:16px;line-height:26px;margin:0 0 16px;color:#1f1a14;margin-top:0;margin-right:0;margin-bottom:16px;margin-left:0">A(z) #1001 rendelésedről kiállítottuk a(z) KG-2026-000123 számú számlát. Az alábbi linken letöltheted.</p><a href="https://example.com/szamla/minta" class="kg-button" style="line-height:100%;text-decoration:none;display:inline-block;max-width:100%;mso-padding-alt:0px;margin:8px 0 16px;padding:14px 24px;border-radius:6px;background-color:#eab444;color:#241104;font-size:16px;font-weight:700;padding-top:14px;padding-right:24px;padding-bottom:14px;padding-left:24px" target="_blank"><span><!--[if mso]><i style="mso-font-width:400%;mso-text-raise:21px" hidden>&#8202;&#8202;&#8202;</i><![endif]--></span><span style="max-width:100%;display:inline-block;line-height:120%;mso-padding-alt:0px;mso-text-raise:10.5px">Számla letöltése</span><span><!--[if mso]><i style="mso-font-width:400%" hidden>&#8202;&#8202;&#8202;&#8203;</i><![endif]--></span></a></td></tr></tbody></table><hr class="kg-rule" style="width:100%;border:none;border-color:transparent;border-top:1px solid #e2dccf;margin:24px 0 0"/><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="text-align:center"><tbody><tr><td style="padding:16px 8px 0"><p class="kg-muted" style="font-size:13px;line-height:20px;margin:0 0 4px;color:#5c534a;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Webshop<!-- -->:<!-- --> <a class="kg-muted" href="https://kincsgoblin.devdemos.workers.dev" style="color:#5c534a;text-decoration-line:none;text-decoration:underline" target="_blank">kincsgoblin.devdemos.workers.dev</a></p><p class="kg-muted" style="font-size:13px;line-height:20px;margin:0 0 4px;color:#5c534a;margin-top:12px;margin-right:0;margin-bottom:4px;margin-left:0">A KincsGoblin független webshop, nem áll kapcsolatban egyetlen játékkiadóval sem.<!-- --> <!-- -->Ezt a levelet automatikusan küldtük.</p></td></tr></tbody></table></td></tr></tbody></table></td></tr></tbody></table><!--/$--></body></html>"
+`;
+
+exports[`Tranzakciós sablonok (gamer) > invoice-issued: a tárgy, a HTML és a plain-text egyezik a snapshottal > subject 1`] = `"Elkészült a számlád (#1001)"`;
+
+exports[`Tranzakciós sablonok (gamer) > invoice-issued: a tárgy, a HTML és a plain-text egyezik a snapshottal > text 1`] = `
+"KincsGoblin
+
+https://kincsgoblin.devdemos.workers.dev
+
+
+ELKÉSZÜLT A SZÁMLÁD
+
+Szia, Kalandor!
+
+A(z) #1001 rendelésedről kiállítottuk a(z) KG-2026-000123 számú számlát. Az alábbi linken letöltheted.
+
+Számla letöltése https://example.com/szamla/minta
+
+----------------------------------------
+
+Webshop: kincsgoblin.devdemos.workers.dev https://kincsgoblin.devdemos.workers.dev
+
+A KincsGoblin független webshop, nem áll kapcsolatban egyetlen játékkiadóval sem. Ezt a levelet automatikusan küldtük."
+`;
+
+exports[`Tranzakciós sablonok (gamer) > order-confirmation: a tárgy, a HTML és a plain-text egyezik a snapshottal > html 1`] = `
+"<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html dir="ltr" lang="hu"><head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"/><meta name="x-apple-disable-message-reformatting"/><meta name="color-scheme" content="light dark"/><meta name="supported-color-schemes" content="light dark"/><title>A(z) #1001 rendelésed fizetése sikeres volt.</title><style>
+:root { color-scheme: light dark; supported-color-schemes: light dark; }
+@media (prefers-color-scheme: dark) {
+  .kg-body { background-color: #1d1009 !important; }
+  .kg-surface { background-color: #2f1d12 !important; border-color: #895f34 !important; border-top-color: #eab444 !important; }
+  .kg-text { color: #f4ead5 !important; }
+  .kg-muted { color: #c3b59f !important; }
+  .kg-rule { border-color: #895f34 !important; }
+  .kg-button { background-color: #eab444 !important; color: #241104 !important; }
+}
+@media only screen and (max-width: 620px) {
+  .kg-container-inner { padding: 16px 8px !important; }
+  .kg-surface-inner { padding: 24px 16px !important; }
+}</style></head><body lang="hu" dir="ltr" class="kg-body" style="margin:0;padding:0;background-color:#f4f1ea"><!--$--><!--html--><!--head--><div style="display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0" data-skip-in-text="true">A(z) #1001 rendelésed fizetése sikeres volt.<div> ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿</div></div><!--body--><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" class="kg-body" style="background-color:#f4f1ea;font-family:&#x27;Alegreya Sans&#x27;, &#x27;Segoe UI&#x27;, Helvetica, Arial, sans-serif"><tbody><tr><td><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="max-width:600px;width:100%"><tbody><tr style="width:100%"><td class="kg-container-inner" style="padding:24px 12px"><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="text-align:center"><tbody><tr><td style="padding:8px 0 16px"><a class="kg-text" href="https://kincsgoblin.devdemos.workers.dev" style="color:#1f1a14;text-decoration-line:none;text-decoration:none" target="_blank"><p class="kg-text" style="font-size:24px;line-height:24px;margin:0;color:#1f1a14;font-family:Cinzel, Georgia, &#x27;Times New Roman&#x27;, serif;font-weight:700;letter-spacing:0.04em;margin-top:0;margin-bottom:0;margin-left:0;margin-right:0">KincsGoblin</p></a></td></tr></tbody></table><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" class="kg-surface" style="background-color:#ffffff;border:1px solid #e2dccf;border-top:4px solid #eab444;border-radius:8px"><tbody><tr><td class="kg-surface-inner" style="padding:32px 28px"><h1 class="kg-text" style="margin:0 0 16px;color:#1f1a14;font-family:Cinzel, Georgia, &#x27;Times New Roman&#x27;, serif;font-size:24px;line-height:32px">Köszönjük a rendelésed!</h1><p class="kg-text" style="font-size:16px;line-height:26px;margin:0 0 16px;color:#1f1a14;margin-top:0;margin-right:0;margin-bottom:16px;margin-left:0">Szia, Kalandor!</p><p class="kg-text" style="font-size:16px;line-height:26px;margin:0 0 16px;color:#1f1a14;margin-top:0;margin-right:0;margin-bottom:16px;margin-left:0">A(z) #1001 rendelésed fizetése sikeres volt, hamarosan összekészítjük és feladjuk.</p><h2 class="kg-text" style="margin:24px 0 8px;color:#1f1a14;font-family:Cinzel, Georgia, &#x27;Times New Roman&#x27;, serif;font-size:18px;line-height:26px">Tételek</h2><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="margin:0 0 16px"><tbody><tr><td><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation"><tbody style="width:100%"><tr style="width:100%"><td class="kg-text kg-rule" data-id="__react-email-column" style="padding:8px 0;border-top:1px solid #e2dccf;color:#1f1a14;font-size:15px;line-height:22px;font-weight:400;vertical-align:top">Minta kockakészlet × 2 db</td><td class="kg-text kg-rule" data-id="__react-email-column" style="padding:8px 0;border-top:1px solid #e2dccf;color:#1f1a14;font-size:15px;line-height:22px;font-weight:400;vertical-align:top;padding-left:16px;text-align:right;white-space:nowrap">7 980 Ft</td></tr></tbody></table><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation"><tbody style="width:100%"><tr style="width:100%"><td class="kg-text kg-rule" data-id="__react-email-column" style="padding:8px 0;border-top:1px solid #e2dccf;color:#1f1a14;font-size:15px;line-height:22px;font-weight:400;vertical-align:top">Minta társasjáték × 1 db</td><td class="kg-text kg-rule" data-id="__react-email-column" style="padding:8px 0;border-top:1px solid #e2dccf;color:#1f1a14;font-size:15px;line-height:22px;font-weight:400;vertical-align:top;padding-left:16px;text-align:right;white-space:nowrap">12 990 Ft</td></tr></tbody></table><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation"><tbody style="width:100%"><tr style="width:100%"><td class="kg-text kg-rule" data-id="__react-email-column" style="padding:8px 0;border-top:1px solid #e2dccf;color:#1f1a14;font-size:15px;line-height:22px;font-weight:400;vertical-align:top">Részösszeg</td><td class="kg-text kg-rule" data-id="__react-email-column" style="padding:8px 0;border-top:1px solid #e2dccf;color:#1f1a14;font-size:15px;line-height:22px;font-weight:400;vertical-align:top;padding-left:16px;text-align:right;white-space:nowrap">20 970 Ft</td></tr></tbody></table><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation"><tbody style="width:100%"><tr style="width:100%"><td class="kg-text kg-rule" data-id="__react-email-column" style="padding:8px 0;border-top:1px solid #e2dccf;color:#1f1a14;font-size:15px;line-height:22px;font-weight:400;vertical-align:top">Kedvezmény</td><td class="kg-text kg-rule" data-id="__react-email-column" style="padding:8px 0;border-top:1px solid #e2dccf;color:#1f1a14;font-size:15px;line-height:22px;font-weight:400;vertical-align:top;padding-left:16px;text-align:right;white-space:nowrap">-2 000 Ft</td></tr></tbody></table><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation"><tbody style="width:100%"><tr style="width:100%"><td class="kg-text kg-rule" data-id="__react-email-column" style="padding:8px 0;border-top:1px solid #e2dccf;color:#1f1a14;font-size:15px;line-height:22px;font-weight:400;vertical-align:top">Szállítás (Házhozszállítás)</td><td class="kg-text kg-rule" data-id="__react-email-column" style="padding:8px 0;border-top:1px solid #e2dccf;color:#1f1a14;font-size:15px;line-height:22px;font-weight:400;vertical-align:top;padding-left:16px;text-align:right;white-space:nowrap">1 490 Ft</td></tr></tbody></table><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation"><tbody style="width:100%"><tr style="width:100%"><td class="kg-text kg-rule" data-id="__react-email-column" style="padding:8px 0;border-top:2px solid #e2dccf;color:#1f1a14;font-size:15px;line-height:22px;font-weight:700;vertical-align:top">Végösszeg</td><td class="kg-text kg-rule" data-id="__react-email-column" style="padding:8px 0;border-top:2px solid #e2dccf;color:#1f1a14;font-size:15px;line-height:22px;font-weight:700;vertical-align:top;padding-left:16px;text-align:right;white-space:nowrap">20 460 Ft</td></tr></tbody></table></td></tr></tbody></table><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="margin:0 0 16px"><tbody><tr><td><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation"><tbody style="width:100%"><tr style="width:100%"><td class="kg-text kg-rule" data-id="__react-email-column" style="padding:8px 0;border-top:1px solid #e2dccf;color:#1f1a14;font-size:15px;line-height:22px;font-weight:400;vertical-align:top">Fizetési mód</td><td class="kg-text kg-rule" data-id="__react-email-column" style="padding:8px 0;border-top:1px solid #e2dccf;color:#1f1a14;font-size:15px;line-height:22px;font-weight:400;vertical-align:top;padding-left:16px;text-align:right;white-space:nowrap">Bankkártya</td></tr></tbody></table></td></tr></tbody></table><h2 class="kg-text" style="margin:24px 0 8px;color:#1f1a14;font-family:Cinzel, Georgia, &#x27;Times New Roman&#x27;, serif;font-size:18px;line-height:26px">Szállítási cím</h2><p class="kg-text" style="font-size:15px;line-height:22px;margin:0 0 16px;color:#1f1a14;margin-top:0;margin-right:0;margin-bottom:16px;margin-left:0"><span>Minta Kalandor</span><span><br/>1111 Budapest</span><span><br/>Próba köz 2.</span><span><br/>Magyarország</span></p><h2 class="kg-text" style="margin:24px 0 8px;color:#1f1a14;font-family:Cinzel, Georgia, &#x27;Times New Roman&#x27;, serif;font-size:18px;line-height:26px">Számlázási cím</h2><p class="kg-text" style="font-size:15px;line-height:22px;margin:0 0 16px;color:#1f1a14;margin-top:0;margin-right:0;margin-bottom:16px;margin-left:0"><span>Minta Kalandor</span><span><br/>1111 Budapest</span><span><br/>Minta utca 1.</span><span><br/>Magyarország</span></p></td></tr></tbody></table><hr class="kg-rule" style="width:100%;border:none;border-color:transparent;border-top:1px solid #e2dccf;margin:24px 0 0"/><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="text-align:center"><tbody><tr><td style="padding:16px 8px 0"><p class="kg-muted" style="font-size:13px;line-height:20px;margin:0 0 4px;color:#5c534a;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Webshop<!-- -->:<!-- --> <a class="kg-muted" href="https://kincsgoblin.devdemos.workers.dev" style="color:#5c534a;text-decoration-line:none;text-decoration:underline" target="_blank">kincsgoblin.devdemos.workers.dev</a></p><p class="kg-muted" style="font-size:13px;line-height:20px;margin:0 0 4px;color:#5c534a;margin-top:12px;margin-right:0;margin-bottom:4px;margin-left:0">A KincsGoblin független webshop, nem áll kapcsolatban egyetlen játékkiadóval sem.<!-- --> <!-- -->Ezt a levelet automatikusan küldtük.</p></td></tr></tbody></table></td></tr></tbody></table></td></tr></tbody></table><!--/$--></body></html>"
+`;
+
+exports[`Tranzakciós sablonok (gamer) > order-confirmation: a tárgy, a HTML és a plain-text egyezik a snapshottal > subject 1`] = `"Megkaptuk a rendelésed (#1001)"`;
+
+exports[`Tranzakciós sablonok (gamer) > order-confirmation: a tárgy, a HTML és a plain-text egyezik a snapshottal > text 1`] = `
+"KincsGoblin
+
+https://kincsgoblin.devdemos.workers.dev
+
+
+KÖSZÖNJÜK A RENDELÉSED!
+
+Szia, Kalandor!
+
+A(z) #1001 rendelésed fizetése sikeres volt, hamarosan összekészítjük és feladjuk.
+
+
+TÉTELEK
+
+Minta kockakészlet × 2 db
+7 980 Ft
+
+Minta társasjáték × 1 db
+12 990 Ft
+
+Részösszeg
+20 970 Ft
+
+Kedvezmény
+-2 000 Ft
+
+Szállítás (Házhozszállítás)
+1 490 Ft
+
+Végösszeg
+20 460 Ft
+
+Fizetési mód
+Bankkártya
+
+
+SZÁLLÍTÁSI CÍM
+
+Minta Kalandor
+1111 Budapest
+Próba köz 2.
+Magyarország
+
+
+SZÁMLÁZÁSI CÍM
+
+Minta Kalandor
+1111 Budapest
+Minta utca 1.
+Magyarország
+
+----------------------------------------
+
+Webshop: kincsgoblin.devdemos.workers.dev https://kincsgoblin.devdemos.workers.dev
+
+A KincsGoblin független webshop, nem áll kapcsolatban egyetlen játékkiadóval sem. Ezt a levelet automatikusan küldtük."
+`;
+
+exports[`Tranzakciós sablonok (gamer) > order-shipped: a tárgy, a HTML és a plain-text egyezik a snapshottal > html 1`] = `
+"<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html dir="ltr" lang="hu"><head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"/><meta name="x-apple-disable-message-reformatting"/><meta name="color-scheme" content="light dark"/><meta name="supported-color-schemes" content="light dark"/><title>A(z) #1001 rendelésed csomagját feladtuk.</title><style>
+:root { color-scheme: light dark; supported-color-schemes: light dark; }
+@media (prefers-color-scheme: dark) {
+  .kg-body { background-color: #1d1009 !important; }
+  .kg-surface { background-color: #2f1d12 !important; border-color: #895f34 !important; border-top-color: #eab444 !important; }
+  .kg-text { color: #f4ead5 !important; }
+  .kg-muted { color: #c3b59f !important; }
+  .kg-rule { border-color: #895f34 !important; }
+  .kg-button { background-color: #eab444 !important; color: #241104 !important; }
+}
+@media only screen and (max-width: 620px) {
+  .kg-container-inner { padding: 16px 8px !important; }
+  .kg-surface-inner { padding: 24px 16px !important; }
+}</style></head><body lang="hu" dir="ltr" class="kg-body" style="margin:0;padding:0;background-color:#f4f1ea"><!--$--><!--html--><!--head--><div style="display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0" data-skip-in-text="true">A(z) #1001 rendelésed csomagját feladtuk.<div> ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿</div></div><!--body--><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" class="kg-body" style="background-color:#f4f1ea;font-family:&#x27;Alegreya Sans&#x27;, &#x27;Segoe UI&#x27;, Helvetica, Arial, sans-serif"><tbody><tr><td><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="max-width:600px;width:100%"><tbody><tr style="width:100%"><td class="kg-container-inner" style="padding:24px 12px"><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="text-align:center"><tbody><tr><td style="padding:8px 0 16px"><a class="kg-text" href="https://kincsgoblin.devdemos.workers.dev" style="color:#1f1a14;text-decoration-line:none;text-decoration:none" target="_blank"><p class="kg-text" style="font-size:24px;line-height:24px;margin:0;color:#1f1a14;font-family:Cinzel, Georgia, &#x27;Times New Roman&#x27;, serif;font-weight:700;letter-spacing:0.04em;margin-top:0;margin-bottom:0;margin-left:0;margin-right:0">KincsGoblin</p></a></td></tr></tbody></table><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" class="kg-surface" style="background-color:#ffffff;border:1px solid #e2dccf;border-top:4px solid #eab444;border-radius:8px"><tbody><tr><td class="kg-surface-inner" style="padding:32px 28px"><h1 class="kg-text" style="margin:0 0 16px;color:#1f1a14;font-family:Cinzel, Georgia, &#x27;Times New Roman&#x27;, serif;font-size:24px;line-height:32px">Feladtuk a csomagod!</h1><p class="kg-text" style="font-size:16px;line-height:26px;margin:0 0 16px;color:#1f1a14;margin-top:0;margin-right:0;margin-bottom:16px;margin-left:0">Szia, Kalandor!</p><p class="kg-text" style="font-size:16px;line-height:26px;margin:0 0 16px;color:#1f1a14;margin-top:0;margin-right:0;margin-bottom:16px;margin-left:0">A(z) #1001 rendelésed csomagját átadtuk a futárnak.</p><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="margin:0 0 16px"><tbody><tr><td><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation"><tbody style="width:100%"><tr style="width:100%"><td class="kg-text kg-rule" data-id="__react-email-column" style="padding:8px 0;border-top:1px solid #e2dccf;color:#1f1a14;font-size:15px;line-height:22px;font-weight:400;vertical-align:top">Szállító</td><td class="kg-text kg-rule" data-id="__react-email-column" style="padding:8px 0;border-top:1px solid #e2dccf;color:#1f1a14;font-size:15px;line-height:22px;font-weight:400;vertical-align:top;padding-left:16px;text-align:right;white-space:nowrap">Minta Futár</td></tr></tbody></table><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation"><tbody style="width:100%"><tr style="width:100%"><td class="kg-text kg-rule" data-id="__react-email-column" style="padding:8px 0;border-top:1px solid #e2dccf;color:#1f1a14;font-size:15px;line-height:22px;font-weight:400;vertical-align:top">Csomagszám</td><td class="kg-text kg-rule" data-id="__react-email-column" style="padding:8px 0;border-top:1px solid #e2dccf;color:#1f1a14;font-size:15px;line-height:22px;font-weight:400;vertical-align:top;padding-left:16px;text-align:right;white-space:nowrap">MF123456789</td></tr></tbody></table></td></tr></tbody></table><a href="https://example.com/csomagkovetes/MF123456789" class="kg-button" style="line-height:100%;text-decoration:none;display:inline-block;max-width:100%;mso-padding-alt:0px;margin:8px 0 16px;padding:14px 24px;border-radius:6px;background-color:#eab444;color:#241104;font-size:16px;font-weight:700;padding-top:14px;padding-right:24px;padding-bottom:14px;padding-left:24px" target="_blank"><span><!--[if mso]><i style="mso-font-width:400%;mso-text-raise:21px" hidden>&#8202;&#8202;&#8202;</i><![endif]--></span><span style="max-width:100%;display:inline-block;line-height:120%;mso-padding-alt:0px;mso-text-raise:10.5px">Csomagkövetés</span><span><!--[if mso]><i style="mso-font-width:400%" hidden>&#8202;&#8202;&#8202;&#8203;</i><![endif]--></span></a></td></tr></tbody></table><hr class="kg-rule" style="width:100%;border:none;border-color:transparent;border-top:1px solid #e2dccf;margin:24px 0 0"/><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="text-align:center"><tbody><tr><td style="padding:16px 8px 0"><p class="kg-muted" style="font-size:13px;line-height:20px;margin:0 0 4px;color:#5c534a;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Webshop<!-- -->:<!-- --> <a class="kg-muted" href="https://kincsgoblin.devdemos.workers.dev" style="color:#5c534a;text-decoration-line:none;text-decoration:underline" target="_blank">kincsgoblin.devdemos.workers.dev</a></p><p class="kg-muted" style="font-size:13px;line-height:20px;margin:0 0 4px;color:#5c534a;margin-top:12px;margin-right:0;margin-bottom:4px;margin-left:0">A KincsGoblin független webshop, nem áll kapcsolatban egyetlen játékkiadóval sem.<!-- --> <!-- -->Ezt a levelet automatikusan küldtük.</p></td></tr></tbody></table></td></tr></tbody></table></td></tr></tbody></table><!--/$--></body></html>"
+`;
+
+exports[`Tranzakciós sablonok (gamer) > order-shipped: a tárgy, a HTML és a plain-text egyezik a snapshottal > subject 1`] = `"Úton a csomagod (#1001)"`;
+
+exports[`Tranzakciós sablonok (gamer) > order-shipped: a tárgy, a HTML és a plain-text egyezik a snapshottal > text 1`] = `
+"KincsGoblin
+
+https://kincsgoblin.devdemos.workers.dev
+
+
+FELADTUK A CSOMAGOD!
+
+Szia, Kalandor!
+
+A(z) #1001 rendelésed csomagját átadtuk a futárnak.
+
+Szállító
+Minta Futár
+
+Csomagszám
+MF123456789
+
+Csomagkövetés https://example.com/csomagkovetes/MF123456789
+
+----------------------------------------
+
+Webshop: kincsgoblin.devdemos.workers.dev https://kincsgoblin.devdemos.workers.dev
+
+A KincsGoblin független webshop, nem áll kapcsolatban egyetlen játékkiadóval sem. Ezt a levelet automatikusan küldtük."
+`;
+
+exports[`Tranzakciós sablonok (gamer) > password-reset: a tárgy, a HTML és a plain-text egyezik a snapshottal > html 1`] = `
+"<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html dir="ltr" lang="hu"><head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"/><meta name="x-apple-disable-message-reformatting"/><meta name="color-scheme" content="light dark"/><meta name="supported-color-schemes" content="light dark"/><title>Új jelszót kértél a fiókodhoz.</title><style>
+:root { color-scheme: light dark; supported-color-schemes: light dark; }
+@media (prefers-color-scheme: dark) {
+  .kg-body { background-color: #1d1009 !important; }
+  .kg-surface { background-color: #2f1d12 !important; border-color: #895f34 !important; border-top-color: #eab444 !important; }
+  .kg-text { color: #f4ead5 !important; }
+  .kg-muted { color: #c3b59f !important; }
+  .kg-rule { border-color: #895f34 !important; }
+  .kg-button { background-color: #eab444 !important; color: #241104 !important; }
+}
+@media only screen and (max-width: 620px) {
+  .kg-container-inner { padding: 16px 8px !important; }
+  .kg-surface-inner { padding: 24px 16px !important; }
+}</style></head><body lang="hu" dir="ltr" class="kg-body" style="margin:0;padding:0;background-color:#f4f1ea"><!--$--><!--html--><!--head--><div style="display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0" data-skip-in-text="true">Új jelszót kértél a fiókodhoz.<div> ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿</div></div><!--body--><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" class="kg-body" style="background-color:#f4f1ea;font-family:&#x27;Alegreya Sans&#x27;, &#x27;Segoe UI&#x27;, Helvetica, Arial, sans-serif"><tbody><tr><td><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="max-width:600px;width:100%"><tbody><tr style="width:100%"><td class="kg-container-inner" style="padding:24px 12px"><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="text-align:center"><tbody><tr><td style="padding:8px 0 16px"><a class="kg-text" href="https://kincsgoblin.devdemos.workers.dev" style="color:#1f1a14;text-decoration-line:none;text-decoration:none" target="_blank"><p class="kg-text" style="font-size:24px;line-height:24px;margin:0;color:#1f1a14;font-family:Cinzel, Georgia, &#x27;Times New Roman&#x27;, serif;font-weight:700;letter-spacing:0.04em;margin-top:0;margin-bottom:0;margin-left:0;margin-right:0">KincsGoblin</p></a></td></tr></tbody></table><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" class="kg-surface" style="background-color:#ffffff;border:1px solid #e2dccf;border-top:4px solid #eab444;border-radius:8px"><tbody><tr><td class="kg-surface-inner" style="padding:32px 28px"><h1 class="kg-text" style="margin:0 0 16px;color:#1f1a14;font-family:Cinzel, Georgia, &#x27;Times New Roman&#x27;, serif;font-size:24px;line-height:32px">Új jelszó beállítása</h1><p class="kg-text" style="font-size:16px;line-height:26px;margin:0 0 16px;color:#1f1a14;margin-top:0;margin-right:0;margin-bottom:16px;margin-left:0">Szia, Kalandor!</p><p class="kg-text" style="font-size:16px;line-height:26px;margin:0 0 16px;color:#1f1a14;margin-top:0;margin-right:0;margin-bottom:16px;margin-left:0">Új jelszót kértél a fiókodhoz. Az alábbi gombbal állíthatod be:</p><a href="https://example.com/elfelejtett-jelszo/minta" class="kg-button" style="line-height:100%;text-decoration:none;display:inline-block;max-width:100%;mso-padding-alt:0px;margin:8px 0 16px;padding:14px 24px;border-radius:6px;background-color:#eab444;color:#241104;font-size:16px;font-weight:700;padding-top:14px;padding-right:24px;padding-bottom:14px;padding-left:24px" target="_blank"><span><!--[if mso]><i style="mso-font-width:400%;mso-text-raise:21px" hidden>&#8202;&#8202;&#8202;</i><![endif]--></span><span style="max-width:100%;display:inline-block;line-height:120%;mso-padding-alt:0px;mso-text-raise:10.5px">Új jelszó beállítása</span><span><!--[if mso]><i style="mso-font-width:400%" hidden>&#8202;&#8202;&#8202;&#8203;</i><![endif]--></span></a><p class="kg-muted" style="font-size:16px;line-height:26px;margin:0 0 16px;color:#5c534a;margin-top:0;margin-right:0;margin-bottom:16px;margin-left:0">A link 60 percig érvényes, és csak egyszer használható.</p><p class="kg-muted" style="font-size:16px;line-height:26px;margin:0 0 16px;color:#5c534a;margin-top:0;margin-right:0;margin-bottom:16px;margin-left:0">Ha nem te kérted, hagyd figyelmen kívül ezt a levelet: a jelszavad nem változik.</p></td></tr></tbody></table><hr class="kg-rule" style="width:100%;border:none;border-color:transparent;border-top:1px solid #e2dccf;margin:24px 0 0"/><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="text-align:center"><tbody><tr><td style="padding:16px 8px 0"><p class="kg-muted" style="font-size:13px;line-height:20px;margin:0 0 4px;color:#5c534a;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Webshop<!-- -->:<!-- --> <a class="kg-muted" href="https://kincsgoblin.devdemos.workers.dev" style="color:#5c534a;text-decoration-line:none;text-decoration:underline" target="_blank">kincsgoblin.devdemos.workers.dev</a></p><p class="kg-muted" style="font-size:13px;line-height:20px;margin:0 0 4px;color:#5c534a;margin-top:12px;margin-right:0;margin-bottom:4px;margin-left:0">A KincsGoblin független webshop, nem áll kapcsolatban egyetlen játékkiadóval sem.<!-- --> <!-- -->Ezt a levelet automatikusan küldtük.</p></td></tr></tbody></table></td></tr></tbody></table></td></tr></tbody></table><!--/$--></body></html>"
+`;
+
+exports[`Tranzakciós sablonok (gamer) > password-reset: a tárgy, a HTML és a plain-text egyezik a snapshottal > subject 1`] = `"Jelszó-visszaállítás - KincsGoblin"`;
+
+exports[`Tranzakciós sablonok (gamer) > password-reset: a tárgy, a HTML és a plain-text egyezik a snapshottal > text 1`] = `
+"KincsGoblin
+
+https://kincsgoblin.devdemos.workers.dev
+
+
+ÚJ JELSZÓ BEÁLLÍTÁSA
+
+Szia, Kalandor!
+
+Új jelszót kértél a fiókodhoz. Az alábbi gombbal állíthatod be:
+
+Új jelszó beállítása https://example.com/elfelejtett-jelszo/minta
+
+A link 60 percig érvényes, és csak egyszer használható.
+
+Ha nem te kérted, hagyd figyelmen kívül ezt a levelet: a jelszavad nem változik.
+
+----------------------------------------
+
+Webshop: kincsgoblin.devdemos.workers.dev https://kincsgoblin.devdemos.workers.dev
+
+A KincsGoblin független webshop, nem áll kapcsolatban egyetlen játékkiadóval sem. Ezt a levelet automatikusan küldtük."
+`;
+
+exports[`Tranzakciós sablonok (gamer) > payment-failed: a tárgy, a HTML és a plain-text egyezik a snapshottal > html 1`] = `
+"<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html dir="ltr" lang="hu"><head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"/><meta name="x-apple-disable-message-reformatting"/><meta name="color-scheme" content="light dark"/><meta name="supported-color-schemes" content="light dark"/><title>A(z) #1001 rendelésed fizetése nem sikerült.</title><style>
+:root { color-scheme: light dark; supported-color-schemes: light dark; }
+@media (prefers-color-scheme: dark) {
+  .kg-body { background-color: #1d1009 !important; }
+  .kg-surface { background-color: #2f1d12 !important; border-color: #895f34 !important; border-top-color: #eab444 !important; }
+  .kg-text { color: #f4ead5 !important; }
+  .kg-muted { color: #c3b59f !important; }
+  .kg-rule { border-color: #895f34 !important; }
+  .kg-button { background-color: #eab444 !important; color: #241104 !important; }
+}
+@media only screen and (max-width: 620px) {
+  .kg-container-inner { padding: 16px 8px !important; }
+  .kg-surface-inner { padding: 24px 16px !important; }
+}</style></head><body lang="hu" dir="ltr" class="kg-body" style="margin:0;padding:0;background-color:#f4f1ea"><!--$--><!--html--><!--head--><div style="display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0" data-skip-in-text="true">A(z) #1001 rendelésed fizetése nem sikerült.<div> ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿</div></div><!--body--><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" class="kg-body" style="background-color:#f4f1ea;font-family:&#x27;Alegreya Sans&#x27;, &#x27;Segoe UI&#x27;, Helvetica, Arial, sans-serif"><tbody><tr><td><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="max-width:600px;width:100%"><tbody><tr style="width:100%"><td class="kg-container-inner" style="padding:24px 12px"><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="text-align:center"><tbody><tr><td style="padding:8px 0 16px"><a class="kg-text" href="https://kincsgoblin.devdemos.workers.dev" style="color:#1f1a14;text-decoration-line:none;text-decoration:none" target="_blank"><p class="kg-text" style="font-size:24px;line-height:24px;margin:0;color:#1f1a14;font-family:Cinzel, Georgia, &#x27;Times New Roman&#x27;, serif;font-weight:700;letter-spacing:0.04em;margin-top:0;margin-bottom:0;margin-left:0;margin-right:0">KincsGoblin</p></a></td></tr></tbody></table><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" class="kg-surface" style="background-color:#ffffff;border:1px solid #e2dccf;border-top:4px solid #eab444;border-radius:8px"><tbody><tr><td class="kg-surface-inner" style="padding:32px 28px"><h1 class="kg-text" style="margin:0 0 16px;color:#1f1a14;font-family:Cinzel, Georgia, &#x27;Times New Roman&#x27;, serif;font-size:24px;line-height:32px">A fizetés nem sikerült</h1><p class="kg-text" style="font-size:16px;line-height:26px;margin:0 0 16px;color:#1f1a14;margin-top:0;margin-right:0;margin-bottom:16px;margin-left:0">Szia, Kalandor!</p><p class="kg-text" style="font-size:16px;line-height:26px;margin:0 0 16px;color:#1f1a14;margin-top:0;margin-right:0;margin-bottom:16px;margin-left:0">A(z) #1001 rendelésed (20 460 Ft) fizetése nem sikerült, ezért a rendelést még nem tudjuk teljesíteni.</p><p class="kg-text" style="font-size:16px;line-height:26px;margin:0 0 16px;color:#1f1a14;margin-top:0;margin-right:0;margin-bottom:16px;margin-left:0">Az alábbi gombbal újra megpróbálhatod a fizetést:</p><a href="https://example.com/fizetes/1001" class="kg-button" style="line-height:100%;text-decoration:none;display:inline-block;max-width:100%;mso-padding-alt:0px;margin:8px 0 16px;padding:14px 24px;border-radius:6px;background-color:#eab444;color:#241104;font-size:16px;font-weight:700;padding-top:14px;padding-right:24px;padding-bottom:14px;padding-left:24px" target="_blank"><span><!--[if mso]><i style="mso-font-width:400%;mso-text-raise:21px" hidden>&#8202;&#8202;&#8202;</i><![endif]--></span><span style="max-width:100%;display:inline-block;line-height:120%;mso-padding-alt:0px;mso-text-raise:10.5px">Fizetés újra</span><span><!--[if mso]><i style="mso-font-width:400%" hidden>&#8202;&#8202;&#8202;&#8203;</i><![endif]--></span></a></td></tr></tbody></table><hr class="kg-rule" style="width:100%;border:none;border-color:transparent;border-top:1px solid #e2dccf;margin:24px 0 0"/><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="text-align:center"><tbody><tr><td style="padding:16px 8px 0"><p class="kg-muted" style="font-size:13px;line-height:20px;margin:0 0 4px;color:#5c534a;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Webshop<!-- -->:<!-- --> <a class="kg-muted" href="https://kincsgoblin.devdemos.workers.dev" style="color:#5c534a;text-decoration-line:none;text-decoration:underline" target="_blank">kincsgoblin.devdemos.workers.dev</a></p><p class="kg-muted" style="font-size:13px;line-height:20px;margin:0 0 4px;color:#5c534a;margin-top:12px;margin-right:0;margin-bottom:4px;margin-left:0">A KincsGoblin független webshop, nem áll kapcsolatban egyetlen játékkiadóval sem.<!-- --> <!-- -->Ezt a levelet automatikusan küldtük.</p></td></tr></tbody></table></td></tr></tbody></table></td></tr></tbody></table><!--/$--></body></html>"
+`;
+
+exports[`Tranzakciós sablonok (gamer) > payment-failed: a tárgy, a HTML és a plain-text egyezik a snapshottal > subject 1`] = `"Sikertelen fizetés (#1001)"`;
+
+exports[`Tranzakciós sablonok (gamer) > payment-failed: a tárgy, a HTML és a plain-text egyezik a snapshottal > text 1`] = `
+"KincsGoblin
+
+https://kincsgoblin.devdemos.workers.dev
+
+
+A FIZETÉS NEM SIKERÜLT
+
+Szia, Kalandor!
+
+A(z) #1001 rendelésed (20 460 Ft) fizetése nem sikerült, ezért a rendelést még nem tudjuk teljesíteni.
+
+Az alábbi gombbal újra megpróbálhatod a fizetést:
+
+Fizetés újra https://example.com/fizetes/1001
+
+----------------------------------------
+
+Webshop: kincsgoblin.devdemos.workers.dev https://kincsgoblin.devdemos.workers.dev
+
+A KincsGoblin független webshop, nem áll kapcsolatban egyetlen játékkiadóval sem. Ezt a levelet automatikusan küldtük."
+`;

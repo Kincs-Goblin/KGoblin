@@ -99,7 +99,11 @@ export function OrderConfirmationClient({
 
   const isSuccess = order?.status === "processing" || order?.status === "completed";
   const canRetry = Boolean(
-    order && (order.needsPayment || order.status === "pending" || order.status === "failed"),
+    order &&
+    order.needsPayment &&
+    (order.status === "failed" ||
+      order.status === "cancelled" ||
+      (order.status === "pending" && Boolean(returnedError))),
   );
 
   // Sikeres rendelésnél szinkronizáljuk a kosarat (külső gatewayről visszatérve is garantáltan 0 lesz)
@@ -206,6 +210,7 @@ export function OrderConfirmationClient({
     }
     setRetrying(true);
     setRetryError(null);
+    let navigatingAway = false;
     try {
       let paymentData: Array<{ key: string; value: string | boolean }> | undefined;
       if (retryGateway === "stripe" && stripePublishableKey) {
@@ -258,7 +263,8 @@ export function OrderConfirmationClient({
         didRunStripeNextAction = true;
       }
 
-      if (response.result.redirectUrl) {
+      if (response.result.redirectUrl && !response.result.redirectUrl.startsWith("#")) {
+        navigatingAway = true;
         window.location.assign(response.result.redirectUrl);
         return;
       }
@@ -283,9 +289,12 @@ export function OrderConfirmationClient({
           : prev,
       );
     } catch {
+      navigatingAway = false;
       setRetryError(errorCatalog["APP.UNEXPECTED"].message);
     } finally {
-      setRetrying(false);
+      if (!navigatingAway) {
+        setRetrying(false);
+      }
     }
   }
 

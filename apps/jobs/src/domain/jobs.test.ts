@@ -1,6 +1,12 @@
+import { getBrandById, type Brand } from "@kg/brand-config";
 import { describe, expect, it } from "vitest";
 
-import { getBrandWooCredentials, parseJobsEnv } from "./env";
+import {
+  getBrandBillingoConfig,
+  getBrandEmailSenderConfig,
+  getBrandWooCredentials,
+  parseJobsEnv,
+} from "./env";
 import { AppError, isAppError, jobErrorCatalog, type JobErrorCode } from "./errors";
 import { buildBrandIdempotencyKey, runBrandHeartbeat } from "./heartbeat";
 
@@ -114,6 +120,81 @@ describe("jobs domain: parseJobsEnv & getBrandWooCredentials", () => {
           expect(error.internalReason).toMatch(/WOO_GAMER_URL/);
           expect(error.internalReason).not.toContain(secretLikeInvalidUrl);
         }
+      }
+    }
+  });
+});
+
+describe("jobs domain: getBrandBillingoConfig", () => {
+  const gamer = getBrandById("gamer")!;
+  const withBillingo: Brand = {
+    ...gamer,
+    billingo: { apiKeyEnv: "BILLINGO_GAMER_API_KEY", blockId: 4242 },
+  };
+
+  it("a blockId-t a brand-configból, a kulcsot a megnevezett env-változóból olvassa", () => {
+    expect(
+      getBrandBillingoConfig(withBillingo, { NODE_ENV: "test", BILLINGO_GAMER_API_KEY: " key " }),
+    ).toEqual({ apiKey: "key", blockId: 4242 });
+  });
+
+  it("billingo blokk vagy kulcs nélkül fail-closed JOB.CONFIG_MISSING, a kulcs értéke nélkül", () => {
+    const withoutBillingo = structuredClone(withBillingo);
+    delete withoutBillingo.billingo;
+    expect(() => getBrandBillingoConfig(withoutBillingo, { NODE_ENV: "test" })).toThrowError(
+      expect.objectContaining({ code: "JOB.CONFIG_MISSING", retryable: false }),
+    );
+
+    try {
+      getBrandBillingoConfig(withBillingo, { NODE_ENV: "test", BILLINGO_GAMER_API_KEY: "  " });
+      expect.unreachable("Hibát kellett volna dobnia");
+    } catch (error) {
+      expect(isAppError(error)).toBe(true);
+      if (isAppError(error)) {
+        expect(error.code).toBe("JOB.CONFIG_MISSING");
+        expect(error.internalReason).toMatch(/BILLINGO_GAMER_API_KEY/);
+      }
+    }
+  });
+});
+
+describe("jobs domain: getBrandEmailSenderConfig", () => {
+  const gamer = getBrandById("gamer")!;
+  const withSender: Brand = {
+    ...gamer,
+    email: {
+      sender: {
+        name: "Minta Shop",
+        address: "rendeles@mail.example.com",
+        replyTo: "hello@example.com",
+        apiKeyEnv: "RESEND_GAMER_API_KEY",
+      },
+    },
+  };
+
+  it("a feladót és a reply-to-t a brand-configból, a kulcsot a megnevezett env-változóból olvassa", () => {
+    expect(
+      getBrandEmailSenderConfig(withSender, { NODE_ENV: "test", RESEND_GAMER_API_KEY: " re_key " }),
+    ).toEqual({
+      from: "Minta Shop <rendeles@mail.example.com>",
+      replyTo: "hello@example.com",
+      apiKey: "re_key",
+    });
+  });
+
+  it("feladó, kulcs vagy fejlécbe illő kulcs nélkül fail-closed JOB.CONFIG_MISSING, a kulcs értéke nélkül", () => {
+    for (const [brand, env] of [
+      [gamer, { NODE_ENV: "test", RESEND_GAMER_API_KEY: "re_key" }],
+      [withSender, { NODE_ENV: "test" }],
+      [withSender, { NODE_ENV: "test", RESEND_GAMER_API_KEY: "re_titkos\r\nX-Evil: 1" }],
+      [withSender, { NODE_ENV: "test", RESEND_GAMER_API_KEY: "re titkos" }],
+    ] as const) {
+      try {
+        getBrandEmailSenderConfig(brand, env);
+        expect.unreachable("Hibát kellett volna dobnia");
+      } catch (error) {
+        expect(error).toMatchObject({ code: "JOB.CONFIG_MISSING", retryable: false });
+        expect(JSON.stringify(error) + String(error)).not.toContain("titkos");
       }
     }
   });

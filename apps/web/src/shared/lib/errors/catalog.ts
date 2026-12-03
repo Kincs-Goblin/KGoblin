@@ -84,6 +84,11 @@ export const errorCatalog = {
     retryable: false,
     message: "A fizetés feldolgozása már folyamatban van. Kérjük, várj egy pillanatot.",
   },
+  "CHECKOUT.ORDER_ALREADY_PAID": {
+    status: 409,
+    retryable: false,
+    message: "Ez a rendelés már ki van fizetve, vagy jelenleg nem igényel új fizetést.",
+  },
   "CHECKOUT.TERMS_NOT_ACCEPTED": {
     status: 400,
     retryable: false,
@@ -148,6 +153,12 @@ export const errorCatalog = {
     status: 500,
     retryable: true,
     message: "Váratlan hiba történt. Próbáld újra egy kicsit később.",
+  },
+  // Csak naplókód (Workers-log keresés és riasztás): a Woo-webhook ilyenkor is 200-at ad, HTTP-válaszként nem megy ki.
+  "JOBS.TRIGGER_FAILED": {
+    status: 502,
+    retryable: true,
+    message: "A háttérfeladat indítása sikertelen.",
   },
 } as const satisfies Record<string, { status: number; retryable: boolean; message: string }>;
 

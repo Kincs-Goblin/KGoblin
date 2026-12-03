@@ -41,6 +41,8 @@ const MAX_IN_FLIGHT_KEYS = 500;
 /**
  * Kosársession-alapú dupla beküldés elleni őr: megakadályozza, hogy egyidejű vagy gyorsan
  * megismételt kattintás két párhuzamos `/checkout` kérést indítson a Woo felé.
+ * Cloudflare Workers környezetben izolátumon belüli, best-effort védelem; valódi
+ * multi-izolátum idempotenciához KV/DO vagy kliensoldali idempotencia-kulcs szükséges (follow-up).
  */
 const inFlightCheckouts = new Map<string, number>();
 
@@ -259,10 +261,10 @@ export async function handleSubmitCheckout(
     return errorResponse("CHECKOUT.IN_PROGRESS");
   }
 
-  const client = (deps.getStoreClient ?? getStoreClient)(brand);
   const secure = deps.isSecure ?? isSecureBffCookie(request);
 
   try {
+    const client = (deps.getStoreClient ?? getStoreClient)(brand);
     const billingWoo = toWooAddress(
       input.billingAddress,
       input.isCompany ? input.companyName : undefined,
@@ -292,7 +294,33 @@ export async function handleSubmitCheckout(
     const extracted = extractPaymentNextAction(brand, result.checkout);
     if (!extracted.ok) {
       logCheckoutBffError(brand.id, extracted.code);
-      return errorResponse(extracted.code);
+      const entry = errorCatalog[extracted.code];
+      const hasOrder = result.checkout.order_id > 0 && Boolean(result.checkout.order_key);
+      const errResponse = NextResponse.json(
+        {
+          ok: false,
+          code: extracted.code,
+          message: entry.message,
+          ...(hasOrder
+            ? { orderId: result.checkout.order_id, orderKey: result.checkout.order_key }
+            : {}),
+        },
+        { status: entry.status, headers: bffNoStoreHeaders() },
+      );
+      if (hasOrder) {
+        applyGuestOrderCookie(
+          errResponse,
+          brand.id,
+          {
+            orderId: result.checkout.order_id,
+            orderKey: result.checkout.order_key,
+            billingEmail: input.billingAddress.email,
+          },
+          secure,
+        );
+        clearCartCookie(errResponse, brand.id, secure);
+      }
+      return errResponse;
     }
 
     const response = NextResponse.json(

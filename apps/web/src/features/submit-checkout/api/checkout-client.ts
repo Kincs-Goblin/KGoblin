@@ -9,7 +9,14 @@ import type {
 
 export type CheckoutApiResult =
   | { ok: true; result: PaymentNextActionDto }
-  | { ok: false; code: string; message: string; fieldErrors?: CheckoutFieldErrors };
+  | {
+      ok: false;
+      code: string;
+      message: string;
+      fieldErrors?: CheckoutFieldErrors;
+      orderId?: number;
+      orderKey?: string;
+    };
 
 export type OrderLookupApiResult =
   { ok: true; order: OrderDto } | { ok: false; code: string; message: string };

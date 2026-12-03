@@ -10,7 +10,7 @@ további niche-shopok jönnek ugyanarra a kódbázisra. Egy Next.js frontend dom
 brandeket; minden brand mögött saját WordPress + WooCommerce backend van.
 
 - Csapat: **SMark2256** és **ricsmond12**, egyenrangú szerepben: mindketten bármilyen ticketet, release-t,
-  demót és hotfixet vihetnek. A szerep PR-onként dől el: aki nyitja, a **szerző**; a **másik fejlesztő**
+  demót és hotfixet vihetnek. A szerep PR-onként dől el: aki nyitja, a **szerző**, és a review-ért is ő felel; a **másik fejlesztő**
   opcionálisan review-zhat.
 - **Merge-kapu:** zöld CI (a `main`-re és a `demo`-ra menő PR-okon; ADR-0011) + lezárt
   független AI review-ciklus + **bármelyik fejlesztő kifejezett „mehet”-je** (a szerzőé is elég). A másik
@@ -64,6 +64,7 @@ Stack-változást csendben, „mellékesen” bevezetni tilos. Részletek: `kg-s
 | `apps/jobs/` | Trigger.dev taskok (lapos szerkezet: `src/trigger/`, `src/domain/`, `src/adapters/`) |
 | `packages/woo-client/` | Store API + REST v3 kliens, Zod-sémák, webhook-aláírás |
 | `packages/brand-config/` | brandek: domainek, tokenek, Woo-végpontok, fizetési módok |
+| `packages/emails/` | React Email sablonok: közös brand-layout, render (HTML + plain-text), előnézet |
 | `packages/config/` | közös tsconfig, ESLint, Prettier presetek |
 | `wordpress/plugins/kg-headless/` | saját headless WooCommerce bővítmény (Store API checkout validáció, Omnibus, redirect) |
 | `wordpress/seed/` | brandenként paraméterezhető WP-CLI tesztadat-seed (`seed-brand.php`) és PHP unit-tesztek |
@@ -126,6 +127,7 @@ pnpm format:check                          # Prettier (a CI is futtatja)
 pnpm turbo run typecheck lint test build   # quality gate; a web lintje a Steigert is futtatja
 # CI=1 mellett (CI, sok agent-harness) a build, a dev és a start is kéri: helyben NEXT_PUBLIC_APP_ENV=local
 pnpm --filter @kg/web test:e2e             # Playwright smoke (desktop + mobil)
+pnpm --filter @kg/emails preview           # React Email előnézet: http://localhost:3010
 ```
 
 A CI (GitHub Actions, `.github/workflows/ci.yml`) ugyanezt futtatja minden `main`-re és `demo`-ra menő PR-on

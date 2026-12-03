@@ -216,6 +216,7 @@ export function CheckoutForm({
     }
 
     setSubmitting(true);
+    let navigatingAway = false;
     try {
       let payload: CheckoutSubmitInput = parsed.data;
 
@@ -261,6 +262,14 @@ export function CheckoutForm({
 
       const response = await submitCheckoutRequest(payload);
       if (!response.ok) {
+        if (response.orderId && response.orderKey) {
+          navigatingAway = true;
+          await refreshCart();
+          router.push(
+            `${routes.orderReceived(response.orderId)}?key=${encodeURIComponent(response.orderKey)}&payment_error=failed`,
+          );
+          return;
+        }
         if (response.fieldErrors) {
           setFieldErrors(response.fieldErrors);
         }
@@ -284,19 +293,24 @@ export function CheckoutForm({
         }
       }
 
-      if (nextAction.redirectUrl) {
+      if (nextAction.redirectUrl && !nextAction.redirectUrl.startsWith("#")) {
+        navigatingAway = true;
         window.location.assign(nextAction.redirectUrl);
         return;
       }
 
+      navigatingAway = true;
       await refreshCart();
       router.push(
         `${routes.orderReceived(nextAction.orderId)}?key=${encodeURIComponent(nextAction.orderKey)}`,
       );
     } catch {
+      navigatingAway = false;
       setFormError(errorCatalog["APP.UNEXPECTED"].message);
     } finally {
-      setSubmitting(false);
+      if (!navigatingAway) {
+        setSubmitting(false);
+      }
     }
   }
 

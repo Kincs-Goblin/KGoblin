@@ -357,4 +357,156 @@ describe("order-bff", () => {
     expect(res.status).toBe(404);
     expect(await res.json()).toMatchObject({ ok: false, code: "CHECKOUT.ORDER_NOT_FOUND" });
   });
+
+  it("elutasítja az idegen rendelés-cookie-t és az idegen brand cookie-nevét retry-nál", async () => {
+    const foreignOrderCookie = encodeGuestOrderCookie({
+      orderId: 999,
+      orderKey: "wc_order_999",
+      billingEmail: "elek@example.com",
+    });
+    const reqForeignOrder = new NextRequest("http://gamer.localhost:3000/api/checkout/42", {
+      method: "POST",
+      headers: {
+        host: "gamer.localhost:3000",
+        origin: "http://gamer.localhost:3000",
+        "content-type": "application/json",
+        cookie: `${getGuestOrderCookieName(gamerBrand.id)}=${foreignOrderCookie}`,
+      },
+      body: JSON.stringify({ key: "wc_order_42", paymentMethod: "barion" }),
+    });
+    const res1 = await handleRetryOrderPayment(reqForeignOrder, "42", {
+      resolveBrand: () => gamerBrand,
+      getStoreClient: () => createMockStoreClient(),
+    });
+    expect(res1.status).toBe(404);
+    expect(await res1.json()).toMatchObject({ ok: false, code: "CHECKOUT.ORDER_NOT_FOUND" });
+
+    const validCookieForOtherBrand = encodeGuestOrderCookie({
+      orderId: 42,
+      orderKey: "wc_order_42",
+      billingEmail: "elek@example.com",
+    });
+    const reqForeignBrandCookie = new NextRequest("http://gamer.localhost:3000/api/checkout/42", {
+      method: "POST",
+      headers: {
+        host: "gamer.localhost:3000",
+        origin: "http://gamer.localhost:3000",
+        "content-type": "application/json",
+        cookie: `${getGuestOrderCookieName("masik")}=${validCookieForOtherBrand}`,
+      },
+      body: JSON.stringify({ key: "wc_order_42", paymentMethod: "barion" }),
+    });
+    const res2 = await handleRetryOrderPayment(reqForeignBrandCookie, "42", {
+      resolveBrand: () => gamerBrand,
+      getStoreClient: () => createMockStoreClient(),
+    });
+    expect(res2.status).toBe(404);
+    expect(await res2.json()).toMatchObject({ ok: false, code: "CHECKOUT.ORDER_NOT_FOUND" });
+  });
+
+  it("409 CHECKOUT.ORDER_ALREADY_PAID választ ad, ha a rendelés már ki van fizetve vagy nem igényel fizetést", async () => {
+    const cookieVal = encodeGuestOrderCookie({
+      orderId: 42,
+      orderKey: "wc_order_42",
+      billingEmail: "elek@example.com",
+    });
+    const payOrderSpy = vi.fn();
+    const client = createMockStoreClient({
+      getOrder: vi.fn(async () => ({
+        id: 42,
+        status: "processing",
+        order_key: "wc_order_42",
+        order_number: "42",
+        needs_payment: false,
+        needs_shipping: true,
+        payment_method: "barion",
+        payment_method_title: "Barion",
+        billing_address: {} as never,
+        shipping_address: {} as never,
+        items: [],
+        totals: {} as never,
+        errors: [],
+        extensions: {},
+      })),
+      payOrder: payOrderSpy,
+    });
+    const req = new NextRequest("http://gamer.localhost:3000/api/checkout/42", {
+      method: "POST",
+      headers: {
+        host: "gamer.localhost:3000",
+        origin: "http://gamer.localhost:3000",
+        "content-type": "application/json",
+        cookie: `${getGuestOrderCookieName(gamerBrand.id)}=${cookieVal}`,
+      },
+      body: JSON.stringify({ key: "wc_order_42", paymentMethod: "barion" }),
+    });
+    const res = await handleRetryOrderPayment(req, "42", {
+      resolveBrand: () => gamerBrand,
+      getStoreClient: () => client,
+    });
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ ok: false, code: "CHECKOUT.ORDER_ALREADY_PAID" });
+    expect(payOrderSpy).not.toHaveBeenCalled();
+  });
+
+  it("elutasítja a nem engedélyezett paymentData kulcsokat retry-nál", async () => {
+    const cookieVal = encodeGuestOrderCookie({
+      orderId: 42,
+      orderKey: "wc_order_42",
+      billingEmail: "elek@example.com",
+    });
+    const req = new NextRequest("http://gamer.localhost:3000/api/checkout/42", {
+      method: "POST",
+      headers: {
+        host: "gamer.localhost:3000",
+        origin: "http://gamer.localhost:3000",
+        "content-type": "application/json",
+        cookie: `${getGuestOrderCookieName(gamerBrand.id)}=${cookieVal}`,
+      },
+      body: JSON.stringify({
+        key: "wc_order_42",
+        paymentMethod: "barion",
+        paymentData: [{ key: "evil_post_override", value: "1" }],
+      }),
+    });
+    const res = await handleRetryOrderPayment(req, "42", {
+      resolveBrand: () => gamerBrand,
+      getStoreClient: () => createMockStoreClient(),
+    });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ ok: false, code: "CHECKOUT.VALIDATION_FAILED" });
+  });
+
+  it("felszabadítja a retry zárat akkor is, ha a getStoreClient hibát dob", async () => {
+    const cookieVal = encodeGuestOrderCookie({
+      orderId: 42,
+      orderKey: "wc_order_42",
+      billingEmail: "elek@example.com",
+    });
+    const makeReq = () =>
+      new NextRequest("http://gamer.localhost:3000/api/checkout/42", {
+        method: "POST",
+        headers: {
+          host: "gamer.localhost:3000",
+          origin: "http://gamer.localhost:3000",
+          "content-type": "application/json",
+          cookie: `${getGuestOrderCookieName(gamerBrand.id)}=${cookieVal}`,
+        },
+        body: JSON.stringify({ key: "wc_order_42", paymentMethod: "barion" }),
+      });
+
+    const res1 = await handleRetryOrderPayment(makeReq(), "42", {
+      resolveBrand: () => gamerBrand,
+      getStoreClient: () => {
+        throw new Error("missing env");
+      },
+    });
+    expect(res1.status).toBe(503);
+
+    const res2 = await handleRetryOrderPayment(makeReq(), "42", {
+      resolveBrand: () => gamerBrand,
+      getStoreClient: () => createMockStoreClient(),
+    });
+    expect(res2.status).toBe(200);
+  });
 });

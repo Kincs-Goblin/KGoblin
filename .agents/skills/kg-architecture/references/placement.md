@@ -61,6 +61,27 @@ Szeletet akkor hozz létre, amikor az első valódi kód megjelenik; üres szele
 | Szövegek | a szelet `config/texts.ts`-e vagy a brand texts; JSX-be nem írunk szöveget |
 | Típusok | a szelet `model/types.ts`-e; komponensfájlban nem definiálunk megosztott típust |
 | Háttérmunka (email, beszállító, számla) | `apps/jobs` (lásd `jobs-and-suppliers.md`), a webből csak a task indítása |
+| Email-sablon, közös email-layout, render (HTML + plain-text) | `packages/emails` (`@kg/emails`); a küldés (Resend) az `apps/jobs` `send-email` taskjában. Részletek lent |
+
+### Email-sablonok: `packages/emails` (KG-84 döntés)
+
+A React Email sablonok saját workspace-csomagban vannak, nem az `apps/jobs/src/emails` alatt:
+
+- **Elkülönített JSX/React-függőség:** az `apps/jobs` lapos, UI nélküli Node-kód marad; a React, a
+  `react-email` és a TSX-beállítás csak az `@kg/emails`-ben él.
+- **Előnézet és teszt önállóan:** a `react-email dev` szerver (`pnpm --filter @kg/emails preview`, port 3010) és
+  a snapshot-tesztek Trigger.dev nélkül futnak; a sablonnal dolgozónak nem kell a jobs környezete.
+- **Tiszta határ:** a csomag csak renderel (`renderEmail` → `{ html, text }`; a típus-regiszter
+  `renderEmailTemplate` → tárgy, HTML, plain-text), nem küld, nem ír logot és nem ismer titkot. A küldés, az
+  idempotencia és a Resend-kulcs az `apps/jobs`-ban van (`adapters/resend` és `send-email` task, KG-85).
+- **Brand a configból:** a layout a `packages/brand-config` téma-tokenjeiből és opcionális `email` blokkjából
+  (logó, jogi adat, elérhetőség, színfelülírás, elállási tájékoztató, várható szállítási idő) dolgozik; a hiányzó
+  mezőt alapérték pótolja, vagy a sor kimarad.
+
+Új sablon: `packages/emails/src/templates/<nev>.tsx` (az `EmailLayout` és a `layout/elements.tsx` elemeiből, saját
+szín nélkül), szövegek a `src/texts.ts`-ben, regiszterbejegyzés Zod-sémával (`serverOnly: true`, ha a props
+rendelésadatot vagy titkos linket hordoz), mintaadat a `src/preview/`-ben, előnézeti fájl brandenként az
+`emails/<brand>/<nev>.tsx` alatt, snapshot-teszt a sablon mellett.
 
 ## Tesztek helye
 

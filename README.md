@@ -17,6 +17,7 @@ Headless, több brandet kiszolgáló dropshipping e-commerce platform. Egyetlen 
 | `apps/jobs/` | Trigger.dev háttérjobok (beszállítói feed-szinkron, rendelés-továbbítás, számlázás) |
 | `packages/woo-client/` | WooCommerce Store API és REST v3 kliens, Zod-sémák, webhook HMAC-validáció |
 | `packages/brand-config/` | Brand-konfigurációk (domainek, téma tokenek, végpontok, fizetési módok) |
+| `packages/emails/` | React Email sablonok brand-layouttal, HTML + plain-text renderrel és előnézeti szerverrel |
 | `packages/config/` | Közös TypeScript, ESLint és Prettier presetek |
 | `wordpress/plugins/kg-headless/` | Saját headless WooCommerce bővítmény (Store API checkout validáció, EU Omnibus, redirect) |
 | `wordpress/seed/` | Brandenként paraméterezhető, idempotens WP-CLI tesztadat-generáló (`seed-brand.php`) |

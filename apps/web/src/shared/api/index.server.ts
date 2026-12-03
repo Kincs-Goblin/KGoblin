@@ -35,3 +35,4 @@ export {
   handleWooWebhookRequest,
   type WooWebhookDependencies,
 } from "./woo-webhook";
+export { triggerOrderPaidJobs, type OrderPaidJobResult } from "./order-paid-jobs";

@@ -1,5 +1,12 @@
 import { z } from "zod";
 
+import {
+  findDisallowedPaymentDataKeys,
+  paymentDataItemSchema,
+  paymentGatewaySchema,
+  type PaymentGatewayId,
+} from "@/entities/order";
+
 export const HUNGARIAN_TAX_NUMBER_PATTERN = /^(\d{8}-[1-5]-\d{2}|\d{11})$/;
 
 export const checkoutAddressFormSchema = z.object({
@@ -19,9 +26,7 @@ export const checkoutAddressFormSchema = z.object({
   address2: z.string().trim().max(200).optional().default(""),
 });
 
-export const paymentGatewaySchema = z.enum(["stripe", "barion", "simplepay"]);
-
-export type PaymentGatewayId = z.infer<typeof paymentGatewaySchema>;
+export { paymentGatewaySchema, type PaymentGatewayId };
 
 export const checkoutSubmitSchema = z
   .object({
@@ -34,15 +39,7 @@ export const checkoutSubmitSchema = z
     companyName: z.string().trim().max(200).optional().default(""),
     taxNumber: z.string().trim().max(32).optional().default(""),
     paymentMethod: paymentGatewaySchema,
-    paymentData: z
-      .array(
-        z.object({
-          key: z.string().trim().min(1).max(120),
-          value: z.union([z.string().max(1024), z.boolean()]),
-        }),
-      )
-      .max(10)
-      .optional(),
+    paymentData: z.array(paymentDataItemSchema).max(10).optional(),
     customerNote: z.string().trim().max(500).optional().default(""),
     acceptTerms: z.boolean(),
     acceptPaymentObligation: z.boolean(),
@@ -91,6 +88,14 @@ export const checkoutSubmitSchema = z
           message: "Érvénytelen magyar adószám (pl. 12345678-2-42 vagy 11 számjegy).",
         });
       }
+    }
+    const disallowedKeys = findDisallowedPaymentDataKeys(data.paymentMethod, data.paymentData);
+    if (disallowedKeys.length > 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["paymentData"],
+        message: "Nem engedélyezett fizetési adatkulcs a választott fizetési módhoz.",
+      });
     }
   })
   .transform((data) => ({

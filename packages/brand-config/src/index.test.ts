@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  brandSchema,
   brands,
+  emailSchema,
   getAllowedPaymentRedirectHosts,
   getBrandCanonicalOrigin,
+  pricingSchema,
   resolveBrandByHost,
+  supplierSyncSchema,
   themeSchema,
   themeToCssVars,
   validateBrands,
@@ -103,6 +107,78 @@ describe("validateBrands", () => {
 
     expect(() => validateBrands([first, second])).toThrow(/Duplikált stripePublishableKeyEnv/);
   });
+
+  it("elutasítja, ha két brand ugyanazt a feladó címet vagy Resend-kulcs env-nevet használja", () => {
+    const sender = {
+      name: "Minta Shop",
+      address: "rendeles@mail.example.com",
+      replyTo: "hello@example.com",
+      apiKeyEnv: "RESEND_GAMER_API_KEY",
+    };
+    const first = structuredClone(brands[0]!);
+    first.email = { ...first.email, sender, withdrawalInfoUrl: "/elallas" };
+    const second = structuredClone(brands[0]!);
+    second.id = "masodik";
+    second.domains = ["masodik.localhost"];
+    second.woo.baseUrlEnv = "WOO_MASODIK_URL";
+    second.search.index = "products_masodik";
+    second.stripePublishableKeyEnv = "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY_MASODIK";
+
+    second.email = {
+      sender: { ...sender, address: "rendeles@mail.masodik.example" },
+      withdrawalInfoUrl: "/elallas",
+    };
+    expect(() => validateBrands([first, second])).toThrow(/Duplikált email-feladó/);
+
+    second.email = {
+      sender: {
+        ...sender,
+        address: "Rendeles@mail.example.com",
+        apiKeyEnv: "RESEND_MASODIK_API_KEY",
+      },
+      withdrawalInfoUrl: "/elallas",
+    };
+    expect(() => validateBrands([first, second])).toThrow(/Duplikált email-feladó/);
+
+    second.email = {
+      sender: {
+        ...sender,
+        address: "rendeles@mail.masodik.example",
+        apiKeyEnv: "RESEND_MASODIK_API_KEY",
+      },
+      withdrawalInfoUrl: "/elallas",
+    };
+    expect(validateBrands([first, second])).toHaveLength(2);
+  });
+
+  it("a regisztrált brandek feladó címe és Resend-kulcs env-neve egyedi", () => {
+    const values = brands.flatMap((brand) =>
+      brand.email?.sender ? [brand.email.sender.apiKeyEnv, brand.email.sender.address] : [],
+    );
+    expect(new Set(values).size).toBe(values.length);
+  });
+});
+
+describe("brandSchema: billingo", () => {
+  it("a billingo blokk opcionális, megadva pedig env-nevet és pozitív block ID-t vár", () => {
+    const withoutBillingo = structuredClone(brands[0]!);
+    delete withoutBillingo.billingo;
+    expect(brandSchema.safeParse(withoutBillingo).success).toBe(true);
+
+    const withBillingo = structuredClone(brands[0]!);
+    withBillingo.billingo = { apiKeyEnv: "BILLINGO_GAMER_API_KEY", blockId: 12345 };
+    expect(brandSchema.safeParse(withBillingo).success).toBe(true);
+  });
+
+  it("elutasítja a kulcsértéknek látszó apiKeyEnv-et és az érvénytelen block ID-t", () => {
+    const secretLike = structuredClone(brands[0]!);
+    secretLike.billingo = { apiKeyEnv: "a1b2c3-secret-value", blockId: 12345 };
+    expect(brandSchema.safeParse(secretLike).success).toBe(false);
+
+    const badBlock = structuredClone(brands[0]!);
+    badBlock.billingo = { apiKeyEnv: "BILLINGO_GAMER_API_KEY", blockId: 0 };
+    expect(brandSchema.safeParse(badBlock).success).toBe(false);
+  });
 });
 
 describe("getBrandCanonicalOrigin", () => {
@@ -138,5 +214,190 @@ describe("getAllowedPaymentRedirectHosts", () => {
     expect(hosts).toContain("secure.test.barion.com");
     expect(hosts).toContain("custom.gateway.hu");
     expect(hosts).not.toContain("secure.simplepay.hu");
+  });
+});
+
+describe("emailSchema", () => {
+  it("az email-blokk opcionális, a teljes blokk validálódik", () => {
+    const brand = structuredClone(brands[0]!);
+    expect(brandSchema.safeParse({ ...brand, email: undefined }).success).toBe(true);
+    expect(
+      emailSchema.safeParse({
+        logo: { src: "/email/logo.png", width: 160, height: 48 },
+        colors: { light: { primary: "#123456" } },
+        legal: { companyName: "Minta Kft.", taxNumber: "12345678-2-41" },
+        contact: { email: "hello@example.com", phone: "+36 1 234 5678" },
+      }).success,
+    ).toBe(true);
+  });
+
+  it("emailben csak hex színt fogad el (az oklch()-t a levelezőkliensek nem ismerik)", () => {
+    expect(
+      emailSchema.safeParse({ colors: { light: { primary: "oklch(0.8 0.14 82)" } } }).success,
+    ).toBe(false);
+  });
+
+  it("a logó csak https URL vagy / kezdetű útvonal lehet", () => {
+    for (const src of ["http://example.com/logo.png", "javascript:alert(1)", "logo.png"]) {
+      expect(emailSchema.safeParse({ logo: { src, width: 1, height: 1 } }).success).toBe(false);
+    }
+  });
+
+  it("a feladó opcionális, de ha van, minden mezője kötelező (nincs félig beállított küldés)", () => {
+    expect(brands[0]!.email?.sender).toBeUndefined();
+    const sender = {
+      name: "Minta Shop",
+      address: "rendeles@mail.example.com",
+      replyTo: "hello@example.com",
+      apiKeyEnv: "RESEND_GAMER_API_KEY",
+    };
+    expect(emailSchema.safeParse({ sender, withdrawalInfoUrl: "/elallas" }).success).toBe(true);
+    for (const field of ["name", "address", "replyTo", "apiKeyEnv"] as const) {
+      const partial: Record<string, string> = { ...sender };
+      delete partial[field];
+      expect(
+        emailSchema.safeParse({ sender: partial, withdrawalInfoUrl: "/elallas" }).success,
+      ).toBe(false);
+    }
+  });
+
+  it("feladóval az elállási tájékoztató kötelező (KG-86, fail-closed), feladó nélkül nem", () => {
+    const sender = {
+      name: "Minta Shop",
+      address: "rendeles@mail.example.com",
+      replyTo: "hello@example.com",
+      apiKeyEnv: "RESEND_GAMER_API_KEY",
+    };
+    const missing = emailSchema.safeParse({ sender, deliveryEstimate: "2-5 munkanap" });
+    expect(missing.success).toBe(false);
+    expect(missing.error?.issues.map((issue) => issue.path.join("."))).toEqual([
+      "withdrawalInfoUrl",
+    ]);
+    expect(
+      emailSchema.safeParse({ sender, withdrawalInfoUrl: "https://example.com/elallas" }).success,
+    ).toBe(true);
+    expect(emailSchema.safeParse({ deliveryEstimate: "2-5 munkanap" }).success).toBe(true);
+    for (const withdrawalInfoUrl of ["javascript:alert(1)", "http://example.com/elallas", ""]) {
+      expect(emailSchema.safeParse({ sender, withdrawalInfoUrl }).success).toBe(false);
+    }
+  });
+
+  it("a feladó neve nem törheti meg a From fejlécet, a kulcsnál csak env-név állhat", () => {
+    const sender = {
+      name: "Minta Shop",
+      address: "rendeles@mail.example.com",
+      replyTo: "hello@example.com",
+      apiKeyEnv: "RESEND_GAMER_API_KEY",
+    };
+    for (const name of [
+      'Minta "Shop"',
+      "Minta <x@evil.test>",
+      "Minta, x@evil.test",
+      "support@brand",
+      "Minta: Shop",
+      "Minta (Shop)",
+      "Minta\r\nBcc: x@evil.test",
+      "Minta\tShop",
+      " ",
+      " Minta",
+      "M".repeat(65),
+    ]) {
+      expect(
+        emailSchema.safeParse({ withdrawalInfoUrl: "/elallas", sender: { ...sender, name } })
+          .success,
+      ).toBe(false);
+    }
+    for (const name of [
+      "KincsGoblin",
+      "Kincs Goblin Kft.",
+      "Ébredő Sárkány & Társa",
+      "Bob's Shop+1",
+    ]) {
+      expect(
+        emailSchema.safeParse({ withdrawalInfoUrl: "/elallas", sender: { ...sender, name } })
+          .success,
+      ).toBe(true);
+    }
+    for (const apiKeyEnv of ["re_123456789", "BILLINGO_GAMER_API_KEY", "resend_gamer_api_key"]) {
+      expect(
+        emailSchema.safeParse({ withdrawalInfoUrl: "/elallas", sender: { ...sender, apiKeyEnv } })
+          .success,
+      ).toBe(false);
+    }
+  });
+});
+
+describe("pricingSchema", () => {
+  it("a pricing blokk opcionális, és a minimális blokk is érvényes", () => {
+    expect(brands[0]!.pricing).toBeUndefined();
+    const withPricing = structuredClone(brands[0]!);
+    withPricing.pricing = { defaultRule: { percentBasisPoints: 3000 } };
+    expect(validateBrands([withPricing])[0]!.pricing).toEqual({
+      defaultRule: { percentBasisPoints: 3000 },
+    });
+  });
+
+  it("elutasítja a float arányt, a hibás kerekítési sávot és a többször szereplő kategóriát", () => {
+    expect(pricingSchema.safeParse({ defaultRule: { percentBasisPoints: 0.3 } }).success).toBe(
+      false,
+    );
+    expect(
+      pricingSchema.safeParse({
+        defaultRule: { percentBasisPoints: 3000 },
+        rounding: [{ step: 1000, ending: 1000 }],
+      }).success,
+    ).toBe(false);
+    expect(
+      pricingSchema.safeParse({
+        defaultRule: { percentBasisPoints: 3000 },
+        categoryRules: [{ categories: ["kartya", "kartya"] }],
+      }).success,
+    ).toBe(false);
+  });
+
+  it("a kerekítési sávok határán nem engedi visszaugrani az árat", () => {
+    // 9 999 → 10 990, de 10 000 → 10 000: az olcsóbb beszerzés drágább lenne.
+    expect(
+      pricingSchema.safeParse({
+        defaultRule: { percentBasisPoints: 0 },
+        rounding: [
+          { belowMinor: 10000, step: 1000, ending: 990 },
+          { step: 10, ending: 0 },
+        ],
+      }).success,
+    ).toBe(false);
+    expect(
+      pricingSchema.safeParse({
+        defaultRule: { percentBasisPoints: 0 },
+        rounding: [
+          { belowMinor: 10000, step: 100, ending: 90 },
+          { step: 1000, ending: 990 },
+        ],
+      }).success,
+    ).toBe(true);
+  });
+});
+
+describe("supplierSyncSchema", () => {
+  it("a supplierSync blokk opcionális (kikapcsolt állapot), a minimális blokk érvényes", () => {
+    expect(brands[0]!.supplierSync).toBeUndefined();
+    const withSync = structuredClone(brands[0]!);
+    withSync.supplierSync = { suppliers: [{ id: "fake" }] };
+    expect(validateBrands([withSync])[0]!.supplierSync).toEqual({ suppliers: [{ id: "fake" }] });
+  });
+
+  it("elutasítja a duplikált beszállítót, a hibás kategória-slugot és az ismeretlen készlet-szabályt", () => {
+    expect(supplierSyncSchema.safeParse({ suppliers: [] }).success).toBe(false);
+    expect(
+      supplierSyncSchema.safeParse({ suppliers: [{ id: "fake" }, { id: "fake" }] }).success,
+    ).toBe(false);
+    expect(
+      supplierSyncSchema.safeParse({
+        suppliers: [{ id: "fake", categoryMap: { Billentyűzet: "Billentyűzetek" } }],
+      }).success,
+    ).toBe(false);
+    expect(
+      supplierSyncSchema.safeParse({ suppliers: [{ id: "fake", onMissing: "delete" }] }).success,
+    ).toBe(false);
   });
 });

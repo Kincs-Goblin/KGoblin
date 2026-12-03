@@ -1,4 +1,38 @@
 import type { StoreOrder } from "@kg/woo-client";
+import { z } from "zod";
+
+export const paymentGatewaySchema = z.enum(["stripe", "barion", "simplepay"]);
+export type PaymentGatewayId = z.infer<typeof paymentGatewaySchema>;
+
+export const paymentDataItemSchema = z.object({
+  key: z.string().trim().min(1).max(120),
+  value: z.union([z.string().max(1024), z.boolean()]),
+});
+
+export type PaymentDataItem = z.infer<typeof paymentDataItemSchema>;
+
+/**
+ * Gatewayenként engedélyezett `payment_data` kulcsok (tetszőleges `$_POST`-kulcs injektálás ellen).
+ */
+export const ALLOWED_PAYMENT_DATA_KEYS: Record<PaymentGatewayId, readonly string[]> = {
+  stripe: [
+    "wc-stripe-payment-method",
+    "wc_stripe_selected_upe_payment_type",
+    "wc-stripe-payment-type",
+    "wc-stripe-new-payment-method",
+  ],
+  barion: [],
+  simplepay: [],
+};
+
+export function findDisallowedPaymentDataKeys(
+  gateway: PaymentGatewayId,
+  paymentData: readonly PaymentDataItem[] | undefined,
+): string[] {
+  if (!paymentData || paymentData.length === 0) return [];
+  const allowed = new Set(ALLOWED_PAYMENT_DATA_KEYS[gateway]);
+  return paymentData.filter((item) => !allowed.has(item.key)).map((item) => item.key);
+}
 
 export type OrderMoneyDto = {
   amount: string;

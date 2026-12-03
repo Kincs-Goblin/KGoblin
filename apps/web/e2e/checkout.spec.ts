@@ -108,11 +108,13 @@ test("függőben lévő rendelés státuszfrissítése, újrapróbálása, vissz
   await expect(page).toHaveURL(/\/rendeles-visszaigazolas\/\d+\?key=/);
   await expect(main.getByText("Fizetésre vár")).toBeVisible();
 
-  // Státusz frissítése gomb működik
+  // Státusz frissítése gomb működik; sima pending rendelésnél returnedError nélkül nincs retry gomb
   await main.getByRole("button", { name: "Státusz frissítése" }).click();
   await expect(main.getByText("Fizetésre vár")).toBeVisible();
+  await expect(main.getByRole("button", { name: "Fizetés újrapróbálása" })).toHaveCount(0);
 
-  // Fizetés újrapróbálása -> státusz átvált Fizetve / Feldolgozás alatt-ra
+  // Visszatérési hibával (returnedError) a pending rendelés újrapróbálható -> Fizetve / Feldolgozás alatt
+  await page.goto(`${page.url()}&payment_error=cancelled`);
   await main.getByRole("button", { name: "Fizetés újrapróbálása" }).click();
   await expect(main.getByText("Fizetve / Feldolgozás alatt")).toBeVisible();
 

@@ -9,6 +9,7 @@ import productsJson from "../../test/fixtures/products.json";
 import { storeApiHandlers } from "../../test/msw";
 import { isWooError } from "../errors";
 import { createStoreClient, createWooClient } from "./client";
+import { isRedirectUrlAllowedForHosts, paymentResultSchema } from "./schemas";
 
 const server = setupServer(...storeApiHandlers);
 
@@ -763,5 +764,30 @@ describe("createWooClient(brand) + MSW Store API", () => {
         { cartToken: "tok", nonce: "n" },
       ),
     ).rejects.toMatchObject({ code: "CHECKOUT.PAYMENT_DECLINED", status: 400 });
+  });
+
+  it("elfogadja a Stripe 3DS relatív #confirm-pi-... fragment redirect_url-t, de elutasítja a veszélyes sémákat", () => {
+    const parsed = paymentResultSchema.safeParse({
+      payment_status: "pending",
+      payment_details: [{ key: "payment_intent_secret", value: "pi_sec_123" }],
+      redirect_url: "#confirm-pi-pi_123:https%3A%2F%2Fexample.com",
+    });
+    expect(parsed.success).toBe(true);
+    expect(isRedirectUrlAllowedForHosts("#confirm-pi-pi_123", ["gamer.localhost"])).toBe(true);
+
+    expect(
+      paymentResultSchema.safeParse({
+        payment_status: "pending",
+        payment_details: [],
+        redirect_url: "javascript:alert(1)",
+      }).success,
+    ).toBe(false);
+    expect(
+      paymentResultSchema.safeParse({
+        payment_status: "pending",
+        payment_details: [],
+        redirect_url: "#bad<script>",
+      }).success,
+    ).toBe(false);
   });
 });

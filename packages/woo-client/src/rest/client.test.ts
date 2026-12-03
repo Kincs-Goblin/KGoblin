@@ -176,6 +176,100 @@ describe("createWooRestClient(brand)", () => {
     await expect(rest.listProducts()).rejects.toMatchObject({ code: "WOO.CONTRACT_MISMATCH" });
   });
 
+  it("a számlázáshoz szükséges rendelésmezőket (billing, tételek, kupon, szállítás, díj, adó) is validálja", async () => {
+    // Kézzel összeállított, a Woo REST v3 dokumentáció szerkezetét követő válasz; az élő HPOS-meta a KG-83-ban ellenőrizendő.
+    const rest = createRestClient({
+      baseUrl: "https://woo.example.test",
+      consumerKey: "ck",
+      consumerSecret: "cs",
+      fetch: async () =>
+        jsonResponse({
+          id: 77,
+          number: "77",
+          status: "processing",
+          currency: "HUF",
+          prices_include_tax: true,
+          date_paid: "2026-12-01T10:15:00",
+          discount_total: "786.61",
+          discount_tax: "212.39",
+          shipping_total: "1173.23",
+          shipping_tax: "316.77",
+          total: "10480",
+          total_tax: "2228.02",
+          billing: {
+            first_name: "János",
+            last_name: "Kovács",
+            company: "",
+            address_1: "Fő utca 1.",
+            address_2: "",
+            city: "Budapest",
+            state: "",
+            postcode: "1011",
+            country: "HU",
+            email: "janos@example.test",
+            phone: "",
+          },
+          payment_method: "barion",
+          line_items: [
+            {
+              id: 1,
+              name: "Gamer egérpad",
+              product_id: 10,
+              variation_id: 0,
+              quantity: 1,
+              tax_class: "",
+              subtotal: "7866.14",
+              subtotal_tax: "2123.86",
+              total: "7079.53",
+              total_tax: "1911.47",
+              taxes: [{ id: 1, total: "1911.47", subtotal: "2123.86" }],
+              sku: "KG-PAD-1",
+              price: 7079.53,
+              meta_data: [],
+            },
+          ],
+          tax_lines: [
+            {
+              id: 5,
+              rate_code: "HU-AFA-1",
+              rate_id: 1,
+              label: "ÁFA",
+              compound: false,
+              tax_total: "1911.47",
+              shipping_tax_total: "316.77",
+              rate_percent: 27,
+            },
+          ],
+          shipping_lines: [
+            {
+              id: 2,
+              method_title: "Házhozszállítás (GLS)",
+              method_id: "flat_rate",
+              total: "1173.23",
+              total_tax: "316.77",
+              taxes: [{ id: 1, total: "316.77", subtotal: "" }],
+            },
+          ],
+          fee_lines: [],
+          coupon_lines: [{ id: 3, code: "goblin10", discount: "786.61", discount_tax: "212.39" }],
+          meta_data: [{ id: 9, key: "_billing_is_company", value: "no" }],
+        }),
+    });
+
+    const order = await rest.getOrder(77);
+    expect(order?.billing?.postcode).toBe("1011");
+    expect(order?.line_items[0]?.taxes[0]).toEqual({
+      id: 1,
+      total: "1911.47",
+      subtotal: "2123.86",
+    });
+    expect(order?.tax_lines[0]?.rate_percent).toBe(27);
+    expect(order?.shipping_lines[0]?.method_title).toBe("Házhozszállítás (GLS)");
+    expect(order?.coupon_lines[0]?.code).toBe("goblin10");
+    expect(order?.fee_lines).toEqual([]);
+    expect(order?.date_paid).toBe("2026-12-01T10:15:00");
+  });
+
   it("külső HTTP címre (nem loopback) azonnal elutasítja a REST v3 klienst", () => {
     expect(() =>
       createRestClient({
@@ -265,5 +359,120 @@ describe("createWooRestClient(brand)", () => {
       code: "WOO.INVALID_RESPONSE",
       status: 400,
     });
+  });
+
+  it("a termékkategóriákat lapozva listázza, és a termék kategóriáit is validálja", async () => {
+    const fetchMock = vi.fn(async (url: URL) =>
+      url.pathname.endsWith("/products/categories")
+        ? jsonResponse([{ id: 16, name: "Billentyűzetek", slug: "billentyuzetek", parent: 0 }])
+        : jsonResponse([
+            {
+              id: 10,
+              name: "Rúnakard",
+              slug: "runakard",
+              status: "draft",
+              categories: [{ id: 16, name: "Billentyűzetek", slug: "billentyuzetek" }],
+            },
+          ]),
+    );
+    const rest = createRestClient({
+      baseUrl: "https://woo.example.test",
+      consumerKey: "ck",
+      consumerSecret: "cs",
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+
+    expect(await rest.listProductCategories({ page: 2, orderby: "id", order: "asc" })).toEqual([
+      { id: 16, name: "Billentyűzetek", slug: "billentyuzetek", parent: 0 },
+    ]);
+    const [categoriesUrl] = fetchMock.mock.calls[0] as unknown as [URL];
+    expect(categoriesUrl.searchParams.get("page")).toBe("2");
+    expect(categoriesUrl.searchParams.get("per_page")).toBe("100");
+    expect(categoriesUrl.searchParams.get("orderby")).toBe("id");
+    expect(categoriesUrl.searchParams.get("order")).toBe("asc");
+
+    const [product] = await rest.listProducts({ status: "any", orderby: "id", order: "asc" });
+    const [productsUrl] = fetchMock.mock.calls[1] as unknown as [URL];
+    expect(productsUrl.searchParams.get("orderby")).toBe("id");
+    expect(productsUrl.searchParams.get("order")).toBe("asc");
+    expect(product!.categories).toEqual([{ id: 16, slug: "billentyuzetek" }]);
+  });
+});
+
+describe("getFulfillmentOrder (forward-order, KG-73)", () => {
+  it("a szállítási címet és a tételeket validálja, a beszállítónak nem kellő PII-t eldobja, 404-re null", async () => {
+    const fetchMock = vi.fn(async (input: URL | RequestInfo) =>
+      String(input).includes("/orders/404")
+        ? jsonResponse({ code: "woocommerce_rest_shop_order_invalid_id" }, 404)
+        : jsonResponse({
+            id: 77,
+            status: "processing",
+            currency: "HUF",
+            total: "10480",
+            billing: { first_name: "János", email: "janos@example.test", phone: "+36301234567" },
+            shipping: {
+              first_name: "János",
+              last_name: "Kovács",
+              company: "",
+              address_1: "Fő utca 1.",
+              address_2: "",
+              city: "Budapest",
+              state: "",
+              postcode: "1011",
+              country: "HU",
+              phone: "",
+            },
+            line_items: [
+              { id: 1, name: "Egérpad", product_id: 10, quantity: 2, sku: "FAKE-KB-001" },
+            ],
+            meta_data: [{ id: 9, key: "kg_forward_status", value: "forward_pending" }],
+          }),
+    );
+    const rest = createRestClient({
+      baseUrl: "https://woo.example.test",
+      consumerKey: "ck",
+      consumerSecret: "cs",
+      fetch: fetchMock as typeof fetch,
+    });
+
+    const order = await rest.getFulfillmentOrder(77);
+    expect(order?.shipping).toMatchObject({ postcode: "1011", country: "HU", phone: "" });
+    expect(order?.billing).toEqual({ phone: "+36301234567" });
+    expect(order?.line_items).toEqual([
+      { id: 1, product_id: 10, variation_id: 0, quantity: 2, sku: "FAKE-KB-001" },
+    ]);
+    expect(order?.meta_data[0]?.key).toBe("kg_forward_status");
+    expect(JSON.stringify(order)).not.toContain("janos@example.test");
+    expect(order).not.toHaveProperty("order_key");
+    expect(String(fetchMock.mock.calls[0]![0])).toContain("/wp-json/wc/v3/orders/77");
+
+    await expect(rest.getFulfillmentOrder(404)).resolves.toBeNull();
+  });
+
+  it("a tételek termékeit egy kéréssel, include szűrővel kéri le", async () => {
+    const fetchMock = vi.fn(async (_input: URL | RequestInfo) =>
+      jsonResponse([
+        {
+          id: 10,
+          name: "Egérpad",
+          slug: "egerpad",
+          status: "publish",
+          meta_data: [{ id: 1, key: "_kg_supplier_sku", value: "FAKE-KB-001" }],
+        },
+      ]),
+    );
+    const rest = createRestClient({
+      baseUrl: "https://woo.example.test",
+      consumerKey: "ck",
+      consumerSecret: "cs",
+      fetch: fetchMock as typeof fetch,
+    });
+
+    const products = await rest.listProducts({ include: [10, 11], perPage: 2, status: "any" });
+    expect(products[0]?.meta_data[0]?.value).toBe("FAKE-KB-001");
+    const url = new URL(String(fetchMock.mock.calls[0]![0]));
+    expect(url.searchParams.get("include")).toBe("10,11");
+    expect(url.searchParams.get("per_page")).toBe("2");
+    expect(url.searchParams.get("status")).toBe("any");
   });
 });

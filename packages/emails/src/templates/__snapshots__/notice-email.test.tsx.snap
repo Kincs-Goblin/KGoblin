@@ -1,0 +1,39 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`NoticeEmail (gamer) > a HTML és a plain-text változat egyezik a snapshottal > html 1`] = `
+"<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html dir="ltr" lang="hu"><head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"/><meta name="x-apple-disable-message-reformatting"/><meta name="color-scheme" content="light dark"/><meta name="supported-color-schemes" content="light dark"/><title>Üdv a(z) KincsGoblin levelezésében!</title><style>
+:root { color-scheme: light dark; supported-color-schemes: light dark; }
+@media (prefers-color-scheme: dark) {
+  .kg-body { background-color: #1d1009 !important; }
+  .kg-surface { background-color: #2f1d12 !important; border-color: #895f34 !important; border-top-color: #eab444 !important; }
+  .kg-text { color: #f4ead5 !important; }
+  .kg-muted { color: #c3b59f !important; }
+  .kg-rule { border-color: #895f34 !important; }
+  .kg-button { background-color: #eab444 !important; color: #241104 !important; }
+}
+@media only screen and (max-width: 620px) {
+  .kg-container-inner { padding: 16px 8px !important; }
+  .kg-surface-inner { padding: 24px 16px !important; }
+}</style></head><body lang="hu" dir="ltr" class="kg-body" style="margin:0;padding:0;background-color:#f4f1ea"><!--$--><!--html--><!--head--><div style="display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0" data-skip-in-text="true">Üdv a(z) KincsGoblin levelezésében!<div> ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿</div></div><!--body--><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" class="kg-body" style="background-color:#f4f1ea;font-family:&#x27;Alegreya Sans&#x27;, &#x27;Segoe UI&#x27;, Helvetica, Arial, sans-serif"><tbody><tr><td><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="max-width:600px;width:100%"><tbody><tr style="width:100%"><td class="kg-container-inner" style="padding:24px 12px"><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="text-align:center"><tbody><tr><td style="padding:8px 0 16px"><a class="kg-text" href="https://kincsgoblin.devdemos.workers.dev" style="color:#1f1a14;text-decoration-line:none;text-decoration:none" target="_blank"><p class="kg-text" style="font-size:24px;line-height:24px;margin:0;color:#1f1a14;font-family:Cinzel, Georgia, &#x27;Times New Roman&#x27;, serif;font-weight:700;letter-spacing:0.04em;margin-top:0;margin-bottom:0;margin-left:0;margin-right:0">KincsGoblin</p></a></td></tr></tbody></table><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" class="kg-surface" style="background-color:#ffffff;border:1px solid #e2dccf;border-top:4px solid #eab444;border-radius:8px"><tbody><tr><td class="kg-surface-inner" style="padding:32px 28px"><h1 class="kg-text" style="margin:0 0 16px;color:#1f1a14;font-family:Cinzel, Georgia, &#x27;Times New Roman&#x27;, serif;font-size:24px;line-height:32px">Szia, Minta Kalandor!</h1><p class="kg-text" style="font-size:16px;line-height:26px;margin:0 0 16px;color:#1f1a14;margin-top:0;margin-right:0;margin-bottom:16px;margin-left:0">Ez egy minta értesítés a(z) KincsGoblin közös email-layoutjával.</p><p class="kg-text" style="font-size:16px;line-height:26px;margin:0 0 16px;color:#1f1a14;margin-top:0;margin-right:0;margin-bottom:16px;margin-left:0">Kincsek kalandoroknak</p><a href="https://kincsgoblin.devdemos.workers.dev" class="kg-button" style="line-height:100%;text-decoration:none;display:inline-block;max-width:100%;mso-padding-alt:0px;margin:8px 0 16px;padding:14px 24px;border-radius:6px;background-color:#eab444;color:#241104;font-size:16px;font-weight:700;padding-top:14px;padding-right:24px;padding-bottom:14px;padding-left:24px" target="_blank"><span><!--[if mso]><i style="mso-font-width:400%;mso-text-raise:21px" hidden>&#8202;&#8202;&#8202;</i><![endif]--></span><span style="max-width:100%;display:inline-block;line-height:120%;mso-padding-alt:0px;mso-text-raise:10.5px">Irány a webshop</span><span><!--[if mso]><i style="mso-font-width:400%" hidden>&#8202;&#8202;&#8202;&#8203;</i><![endif]--></span></a></td></tr></tbody></table><hr class="kg-rule" style="width:100%;border:none;border-color:transparent;border-top:1px solid #e2dccf;margin:24px 0 0"/><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="text-align:center"><tbody><tr><td style="padding:16px 8px 0"><p class="kg-muted" style="font-size:13px;line-height:20px;margin:0 0 4px;color:#5c534a;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Webshop<!-- -->:<!-- --> <a class="kg-muted" href="https://kincsgoblin.devdemos.workers.dev" style="color:#5c534a;text-decoration-line:none;text-decoration:underline" target="_blank">kincsgoblin.devdemos.workers.dev</a></p><p class="kg-muted" style="font-size:13px;line-height:20px;margin:0 0 4px;color:#5c534a;margin-top:12px;margin-right:0;margin-bottom:4px;margin-left:0">A KincsGoblin független webshop, nem áll kapcsolatban egyetlen játékkiadóval sem.<!-- --> <!-- -->Ezt a levelet automatikusan küldtük.</p></td></tr></tbody></table></td></tr></tbody></table></td></tr></tbody></table><!--/$--></body></html>"
+`;
+
+exports[`NoticeEmail (gamer) > a HTML és a plain-text változat egyezik a snapshottal > text 1`] = `
+"KincsGoblin
+
+https://kincsgoblin.devdemos.workers.dev
+
+
+SZIA, MINTA KALANDOR!
+
+Ez egy minta értesítés a(z) KincsGoblin közös email-layoutjával.
+
+Kincsek kalandoroknak
+
+Irány a webshop https://kincsgoblin.devdemos.workers.dev
+
+----------------------------------------
+
+Webshop: kincsgoblin.devdemos.workers.dev https://kincsgoblin.devdemos.workers.dev
+
+A KincsGoblin független webshop, nem áll kapcsolatban egyetlen játékkiadóval sem. Ezt a levelet automatikusan küldtük."
+`;

@@ -320,4 +320,86 @@ describe("checkout-bff", () => {
       expect(paths).toContain("acceptPaymentObligation");
     }
   });
+
+  it("rendelés létrejötte utáni elutasításnál visszaadja az orderId/orderKey-t, beállítja a vendég-cookie-t és törli a kosarat", async () => {
+    const cartCookie = encodeCartSession({ cartToken: "tok-declined" });
+    const req = makeCheckoutRequest(VALID_PAYLOAD, { cookie: cartCookie });
+    const res = await handleSubmitCheckout(req, {
+      resolveBrand: () => gamerBrand,
+      getStoreClient: () =>
+        createMockStoreClient({
+          submitCheckout: vi.fn(async () => ({
+            checkout: {
+              order_id: 555,
+              status: "pending",
+              order_key: "wc_order_555",
+              customer_note: "",
+              billing_address: {} as never,
+              shipping_address: {} as never,
+              payment_method: "barion",
+              payment_result: {
+                payment_status: "failure" as const,
+                payment_details: [],
+                redirect_url: "",
+              },
+              extensions: {},
+            },
+            cartToken: undefined,
+            nonce: undefined,
+          })),
+        }),
+    });
+
+    expect(res.status).toBe(402);
+    expect(await res.json()).toMatchObject({
+      ok: false,
+      code: "CHECKOUT.PAYMENT_DECLINED",
+      orderId: 555,
+      orderKey: "wc_order_555",
+    });
+    const setCookie = res.headers.get("set-cookie") ?? "";
+    expect(setCookie).toContain(`${getGuestOrderCookieName(gamerBrand.id)}=`);
+    expect(setCookie).toContain(`${getCartCookieName(gamerBrand.id)}=;`);
+  });
+
+  it("elutasítja a nem engedélyezett paymentData kulcsokat", async () => {
+    const cartCookie = encodeCartSession({ cartToken: "tok-bad-pdata" });
+    const req = makeCheckoutRequest(
+      {
+        ...VALID_PAYLOAD,
+        paymentMethod: "stripe",
+        paymentData: [{ key: "arbitrary_woo_post_key", value: "injected" }],
+      },
+      { cookie: cartCookie },
+    );
+    const res = await handleSubmitCheckout(req, {
+      resolveBrand: () => gamerBrand,
+      getStoreClient: () => createMockStoreClient(),
+    });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ ok: false, code: "CHECKOUT.VALIDATION_FAILED" });
+  });
+
+  it("felszabadítja az in-flight zárat akkor is, ha a getStoreClient hibát dob", async () => {
+    const cartCookie = encodeCartSession({ cartToken: "tok-throw-client" });
+    const res1 = await handleSubmitCheckout(
+      makeCheckoutRequest(VALID_PAYLOAD, { cookie: cartCookie }),
+      {
+        resolveBrand: () => gamerBrand,
+        getStoreClient: () => {
+          throw new Error("missing env");
+        },
+      },
+    );
+    expect(res1.status).toBe(503);
+
+    const res2 = await handleSubmitCheckout(
+      makeCheckoutRequest(VALID_PAYLOAD, { cookie: cartCookie }),
+      {
+        resolveBrand: () => gamerBrand,
+        getStoreClient: () => createMockStoreClient(),
+      },
+    );
+    expect(res2.status).toBe(200);
+  });
 });

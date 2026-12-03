@@ -24,13 +24,26 @@ import {
 import { resolveRequestBrand } from "@/shared/config";
 import { errorCatalog, type ErrorCode } from "@/shared/lib/errors";
 
-import { mapStoreOrderToDto, type OrderDto, type PaymentNextActionDto } from "../model/types";
+import {
+  findDisallowedPaymentDataKeys,
+  mapStoreOrderToDto,
+  paymentDataItemSchema,
+  paymentGatewaySchema,
+  type OrderDto,
+  type PaymentNextActionDto,
+} from "../model/types";
 
 const GUEST_ORDER_COOKIE_MAX_AGE_SECONDS = 60 * 15; // 15 perc
 const MAX_JSON_BODY_BYTES = 16 * 1024;
 const IN_FLIGHT_RETRY_TTL_MS = 30_000;
 const MAX_IN_FLIGHT_RETRIES = 500;
+const RETRYABLE_ORDER_STATUSES = new Set(["pending", "failed", "cancelled"]);
 
+/**
+ * Izolátumon belüli, best-effort dupla-retry védelem.
+ * Cloudflare Workers környezetben nem osztott a többi izolátummal; valódi multi-izolátum
+ * idempotenciához KV/DO vagy kliensoldali idempotencia-kulcs szükséges (follow-up).
+ */
 const inFlightOrderRetries = new Map<string, number>();
 
 export function resetInFlightOrderRetries(): void {
@@ -87,20 +100,23 @@ const orderLookupBodySchema = z.object({
   billingEmail: z.string().trim().email().max(254),
 });
 
-const retryPaymentBodySchema = z.object({
-  key: z.string().trim().min(1).max(256),
-  billingEmail: z.string().trim().email().max(254).optional(),
-  paymentMethod: z.enum(["stripe", "barion", "simplepay"]),
-  paymentData: z
-    .array(
-      z.object({
-        key: z.string().trim().min(1).max(120),
-        value: z.union([z.string().max(1024), z.boolean()]),
-      }),
-    )
-    .max(10)
-    .optional(),
-});
+const retryPaymentBodySchema = z
+  .object({
+    key: z.string().trim().min(1).max(256),
+    billingEmail: z.string().trim().email().max(254).optional(),
+    paymentMethod: paymentGatewaySchema,
+    paymentData: z.array(paymentDataItemSchema).max(10).optional(),
+  })
+  .superRefine((data, ctx) => {
+    const disallowed = findDisallowedPaymentDataKeys(data.paymentMethod, data.paymentData);
+    if (disallowed.length > 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["paymentData"],
+        message: "Nem engedélyezett fizetési adatkulcs a választott fizetési módhoz.",
+      });
+    }
+  });
 
 export type GuestOrderContext = z.infer<typeof guestOrderCookieSchema>;
 
@@ -459,8 +475,8 @@ export async function handleRetryOrderPayment(
     return errorResponse("CHECKOUT.IN_PROGRESS");
   }
 
-  const client = (deps.getStoreClient ?? getStoreClient)(brand);
   try {
+    const client = (deps.getStoreClient ?? getStoreClient)(brand);
     // A Woo `CheckoutOrder` (`POST /wc/store/v1/checkout/{id}`) megköveteli a `billing_address`
     // (és `shipping_address`) mezőket a kérésben, ezért először lekérjük az ellenőrzött rendelést.
     const existingOrder = await client.getOrder({
@@ -468,6 +484,10 @@ export async function handleRetryOrderPayment(
       key: bodyResult.data.key,
       billingEmail,
     });
+
+    if (!existingOrder.needs_payment || !RETRYABLE_ORDER_STATUSES.has(existingOrder.status)) {
+      return errorResponse("CHECKOUT.ORDER_ALREADY_PAID");
+    }
 
     const result = await client.payOrder({
       orderId,
