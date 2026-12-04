@@ -41,7 +41,9 @@
     "redesign": {
       "name": "kincsgoblin-redesign",
       "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "kincsgoblin-redesign" }],
-      "kv_namespaces": [{ "binding": "NEXT_INC_CACHE_KV", "id": "e17fb20957494e81aab4a941bc8176f6" }],
+      "kv_namespaces": [
+        { "binding": "NEXT_INC_CACHE_KV", "id": "e17fb20957494e81aab4a941bc8176f6" },
+      ],
       "d1_databases": [
         {
           "binding": "NEXT_TAG_CACHE_D1",
