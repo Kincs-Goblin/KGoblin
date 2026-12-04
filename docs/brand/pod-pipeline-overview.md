@@ -53,6 +53,25 @@ Mivel a `.gitignore` kizárja az `assets/*.png`, `ready-for-print/*.png` és `re
 - **Futtatás:** `node --experimental-strip-types scripts/backup-pod-assets.ts`
 - **Védelem és archiválás:** alapértelmezettként nem írja felül a már meglévő eltérő fájlokat (`--overwrite` kell a frissítéshez), és nem töröl semmit; a `manifest.json`-ból kikerült fájlokat az `--archive` (vagy `--prune`) flag helyezi át az `archive/<timestamp>/` mappába.
 
+### Új fejlesztő bekötése (Google Drive OAuth2)
+
+Előfeltétel: a cél Drive mappa (`1Si6ZnIURuJHA84ivgLbOqlQqFqGEWP6T`) meg legyen osztva **Szerkesztő (Editor)** joggal a fejlesztő Google-fiókjával, a projekt tulajdonosa pedig biztonságos privát csatornán küldje át a `GOOGLE_DRIVE_CLIENT_ID` és `GOOGLE_DRIVE_CLIENT_SECRET` értékeket (ha az OAuth app *Testing* módban van, a fiókot fel kell venni a *Test users* listára is; tartós tokenhez *In production* mód szükséges).
+
+1. **Friss `demo` ág lehúzása:** `git checkout demo && git pull origin demo`
+2. **Saját Refresh Token generálása** (`https://developers.google.com/oauthplayground`):
+   - Jobb felül **fogaskerék** → pipáld be a **Use your own OAuth credentials** opciót → írd be a kapott **OAuth Client ID**-t és **OAuth Client secret**-et → **Close**.
+   - Bal oldalon scope: `https://www.googleapis.com/auth/drive` → **Authorize APIs**.
+   - Lépj be a saját Google-fiókoddal → a figyelmeztetésnél kattints: **Advanced → Go to KincsGoblin (unsafe) → Continue**.
+   - A 2. lépésben nyomj az **Exchange authorization code for tokens** gombra → másold ki a **Refresh token**-t.
+3. **`.env.local` létrehozása a repó gyökerében** (gitbe soha nem kerül):
+   ```env
+   GOOGLE_DRIVE_FOLDER_ID=1Si6ZnIURuJHA84ivgLbOqlQqFqGEWP6T
+   GOOGLE_DRIVE_CLIENT_ID=<privátban kapott érték>
+   GOOGLE_DRIVE_CLIENT_SECRET=<privátban kapott érték>
+   GOOGLE_DRIVE_REFRESH_TOKEN=<a most generált Refresh token>
+   ```
+4. **Próba:** `node --experimental-strip-types scripts/backup-pod-assets.ts --dry-run` (hibátlan futásnál `exit 0` és a Drive-on már meglévő fájlok száma látszik `Unchanged` alatt).
+
 ## 5. Kapcsolódó fájlok a repóban
 
 - [SKILL.md](file:///C:/Kódolás/KincsGoblin/.agents/skills/grafika/SKILL.md) és [grafika.md](file:///C:/Kódolás/KincsGoblin/.agents/workflows/grafika.md) — az automatizált 5 fázisú workflow
