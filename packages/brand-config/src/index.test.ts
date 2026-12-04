@@ -26,6 +26,10 @@ describe("resolveBrandByHost", () => {
     expect(resolveBrandByHost("abc123-kincsgoblin.devdemos.workers.dev")).toBeUndefined();
   });
 
+  it("az ideiglenes redesign-előnézet Worker hostja is a gamer brand (ADR-0019)", () => {
+    expect(resolveBrandByHost("kincsgoblin-redesign.devdemos.workers.dev")?.id).toBe("gamer");
+  });
+
   it("ismeretlen vagy hiányzó hostra nem ad alapértelmezett brandet", () => {
     expect(resolveBrandByHost("evil.example.com")).toBeUndefined();
     expect(resolveBrandByHost("localhost:3000")).toBeUndefined();

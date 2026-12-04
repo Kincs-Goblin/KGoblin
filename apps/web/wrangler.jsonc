@@ -34,4 +34,34 @@
   ],
   "vars": { "KG_STORE_FIXTURES": "1", "NEXT_PUBLIC_APP_ENV": "demo" },
   "observability": { "enabled": true },
+  "env": {
+    // Ideiglenes redesign-előnézet (ADR-0019): a `redesign` ágat egy külön Workers Builds trigger
+    // `--env redesign`-nel buildeli és deployolja, saját cache-sel, hogy a demótól függetlenül nézhető legyen.
+    // A bindingeket a wrangler-környezet nem örökli, ezért itt mind újra szerepel.
+    "redesign": {
+      "name": "kincsgoblin-redesign",
+      "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "kincsgoblin-redesign" }],
+      "kv_namespaces": [{ "binding": "NEXT_INC_CACHE_KV", "id": "e17fb20957494e81aab4a941bc8176f6" }],
+      "d1_databases": [
+        {
+          "binding": "NEXT_TAG_CACHE_D1",
+          "database_name": "kg-web-redesign-tags",
+          "database_id": "7529856d-5a54-47bf-a2e8-3f4602707668",
+        },
+      ],
+      "durable_objects": {
+        "bindings": [{ "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" }],
+      },
+      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DOQueueHandler"] }],
+      "images": { "binding": "IMAGES" },
+      "ratelimits": [
+        {
+          "name": "CART_RATE_LIMITER",
+          "namespace_id": "1002",
+          "simple": { "limit": 60, "period": 60 },
+        },
+      ],
+      "vars": { "KG_STORE_FIXTURES": "1", "NEXT_PUBLIC_APP_ENV": "demo" },
+    },
+  },
 }

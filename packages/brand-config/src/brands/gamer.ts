@@ -8,8 +8,12 @@ import type { Brand } from "../schema";
 export const gamer = {
   id: "gamer",
   name: "KincsGoblin",
-  // A demo Worker (ADR-0009) host-ja; TODO(KG): az éles domain, amint megvan.
-  domains: ["gamer.localhost", "kincsgoblin.devdemos.workers.dev"],
+  // A demo Worker (ADR-0009) és az ideiglenes redesign-előnézet (ADR-0019) hostja; TODO(KG): az éles domain.
+  domains: [
+    "gamer.localhost",
+    "kincsgoblin.devdemos.workers.dev",
+    "kincsgoblin-redesign.devdemos.workers.dev",
+  ],
   woo: {
     baseUrlEnv: "WOO_GAMER_URL",
   },
