@@ -39,7 +39,7 @@ A teljes, státuszos döntésnapló a `kg-stack` skillben van; ütközésnél az
 - **Auth:** Woo customer + vendég checkout, saját `kg-headless` JWT auth (15p access + rotált refresh,
   ADR-0016; tervezett: `KG-15`), tokenek httpOnly cookie-ban.
 - **Keresés:** Meilisearch (saját Docker a VPS-en, Cloudflare Tunnel mögött; ADR-0012). **Képek:** Woo médiatár +
-  Cloudflare CDN és Images binding (ADR-0009, ADR-0013). **Email:** Resend + React Email.
+  Cloudflare CDN és Images binding (ADR-0009, ADR-0013). **POD backup:** Google Drive API v3 (`scripts/backup-pod-assets.ts`, ADR-0019). **Email:** Resend + React Email.
 - **Mérés:** Sentry, PostHog, Meta Conversions API, Google Merchant Center feed.
 - **Monorepo:** pnpm + Turborepo. **WordPress hosting:** saját VPS + Docker Compose, Cloudflare (DNS, WAF,
   Tunnel) mögött (ADR-0008); a `demo` környezethez brandenként külön demo-Woo sandbox módban (ADR-0014).

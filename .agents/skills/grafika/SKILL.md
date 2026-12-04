@@ -68,13 +68,17 @@ Minden jóváhagyott dizájnon futtasd le sorban a következő lépéseket:
 1. **Háttéreltávolítás:** Futtasd a Kittl MCP `remove-background` eszközét.
 2. **Printify méretre skálázás (`upscale` + átméretezés):** Állítsd be a pontos 300 DPI-s, sRGB Printify Print Area felbontást (`4500×5100 px` póló frontra, `4200×4800 px` hoodie frontra — és későbbi bővítésnél `1200×1200 px` mellkasra).
 3. **Minőség-ellenőrzés (Mockup):** Helyezd el a kész átlátszó PNG-t egy sötét és egy világos ruha első oldali (`front`) mockupon Kittlben, hogy ellenőrizhető legyen a kontúrok tisztasága és az elhelyezés aránya.
-4. **Mentés & Printify Manifest:**
+4. **Mentés, Google Drive Backup & Printify Manifest:**
    - Mentsd a végleges fájlokat a `ready-for-print/` mappába egységes fájlnévvel: `[kollekcio]-[dizajn-nev]-front-printify-300dpi.png` (és opcionálisan `.svg` formátumban).
-   - Készíts vagy frissíts egy `ready-for-print/manifest.json` fájlt (`print_mode: "front-only"`, fájlnév, méret, termékcím, javasolt ruhaszínek és árak), és kérj jóváhagyást az **5. FÁZIS (Printify API feltöltés)** indításához.
+   - Készíts vagy frissíts egy `ready-for-print/manifest.json` fájlt (`print_mode: "front-only"`, fájlnév, méret, termékcím, javasolt ruhaszínek és árak).
+   - **Google Drive biztonsági mentés (`GOOGLE_DRIVE_FOLDER_ID` vagy `POD_BACKUP_DIR`):** A `.gitignore` kizárja a lokális PNG/SVG binárisokat, ezért a 4. fázis végén (vagy az 5. fázis indítása előtt) futtasd a mentő szkriptet Google Drive API v3-on keresztül (vagy lokális Drive szinkronmappába):
+     `node --experimental-strip-types scripts/backup-pod-assets.ts` (opcionális flagek: `--dry-run`, `--overwrite`, `--archive`).
+   - Kérj jóváhagyást az **5. FÁZIS (Printify API feltöltés)** indításához.
 
 ### 5. FÁZIS: Automatikus Printify REST API Feltöltés & Termék-létrehozás
 1. **Előfeltételek & Kérdések:**
-   - Ellenőrizd, hogy létezik-e a `PRINTIFY_API_TOKEN` környezeti változó az `.env` fájlban (ha nincs, kérd meg a felhasználót, hogy generáljon egyet a Printify fiókjában: *Connections → API → Generate Token*).
+   - Ellenőrizd, hogy létezik-e a `PRINTIFY_API_TOKEN` környezeti változó az `.env` / `.env.local` fájlban (ha nincs, kérd meg a felhasználót, hogy generáljon egyet a Printify fiókjában: *Connections → API → Generate Token*).
+   - Ellenőrizd, hogy a véglegesített `ready-for-print/` és `assets/` fájlok le lettek-e mentve Google Drive-ra (`scripts/backup-pod-assets.ts`), és a Printify feltöltés után (amikor a `manifest.json` frissült a `product_id`-kkal) futtasd újra `--overwrite` flaggel a `manifest.json` pillanatkép frissítéséhez.
    - Kérdezz rá, melyik heavy-weight póló és hoodie alapanyagra (`blueprint_id`) és melyik EU/lengyelországi nyomdára (`print_provider_id`) menjenek fel a termékek (ha a felhasználó nem tudja a pontos ID-t, hívd meg a `GET /v1/catalog/blueprints.json` végpontot, és listázd ki a releváns prémium heavy-weight opciókat, pl. Stanley/Stella, Gildan Hammer, Cotton Heritage, Bella+Canvas 3001/3719).
    - Kérdezz rá az alapértelmezett eladási árakra (pl. póló: `12 990 Ft`, hoodie: `22 990 Ft`) és a méretsorra (`S, M, L, XL, 2XL`).
 2. **Végrehajtás (válasz és jóváhagyás után):**

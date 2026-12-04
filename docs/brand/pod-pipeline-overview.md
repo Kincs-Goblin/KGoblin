@@ -32,10 +32,32 @@ flowchart LR
   - **Loot Goblin Mode:** Tee `6b0df29125fae169a1098187` · Hoodie `6b0df59a5271e393210df3ba`
   - **Trust Issues (Mimic Chest):** Tee `6b0df298d3674341e90e2979` · Hoodie `6b0df59b3c05d28866051b9d`
 
-## 4. Kapcsolódó fájlok a repóban
+## 4. Google Drive biztonsági mentés (API v3 / `POD_BACKUP_DIR`, ADR-0019)
+
+Mivel a `.gitignore` kizárja az `assets/*.png`, `ready-for-print/*.png` és `ready-for-print/*.svg` fájlokat a repóból, a jóváhagyott nyersanyagok és a 300 DPI-s nyomdakész fájlok megőrzéséhez a `scripts/backup-pod-assets.ts` közvetlenül a Google Drive REST API v3-on keresztül (vagy opcionálisan lokális Google Drive Desktop szinkronmappába a `POD_BACKUP_DIR` változóval) menti a fájlokat:
+
+```text
+<GOOGLE_DRIVE_FOLDER_ID (vagy POD_BACKUP_DIR)>/
+└── <brand>/                       # pl. kincsgoblin
+    └── <collection>/              # pl. core-season-1-drop
+        ├── raw/                   # assets/ tartalma (master-reference.png, nyers koncepciók)
+        ├── ready-for-print/       # manifest.json-ban hivatkozott 300 DPI PNG/SVG fájlok
+        ├── archive/               # --archive flaggel áthelyezett, már eltávolított tervek
+        └── manifest.json          # aktuális manifest pillanatkép
+```
+
+- **Környezeti változók (`.env.local`):**
+  - `GOOGLE_DRIVE_FOLDER_ID` (teljes Drive mappa URL vagy ID, pl. `1Si6ZnIURuJHA84ivgLbOqlQqFqGEWP6T`)
+  - Hitelesítés: OAuth2 (`GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET`, `GOOGLE_DRIVE_REFRESH_TOKEN`) **vagy** Service Account (`GOOGLE_DRIVE_SERVICE_ACCOUNT_KEY_FILE` / `GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON`)
+  - Opcionális lokális mód (`GOOGLE_DRIVE_FOLDER_ID` nélkül): `POD_BACKUP_DIR`
+- **Futtatás:** `node --experimental-strip-types scripts/backup-pod-assets.ts`
+- **Védelem és archiválás:** alapértelmezettként nem írja felül a már meglévő eltérő fájlokat (`--overwrite` kell a frissítéshez), és nem töröl semmit; a `manifest.json`-ból kikerült fájlokat az `--archive` (vagy `--prune`) flag helyezi át az `archive/<timestamp>/` mappába.
+
+## 5. Kapcsolódó fájlok a repóban
 
 - [SKILL.md](file:///C:/Kódolás/KincsGoblin/.agents/skills/grafika/SKILL.md) és [grafika.md](file:///C:/Kódolás/KincsGoblin/.agents/workflows/grafika.md) — az automatizált 5 fázisú workflow
 - [style-bible.md](file:///C:/Kódolás/KincsGoblin/docs/brand/style-bible.md) — színek, stílus-kulcsszavak és karakter-biblia
 - `assets/master-reference.png` — végleges karakter referencia (`3072×4096 px`, lokális fájl, `.gitignore` kizárja a gitből)
 - [manifest.json](file:///C:/Kódolás/KincsGoblin/ready-for-print/manifest.json) — 300 DPI fájlok, Printify `product_id`-k és mockup URL-ek
+- [backup-pod-assets.ts](file:///C:/Kódolás/KincsGoblin/scripts/backup-pod-assets.ts) — Google Drive (`POD_BACKUP_DIR`) biztonsági mentő szkript
 - [upload-to-printify.ts](file:///C:/Kódolás/KincsGoblin/scripts/upload-to-printify.ts) — Printify REST API feltöltő szkript
