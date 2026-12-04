@@ -26,6 +26,12 @@ describe("resolveBrandByHost", () => {
     expect(resolveBrandByHost("abc123-kincsgoblin.devdemos.workers.dev")).toBeUndefined();
   });
 
+  it("a Tekercs-előnézet Worker hostja is a gamer brand (ADR-0021)", () => {
+    expect(resolveBrandByHost("kincsgoblin-redesign-scroll.devdemos.workers.dev")?.id).toBe(
+      "gamer",
+    );
+  });
+
   it("ismeretlen vagy hiányzó hostra nem ad alapértelmezett brandet", () => {
     expect(resolveBrandByHost("evil.example.com")).toBeUndefined();
     expect(resolveBrandByHost("localhost:3000")).toBeUndefined();
@@ -41,6 +47,30 @@ describe("themeToCssVars", () => {
     expect(vars["--rarity-legendary"]).toBeDefined();
     expect(vars["--radius"]).toBe(brands[0]!.theme.radius);
   });
+
+  it("a brand-grafikákat url() változóvá alakítja, grafikák nélkül nem ad asset-változót", () => {
+    const theme = structuredClone(brands[0]!.theme);
+    theme.assets = {
+      parchment: "/brands/gamer/scroll/parchment.webp",
+      rollPaper: "/brands/gamer/scroll/roll-paper.webp",
+      pillar: {
+        cap: "/brands/gamer/scroll/pillar-cap.webp",
+        shaft: "/brands/gamer/scroll/pillar-shaft.webp",
+        base: "/brands/gamer/scroll/pillar-base.webp",
+      },
+      hero: "/brands/gamer/scroll/hero.webp",
+      divider: "/brands/gamer/scroll/divider.webp",
+      relics: [],
+    };
+    expect(themeToCssVars(theme)["--asset-parchment"]).toBe(
+      'url("/brands/gamer/scroll/parchment.webp")',
+    );
+
+    delete theme.assets;
+    expect(Object.keys(themeToCssVars(theme)).some((name) => name.startsWith("--asset-"))).toBe(
+      false,
+    );
+  });
 });
 
 describe("themeSchema", () => {
@@ -48,6 +78,32 @@ describe("themeSchema", () => {
     const theme = structuredClone(brands[0]!.theme);
     theme.colors.background = "red; } body { display: none";
     expect(themeSchema.safeParse(theme).success).toBe(false);
+  });
+
+  it("a grafika csak a /brands/<brand>/ alatti képfájl lehet (nincs külső host, nincs url-törés)", () => {
+    const valid = structuredClone(brands[0]!.theme);
+    expect(themeSchema.safeParse(valid).success).toBe(true);
+
+    for (const bad of [
+      "https://cache.kittl.com/x.png",
+      '/brands/gamer/scroll/x.webp");}body{display:none',
+      "/brands/../secret.webp",
+      "/brands/gamer/scroll/x.js",
+    ]) {
+      const theme = structuredClone(valid);
+      theme.assets!.hero = bad;
+      expect(themeSchema.safeParse(theme).success, bad).toBe(false);
+    }
+  });
+
+  it("a színséma alapból sötét, a grafikák és a display-font opcionálisak", () => {
+    const theme = structuredClone(brands[0]!.theme) as Record<string, unknown>;
+    delete theme.colorScheme;
+    delete theme.assets;
+    (theme.fonts as Record<string, unknown>).display = undefined;
+    const parsed = themeSchema.parse(theme);
+    expect(parsed.colorScheme).toBe("dark");
+    expect(parsed.assets).toBeUndefined();
   });
 });
 

@@ -56,7 +56,8 @@ function ProductImageWithFallback({
       sizes={sizes ?? "(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"}
       priority={priority}
       onError={() => setFailed(true)}
-      className="object-cover"
+      // A fehér hátterű termékfotó a világos lapba olvad; sötét lapon (más brand) nincs hatása.
+      className="object-cover mix-blend-multiply"
     />
   );
 }

@@ -5,6 +5,8 @@ import { getCategories } from "@/entities/category/index.server";
 import { routes } from "@/shared/config";
 import { getBrandOrNotFound } from "@/shared/config/index.server";
 import { isIndexableEnv } from "@/shared/lib/seo";
+import { Embers, FloatingRelics } from "@/shared/ui/motion";
+import { ScrollShell } from "@/shared/ui/scroll-shell";
 import { CartDrawer } from "@/widgets/cart-drawer";
 import { Footer } from "@/widgets/footer";
 import { Header, type HeaderNavItem } from "@/widgets/header";
@@ -69,12 +71,16 @@ async function getNav(brand: Parameters<typeof getCategories>[0]): Promise<Heade
 export async function BrandLayout({ children, params }: BrandLayoutProps) {
   const brand = getBrandOrNotFound((await params).brand);
   const nav = await getNav(brand);
+  const assets = brand.theme.assets;
 
   return (
     <>
       <BrandThemeStyle brand={brand} />
       <AppProviders brandId={brand.id}>
-        <div className="flex min-h-dvh flex-col">
+        <ScrollShell
+          withPillars={Boolean(assets)}
+          decorations={assets ? <FloatingRelics relics={assets.relics} /> : null}
+        >
           <a
             href="#tartalom"
             className="sr-only z-50 rounded-md bg-primary px-3 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -92,7 +98,8 @@ export async function BrandLayout({ children, params }: BrandLayoutProps) {
             {children}
           </main>
           <Footer brandName={brand.name} note={brand.texts.footerNote} />
-        </div>
+        </ScrollShell>
+        {assets ? <Embers /> : null}
       </AppProviders>
     </>
   );

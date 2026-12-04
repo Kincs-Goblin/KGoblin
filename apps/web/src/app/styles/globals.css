@@ -39,11 +39,13 @@
     --surface-wood-dark: var(--background);
     --surface-stone: var(--muted);
     --glow: oklch(1 0 0 / 0.3);
+    --heading: var(--foreground);
     --radius: 0.5rem;
     --shadow-card: 0 10px 30px -12px oklch(0 0 0 / 0.6);
     --shadow-glow: 0 0 20px oklch(1 0 0 / 0.3);
     --font-heading: ui-serif, Georgia, serif;
     --font-body: ui-sans-serif, system-ui, sans-serif;
+    --font-display: var(--font-heading);
     color-scheme: dark;
   }
 }
@@ -80,6 +82,7 @@
   --color-surface-wood-dark: var(--surface-wood-dark);
   --color-surface-stone: var(--surface-stone);
   --color-glow: var(--glow);
+  --color-heading: var(--heading);
 
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
@@ -91,6 +94,7 @@
   --shadow-glow: var(--shadow-glow);
 
   --font-heading: var(--font-heading);
+  --font-display: var(--font-display);
   --font-sans: var(--font-body);
 }
 
@@ -122,48 +126,565 @@
 }
 
 @layer components {
-  /* Kovácsoltarany-keret: a kártyák, panelek és a fejléc közös kerete. */
+  /*
+   * Tintás tárgylap-keret: kívül vastagabb tintavonal, belül vékony antik arany vonal, a lap anyaga a
+   * kártyaszín (ha van, pergamen-textúrával). A kártyák, panelek és űrlapdobozok közös kerete.
+   */
   .frame-gold {
-    border: 2px solid transparent;
+    border: 2px solid var(--border);
     background:
-      linear-gradient(var(--card), var(--card)) padding-box,
-      linear-gradient(
-          145deg,
-          var(--gold),
-          var(--bronze) 35%,
-          oklch(from var(--gold) calc(l + 0.08) c h) 55%,
-          var(--bronze) 80%,
-          var(--gold)
-        )
-        border-box;
-    box-shadow: var(--shadow-card);
+      linear-gradient(oklch(from var(--card) l c h / 0.82), oklch(from var(--card) l c h / 0.82)),
+      var(--asset-parchment, none) center / 260% auto,
+      var(--card);
+    box-shadow:
+      inset 0 0 0 4px oklch(from var(--card) l c h / 0.6),
+      inset 0 0 0 5px oklch(from var(--bronze) l c h / 0.75),
+      var(--shadow-card);
   }
 
-  /* Kőlap-felület (pl. hero, lábléc). */
+  /* Kőlap-felület (pl. lábléc, képhelyettesítő). */
   .surface-stone {
     background-color: var(--surface-stone);
     background-image:
-      radial-gradient(circle at 20% 20%, oklch(1 0 0 / 0.05), transparent 40%),
-      radial-gradient(circle at 80% 70%, oklch(0 0 0 / 0.25), transparent 50%);
+      radial-gradient(circle at 20% 20%, oklch(1 0 0 / 0.08), transparent 40%),
+      radial-gradient(
+        circle at 80% 70%,
+        oklch(from var(--foreground) l c h / 0.08),
+        transparent 50%
+      );
   }
 
-  /* Fapanel-felület. */
+  /* Fapanel-felület: a brand felület-tokenje, ha van, pergamen-anyaggal; finom erezet. */
   .surface-wood {
-    background-color: var(--surface-wood);
-    background-image:
-      repeating-linear-gradient(90deg, oklch(0 0 0 / 0.12) 0 1px, transparent 1px 9px),
-      linear-gradient(180deg, oklch(1 0 0 / 0.04), oklch(0 0 0 / 0.2));
+    background:
+      repeating-linear-gradient(
+        90deg,
+        oklch(from var(--foreground) l c h / 0.035) 0 1px,
+        transparent 1px 9px
+      ),
+      linear-gradient(
+        oklch(from var(--surface-wood) l c h / 0.78),
+        oklch(from var(--surface-wood) l c h / 0.78)
+      ),
+      var(--asset-parchment, none) center / 240% auto,
+      var(--surface-wood);
   }
 
-  /* Gravírozott aranyszöveg címekhez. */
+  /* Címek: a brand címtintája, enyhe dombornyomással (világos lapon fény alul, sötéten árnyék). */
   .text-engraved {
-    color: var(--gold);
-    text-shadow:
-      0 1px 0 oklch(0 0 0 / 0.6),
-      0 0 18px oklch(from var(--gold) l c h / 0.35);
+    color: var(--heading);
+    text-shadow: 0 1px 0 oklch(from var(--background) calc(l + 0.06) c h / 0.7);
   }
 }
 
 .cn-toast {
   font-family: var(--font-body);
+}
+
+/*
+ * Redesign 2.0 „Tekercs” váz (docs/brand/redesign-scroll-terv.md): a lap egy pergamenoszlop két rögzített,
+ * faragott faoszlop között; a fejléc és a lap alja a feltekert tekercs. A grafikák a brand `theme.assets`
+ * mezőjéből jönnek CSS-változóként; ha egy brandnek nincs grafikája, a váz tisztán tokenekből rajzolódik.
+ */
+@layer components {
+  .kg-scroll-page {
+    --kg-pillar: clamp(104px, 7vw, 150px);
+    --kg-col: 100%;
+    --kg-roll-ext: 0px;
+    /* Belső szegély a pergamenen: itt lebegnek a díszítő tárgyak, nem a tartalom fölött. */
+    --kg-gutter: 0px;
+    min-height: 100dvh;
+    background:
+      radial-gradient(ellipse 50% 35% at 50% 0%, oklch(0.45 0.12 50 / 0.35), transparent 70%),
+      radial-gradient(ellipse 60% 45% at 50% 100%, oklch(0.3 0.1 290 / 0.3), transparent 70%),
+      oklch(0.14 0.02 50);
+    overflow-x: clip;
+  }
+
+  @media (min-width: 1280px) {
+    .kg-scroll-page {
+      --kg-col: min(1720px, calc(100vw - 2 * var(--kg-pillar) - 40px));
+      --kg-roll-ext: calc(var(--kg-pillar) - 36px);
+      --kg-gutter: clamp(64px, 6vw, 110px);
+    }
+  }
+
+  /* Faragott oszlop: fejezet, ismétlődő törzs, talp. A 112% levágja a kép sötét külső keretét. */
+  .kg-pillar {
+    display: none;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    z-index: 45;
+    width: var(--kg-pillar);
+    pointer-events: none;
+    background:
+      var(--asset-pillar-cap) top center / 112% auto no-repeat,
+      var(--asset-pillar-base) bottom center / 112% auto no-repeat,
+      var(--asset-pillar-shaft) top center / 112% auto repeat-y;
+    filter: drop-shadow(0 0 10px oklch(0 0 0 / 0.45)) brightness(0.92);
+  }
+
+  .kg-pillar-l {
+    left: calc(50% - var(--kg-col) / 2 - var(--kg-pillar) + 16px);
+  }
+
+  .kg-pillar-r {
+    right: calc(50% - var(--kg-col) / 2 - var(--kg-pillar) + 16px);
+  }
+
+  @media (min-width: 1280px) {
+    .kg-pillar {
+      display: block;
+    }
+  }
+
+  /* A pergamenoszlop: a tartalom ezen gördül. */
+  .kg-sheet {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: var(--kg-col);
+    min-height: 100dvh;
+    margin-inline: auto;
+    padding-inline: var(--kg-gutter);
+    background:
+      linear-gradient(oklch(1 0.02 85 / 0.36), oklch(1 0.02 85 / 0.36)),
+      var(--asset-parchment, none) top center / 100% auto repeat-y,
+      var(--background);
+  }
+
+  /* Tekercs-henger: a fejléc háttere és a lap alja; a végei az oszlopok mögé futnak. */
+  .kg-roll {
+    margin-inline: calc(-1 * (var(--kg-roll-ext) + var(--kg-gutter)));
+    background:
+      var(--asset-roll, none) center / auto 100% repeat-x,
+      var(--surface-wood);
+  }
+
+  .kg-roll-bottom {
+    height: clamp(56px, 5vw, 88px);
+    transform: scaleY(-1);
+    filter: drop-shadow(0 -8px 10px oklch(0 0 0 / 0.35));
+  }
+
+  .kg-roll-inner {
+    padding-inline: calc(var(--kg-roll-ext) + var(--kg-gutter));
+  }
+
+  /* Szakaszelválasztó arany filigrán. */
+  .kg-divider {
+    height: clamp(56px, 6vw, 84px);
+    background: var(--asset-divider, none) center / contain no-repeat;
+  }
+
+  /* Hero: festett kép, rá írt cím, mögötte forgó rúnakör. */
+  .kg-hero {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    align-items: end;
+    min-height: clamp(380px, 44vw, 640px);
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: oklch(0.18 0.03 50);
+    box-shadow:
+      0 0 0 3px oklch(0.2 0.04 45),
+      0 0 0 5px var(--bronze),
+      0 30px 60px -24px oklch(0 0 0 / 0.75);
+  }
+
+  .kg-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      linear-gradient(
+        90deg,
+        oklch(0.1 0.02 50 / 0.85) 0%,
+        oklch(0.1 0.02 50 / 0.5) 40%,
+        transparent 72%
+      ),
+      linear-gradient(0deg, oklch(0.1 0.02 50 / 0.7), transparent 50%);
+  }
+
+  .kg-hero-img {
+    z-index: -2;
+    object-fit: cover;
+    object-position: 50% 60%;
+    animation: kg-hero-zoom 1.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .kg-hero-sigil {
+    position: absolute;
+    top: 50%;
+    right: -5%;
+    z-index: -1;
+    display: none;
+    width: min(44%, 600px);
+    translate: 0 -50%;
+    color: oklch(0.86 0.1 85);
+    opacity: 0.5;
+    mix-blend-mode: screen;
+    pointer-events: none;
+  }
+
+  @media (min-width: 900px) {
+    .kg-hero-sigil {
+      display: block;
+    }
+  }
+
+  .kg-hero-title {
+    font-family: var(--font-display);
+    font-weight: 900;
+    line-height: 1.03;
+    color: oklch(0.9 0.09 85);
+    text-shadow:
+      0 3px 0 oklch(0.2 0.05 45),
+      0 0 34px oklch(0.75 0.15 70 / 0.42);
+  }
+
+  .kg-word {
+    display: inline-block;
+    animation: kg-word-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(0.45s + var(--i, 0) * 0.09s);
+  }
+
+  .kg-rise {
+    animation: kg-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: var(--delay, 0.9s);
+  }
+
+  /* Arkán rúnakör (SVG, shared/ui/ornament). */
+  .kg-sigil-spin {
+    transform-box: view-box;
+    transform-origin: 0 0;
+    animation: kg-spin calc(var(--t, 60s) * 1.6) linear infinite;
+  }
+
+  .kg-sigil-spin[data-reverse] {
+    animation-direction: reverse;
+  }
+
+  .kg-sigil-draw polygon {
+    stroke-dasharray: 100;
+    animation: kg-sigil-draw 14s ease-in-out infinite;
+  }
+
+  .kg-sigil-draw polygon + polygon {
+    animation-delay: -7s;
+  }
+
+  .kg-sigil-node {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: kg-node-pulse 3.8s ease-in-out var(--d, 0s) infinite;
+  }
+
+  /* Lebegő tárgyak (shared/ui/motion/floating-relics): a pergamen belső margójában. */
+  .kg-relics {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    pointer-events: none;
+  }
+
+  .kg-relic {
+    position: absolute;
+    will-change: transform;
+  }
+
+  .kg-relic[data-side="l"] {
+    left: calc(var(--kg-gutter) / 2 + 8px);
+    translate: -50% 0;
+  }
+
+  .kg-relic[data-side="r"] {
+    right: calc(var(--kg-gutter) / 2 + 8px);
+    translate: 50% 0;
+  }
+
+  @media (min-width: 1280px) {
+    .kg-relic {
+      max-width: calc(var(--kg-gutter) + 16px);
+    }
+  }
+
+  @media (max-width: 1279px) {
+    .kg-relic[data-side="l"] {
+      left: 0;
+      translate: -55% 0;
+    }
+
+    .kg-relic[data-side="r"] {
+      right: 0;
+      translate: 55% 0;
+    }
+
+    .kg-relic[data-wide] {
+      display: none;
+    }
+  }
+
+  .kg-relic-roll {
+    transition:
+      transform 1s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.7s ease-out;
+  }
+
+  .kg-relic[data-pending] .kg-relic-roll {
+    opacity: 0;
+    transform: translateX(var(--from, 120px)) rotate(var(--spin, 60deg)) scale(0.7);
+  }
+
+  .kg-relic-fx {
+    position: relative;
+    display: block;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .kg-relic-fx {
+      pointer-events: auto;
+      cursor: pointer;
+    }
+
+    .kg-relic-fx:hover {
+      transform: scale(1.12);
+    }
+  }
+
+  .kg-relic-bob {
+    display: block;
+    animation: kg-bob var(--dur, 10s) ease-in-out var(--delay, 0s) infinite alternate;
+  }
+
+  .kg-relic-bob > img {
+    display: block;
+    width: 100%;
+    height: auto;
+    animation: kg-sway calc(var(--dur, 10s) * 1.4) ease-in-out var(--delay, 0s) infinite alternate;
+    filter: drop-shadow(0 0 22px var(--relic-glow)) drop-shadow(0 14px 16px oklch(0 0 0 / 0.45));
+    transition: filter 0.3s;
+  }
+
+  .kg-relic[data-tone="ruby"] {
+    --relic-glow: oklch(0.65 0.22 30 / 0.6);
+    --relic-ring: oklch(0.82 0.13 50);
+  }
+
+  .kg-relic[data-tone="sapphire"] {
+    --relic-glow: oklch(0.65 0.16 255 / 0.6);
+    --relic-ring: oklch(0.8 0.1 255);
+  }
+
+  .kg-relic-fx:hover > .kg-relic-bob > img {
+    filter: drop-shadow(0 0 34px var(--relic-glow)) drop-shadow(0 14px 16px oklch(0 0 0 / 0.45))
+      brightness(1.15);
+  }
+
+  .kg-relic-fx::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 120%;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      circle,
+      oklch(1 0 0 / 0.95) 0 12%,
+      var(--relic-glow) 30%,
+      transparent 62%
+    );
+    mix-blend-mode: screen;
+  }
+
+  .kg-relic-fx[data-zap] {
+    animation: kg-zap 1.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .kg-relic-fx[data-zap]::after {
+    animation: kg-flash 1.3s ease-out;
+  }
+
+  .kg-relic-fx[data-zap] > .kg-relic-bob {
+    animation-play-state: paused;
+  }
+
+  .kg-relic-ring {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 100%;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border: 3px solid var(--relic-ring);
+    border-radius: 50%;
+    box-shadow:
+      0 0 18px var(--relic-ring),
+      inset 0 0 12px var(--relic-ring);
+    pointer-events: none;
+    animation: kg-ring 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .kg-embers {
+    position: fixed;
+    inset: 0;
+    z-index: 44;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+}
+
+@keyframes kg-hero-zoom {
+  from {
+    transform: scale(1.12);
+    filter: brightness(0.4);
+  }
+}
+
+@keyframes kg-word-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5em) rotate(4deg);
+    filter: blur(6px);
+  }
+}
+
+@keyframes kg-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+@keyframes kg-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes kg-sigil-draw {
+  0% {
+    stroke-dashoffset: 100;
+  }
+
+  35%,
+  70% {
+    stroke-dashoffset: 0;
+  }
+
+  100% {
+    stroke-dashoffset: -100;
+  }
+}
+
+@keyframes kg-node-pulse {
+  0%,
+  100% {
+    opacity: 0.5;
+    scale: 0.8;
+  }
+
+  50% {
+    opacity: 1;
+    scale: 1.4;
+  }
+}
+
+@keyframes kg-bob {
+  from {
+    transform: translateY(6px);
+  }
+
+  to {
+    transform: translateY(-26px);
+  }
+}
+
+@keyframes kg-sway {
+  from {
+    transform: translateX(-9px) rotate(var(--r0, -6deg));
+  }
+
+  to {
+    transform: translateX(9px) rotate(var(--r1, 6deg));
+  }
+}
+
+@keyframes kg-zap {
+  0% {
+    transform: scale(1.12);
+  }
+
+  18% {
+    transform: scale(1.38) rotate(14deg);
+  }
+
+  45% {
+    transform: scale(0.94) rotate(-6deg);
+  }
+
+  100% {
+    transform: scale(1.12) rotate(0);
+  }
+}
+
+@keyframes kg-flash {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+
+  15% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+@keyframes kg-ring {
+  from {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kg-hero-img,
+  .kg-word,
+  .kg-rise,
+  .kg-sigil-spin,
+  .kg-sigil-draw polygon,
+  .kg-sigil-node,
+  .kg-relic-bob,
+  .kg-relic-bob > img,
+  .kg-relic-fx[data-zap],
+  .kg-relic-fx[data-zap]::after {
+    animation: none;
+  }
+
+  .kg-relic-roll {
+    transition: none;
+  }
+
+  .kg-relic[data-pending] .kg-relic-roll {
+    opacity: 1;
+    transform: none;
+  }
 }

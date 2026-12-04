@@ -7,10 +7,13 @@ import { fontVariableByKey } from "./fonts";
  * (drawer, dialog) is megkapják a témát. Az értékeket a brand-config sémája validálja.
  */
 export function BrandThemeStyle({ brand }: { brand: Brand }) {
+  const { fonts } = brand.theme;
   const vars: Record<string, string> = {
     ...themeToCssVars(brand.theme),
-    "--font-heading": `var(${fontVariableByKey[brand.theme.fonts.heading]}), ui-serif, serif`,
-    "--font-body": `var(${fontVariableByKey[brand.theme.fonts.body]}), ui-sans-serif, sans-serif`,
+    "--font-heading": `var(${fontVariableByKey[fonts.heading]}), ui-serif, serif`,
+    "--font-body": `var(${fontVariableByKey[fonts.body]}), ui-sans-serif, sans-serif`,
+    "--font-display": `var(${fontVariableByKey[fonts.display ?? fonts.heading]}), ui-serif, serif`,
+    "color-scheme": brand.theme.colorScheme,
   };
   const css = `:root{${Object.entries(vars)
     .map(([name, value]) => `${name}:${value};`)

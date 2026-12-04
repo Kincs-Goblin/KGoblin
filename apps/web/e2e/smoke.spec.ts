@@ -16,7 +16,8 @@ test("a főoldal a brand témájával és fejlécével jelenik meg", async ({ pa
   const background = await page.evaluate(() =>
     getComputedStyle(document.documentElement).getPropertyValue("--background").trim(),
   );
-  expect(background).toBe("oklch(0.19 0.025 50)");
+  // A gamer brand „Tekercs” témájának pergamen-alapja (packages/brand-config/src/brands/gamer.ts).
+  expect(background).toBe("oklch(0.9 0.04 85)");
   // A stíluslap is betöltött (nem csak az inline tokenek): a body háttere nem átlátszó.
   const bodyBackground = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(bodyBackground).not.toBe("rgba(0, 0, 0, 0)");

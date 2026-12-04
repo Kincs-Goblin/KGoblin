@@ -2,6 +2,7 @@ import type { Brand } from "@kg/brand-config";
 import { isWooError, type WooErrorCode } from "@kg/woo-client";
 import type { Metadata } from "next";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
+import Image from "next/image";
 import Link from "next/link";
 import { cache, Suspense } from "react";
 
@@ -19,7 +20,7 @@ import {
 } from "@/shared/lib/seo";
 import { buttonVariants } from "@/shared/ui/button";
 import { ErrorState } from "@/shared/ui/error-state";
-import { Reveal } from "@/shared/ui/motion";
+import { ArcaneSigil } from "@/shared/ui/ornament";
 import { ProductGrid } from "@/widgets/product-grid";
 
 import { homeTexts } from "../config/texts";
@@ -98,7 +99,11 @@ async function HomeCatalogSections({ brand }: { brand: Brand }) {
       </section>
 
       {data.categories.length > 0 ? (
-        <section aria-labelledby="kategoriak" className="mx-auto max-w-7xl px-4 pt-14 sm:px-6">
+        <div aria-hidden="true" className="kg-divider mx-auto mt-14 max-w-xl" />
+      ) : null}
+
+      {data.categories.length > 0 ? (
+        <section aria-labelledby="kategoriak" className="mx-auto max-w-7xl px-4 pt-6 sm:px-6">
           <h2 id="kategoriak" className="text-engraved text-2xl font-bold sm:text-3xl">
             {homeTexts.categoriesHeading}
           </h2>
@@ -117,43 +122,67 @@ async function HomeCatalogSections({ brand }: { brand: Brand }) {
 
 export async function HomePage({ params }: HomePageProps) {
   const brand = getBrandOrNotFound((await params).brand);
+  const heroImage = brand.theme.assets?.hero;
+  const heroWords = brand.texts.heroTitle.split(/\s+/);
 
   return (
     <>
       <JsonLd data={buildOrganizationJsonLd(brand)} />
       <JsonLd data={buildWebSiteJsonLd(brand)} />
-      <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 sm:pt-12">
-        <Reveal
-          fade={false}
-          className="frame-gold surface-stone relative overflow-hidden rounded-2xl px-6 py-14 text-center sm:px-12 sm:py-20"
-        >
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 -top-24 mx-auto h-64 w-2/3 rounded-full bg-glow opacity-40 blur-3xl"
-          />
-          <h1 className="text-engraved relative text-3xl font-bold text-balance sm:text-5xl">
-            {brand.texts.heroTitle}
-          </h1>
-          <p className="relative mx-auto mt-4 max-w-2xl text-base text-pretty text-foreground/85 sm:text-lg">
-            {brand.texts.heroSubtitle}
-          </p>
-          <Link
-            href={routes.products}
-            className={buttonVariants({
-              size: "lg",
-              className: "relative mt-8 h-11 px-6 text-base",
-            })}
-          >
-            {brand.texts.heroCta}
-          </Link>
-        </Reveal>
+      <section className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 sm:pt-10">
+        <div className="kg-hero">
+          {heroImage ? (
+            <Image
+              src={heroImage}
+              alt=""
+              fill
+              priority
+              sizes="(min-width: 1280px) 1280px, 100vw"
+              className="kg-hero-img"
+            />
+          ) : null}
+          <ArcaneSigil id="hero-sigil" className="kg-hero-sigil" />
+          <div className="grid max-w-3xl justify-items-start gap-4 p-6 sm:p-12">
+            <p
+              className="kg-rise flex items-center gap-3 font-heading text-xs font-bold tracking-[0.24em] text-[oklch(0.86_0.1_85)] uppercase before:h-px before:w-9 before:bg-current"
+              style={{ "--delay": "0.35s" } as React.CSSProperties}
+            >
+              {brand.texts.tagline}
+            </p>
+            <h1 className="kg-hero-title text-4xl text-balance sm:text-6xl">
+              {heroWords.map((word, i) => (
+                <span key={`${word}-${i}`}>
+                  <span className="kg-word" style={{ "--i": i } as React.CSSProperties}>
+                    {word}
+                  </span>{" "}
+                </span>
+              ))}
+            </h1>
+            <p className="kg-rise max-w-xl text-base text-pretty text-[oklch(0.92_0.03_85)] sm:text-lg">
+              {brand.texts.heroSubtitle}
+            </p>
+            <div
+              className="kg-rise mt-2 flex flex-wrap gap-3"
+              style={{ "--delay": "1.05s" } as React.CSSProperties}
+            >
+              <Link
+                href={routes.products}
+                className={buttonVariants({ size: "lg", className: "h-11 px-6 text-sm" })}
+              >
+                {brand.texts.heroCta} <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+          </div>
+        </div>
       </section>
 
       <Suspense fallback={<HomeSectionsSkeleton />}>
         <HomeCatalogSections brand={brand} />
       </Suspense>
 
-      <section aria-labelledby="ritkasag" className="mx-auto max-w-7xl px-4 pt-14 sm:px-6">
+      <div aria-hidden="true" className="kg-divider mx-auto mt-14 max-w-xl" />
+
+      <section aria-labelledby="ritkasag" className="mx-auto max-w-7xl px-4 pt-6 sm:px-6">
         <h2 id="ritkasag" className="text-engraved text-2xl font-bold sm:text-3xl">
           {homeTexts.rarityHeading}
         </h2>

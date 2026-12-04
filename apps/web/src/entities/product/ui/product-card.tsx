@@ -26,9 +26,14 @@ export function ProductCard({ product, action }: ProductCardProps) {
           <ProductArt image={product.image} rarity={product.rarity} />
           <RarityBadge rarity={product.rarity} className="absolute top-2 left-2" />
         </div>
-        <h3 className="line-clamp-2 font-heading text-sm leading-snug text-foreground group-hover:text-gold sm:text-base">
+        <h3 className="line-clamp-2 font-heading text-sm leading-snug font-bold text-heading group-hover:text-primary sm:text-base">
           {product.name}
         </h3>
+        <span
+          aria-hidden="true"
+          className="h-0.5 bg-linear-to-r from-transparent via-(--rarity) to-transparent"
+          style={{ "--rarity": `var(--rarity-${product.rarity})` } as React.CSSProperties}
+        />
       </Link>
       <div className="mt-3 flex flex-col gap-2">
         <ProductPrice price={product.price} locale={product.locale} />
