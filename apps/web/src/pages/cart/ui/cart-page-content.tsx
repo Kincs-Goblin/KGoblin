@@ -1,6 +1,6 @@
 "use client";
 
-import { MinusIcon, PlusIcon, ShoppingBagIcon, Trash2Icon } from "lucide-react";
+import { ArrowRightIcon, MinusIcon, PlusIcon, ShoppingBagIcon, Trash2Icon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -143,7 +143,7 @@ export function CartPageContent({ locale }: { locale: string }) {
                         <span className="block text-xs text-muted-foreground">
                           {cartPageTexts.lineTotal}
                         </span>
-                        <span className="font-heading text-base font-bold text-gold tabular-nums">
+                        <span className="font-heading text-base font-bold text-foreground tabular-nums">
                           {formatMoney(item.lineTotal, locale)}
                         </span>
                       </div>
@@ -207,7 +207,7 @@ export function CartPageContent({ locale }: { locale: string }) {
 
             <div className="flex justify-between gap-4 border-t border-border/50 pt-3 font-heading text-lg font-bold text-foreground">
               <dt>{cartPageTexts.total}</dt>
-              <dd className="text-gold tabular-nums" data-testid="cart-total">
+              <dd className="text-foreground tabular-nums" data-testid="cart-total">
                 {formatMoney(cart.totals.total, locale)}
               </dd>
             </div>
@@ -216,9 +216,10 @@ export function CartPageContent({ locale }: { locale: string }) {
           <div className="mt-5 flex flex-col gap-2">
             <Link
               href={routes.checkout}
-              className={buttonVariants({ size: "lg", className: "h-12 w-full" })}
+              className={buttonVariants({ size: "lg", className: "h-12 w-full text-base" })}
             >
               {cartPageTexts.checkoutSoon}
+              <ArrowRightIcon aria-hidden="true" />
             </Link>
             <Link
               href={routes.products}

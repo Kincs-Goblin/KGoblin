@@ -57,6 +57,8 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  /* A fő szín világos, tompa változata (címek kiemelt része, keretes ikongombok). */
+  --color-primary-soft: oklch(from var(--primary) 0.7 0.06 h);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -101,66 +103,155 @@
 
   body {
     @apply bg-background font-sans text-foreground antialiased;
-    /* Faerezet-hatás tisztán CSS-ből, képfájl nélkül. */
-    background-image:
-      radial-gradient(ellipse at top, oklch(from var(--glow) l c h / 0.12), transparent 60%),
-      repeating-linear-gradient(
-        92deg,
-        oklch(from var(--surface-wood-dark) l c h / 0.55) 0 2px,
-        transparent 2px 14px
-      ),
-      linear-gradient(180deg, var(--surface-wood-dark), var(--background));
+    /* Sima sötét alap, felül meleg borostyán fényfolttal. */
+    background-image: radial-gradient(
+      ellipse 80% 45% at 50% -5%,
+      oklch(from var(--glow) l c h / 0.16),
+      transparent 70%
+    );
+    background-repeat: no-repeat;
     background-attachment: fixed;
   }
 
+  /* A kondenzált display font verzálisan olvasható jól; egy `normal-case` utility felülírhatja. */
   h1,
   h2,
   h3,
-  h4 {
-    @apply font-heading tracking-wide;
+  h4,
+  .font-heading {
+    @apply font-heading tracking-wide uppercase;
   }
 }
 
 @layer components {
-  /* Kovácsoltarany-keret: a kártyák, panelek és a fejléc közös kerete. */
+  /* Vékony hajszálkeret: a kártyák, panelek és a fejléc közös kerete. */
   .frame-gold {
-    border: 2px solid transparent;
-    background:
-      linear-gradient(var(--card), var(--card)) padding-box,
-      linear-gradient(
-          145deg,
-          var(--gold),
-          var(--bronze) 35%,
-          oklch(from var(--gold) calc(l + 0.08) c h) 55%,
-          var(--bronze) 80%,
-          var(--gold)
-        )
-        border-box;
+    border: 1px solid var(--border);
+    background-color: var(--card);
     box-shadow: var(--shadow-card);
   }
 
-  /* Kőlap-felület (pl. hero, lábléc). */
+  /*
+   * Ritkaság-keret: vékony, a ritkaság színében derengő keret (`data-rarity` adja a színt).
+   * A gyakori tárgy semleges kerettel, fény nélkül jelenik meg.
+   */
+  .frame-rarity {
+    --rarity: var(--border);
+    --rarity-glow: 0 0 0 transparent;
+    border: 1px solid oklch(from var(--rarity) l c h / 0.6);
+    background-color: var(--card);
+    box-shadow: var(--shadow-card), var(--rarity-glow);
+  }
+  .frame-rarity[data-rarity="rare"] {
+    --rarity: var(--rarity-rare);
+    --rarity-glow: 0 0 12px -3px oklch(from var(--rarity-rare) l c h / 0.45);
+  }
+  .frame-rarity[data-rarity="epic"] {
+    --rarity: var(--rarity-epic);
+    --rarity-glow: 0 0 12px -3px oklch(from var(--rarity-epic) l c h / 0.5);
+  }
+  .frame-rarity[data-rarity="legendary"] {
+    --rarity: var(--rarity-legendary);
+    --rarity-glow: 0 0 14px -2px oklch(from var(--rarity-legendary) l c h / 0.55);
+  }
+
+  /* Csak a keretvonalat hagyja láthatóvá (pl. a keret mentén körbefutó fényhez). */
+  .mask-frame-line {
+    padding: 1px;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+  }
+
+  /*
+   * Üveg-fejléc: a lap tetején szinte átlátszó (a főoldalon a hero képe becsúszik mögé), görgetéskor
+   * fokozatosan sötétedik. Scroll-driven animáció nélküli böngészőben végig a sötét változat marad.
+   */
+  .header-glass {
+    background-color: oklch(from var(--background) l c h / 0.85);
+  }
+  @supports (animation-timeline: scroll()) {
+    .header-glass {
+      animation: header-solidify linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 320px;
+    }
+  }
+
+  /* A hero háttérrétege lefelé maszkkal halványul el, így vonal nélkül olvad az oldalba. */
+  .hero-backdrop {
+    mask-image: linear-gradient(
+      180deg,
+      #000 0%,
+      #000 45%,
+      oklch(0 0 0 / 0.55) 68%,
+      transparent 100%
+    );
+  }
+
+  /*
+   * A hero háttérképe fölötti sötétítés: felül a fejléc, középen a szöveg mögött, lent pedig
+   * meleg, ködös derengés, ahol a kép a termékek mögött elhalványul.
+   */
+  .hero-scrim {
+    background-image:
+      radial-gradient(
+        ellipse 55% 40% at 50% 34%,
+        oklch(from var(--background) l c h / 0.6),
+        transparent 75%
+      ),
+      radial-gradient(
+        ellipse 90% 30% at 50% 72%,
+        oklch(from var(--glow) l c h / 0.1),
+        transparent 70%
+      ),
+      linear-gradient(
+        180deg,
+        oklch(from var(--background) l c h / 0.15) 0%,
+        oklch(from var(--background) l c h / 0.05) 30%,
+        oklch(from var(--background) l c h / 0.3) 55%,
+        oklch(from var(--background) l c h / 0.75) 85%
+      );
+  }
+
+  /* Hero-felület: sötét alap, felülről eső meleg fénnyel. */
+  .surface-hero {
+    background-color: var(--surface-wood-dark);
+    background-image:
+      radial-gradient(
+        ellipse 70% 80% at 50% 0%,
+        oklch(from var(--glow) l c h / 0.32),
+        transparent 70%
+      ),
+      radial-gradient(ellipse 60% 50% at 50% 115%, oklch(0 0 0 / 0.55), transparent 70%),
+      linear-gradient(180deg, oklch(1 0 0 / 0.03), transparent 40%);
+  }
+
+  /* Másodlagos felület (pl. lábléc, képhelyőrző). */
   .surface-stone {
     background-color: var(--surface-stone);
-    background-image:
-      radial-gradient(circle at 20% 20%, oklch(1 0 0 / 0.05), transparent 40%),
-      radial-gradient(circle at 80% 70%, oklch(0 0 0 / 0.25), transparent 50%);
+    background-image: radial-gradient(circle at 50% 0%, oklch(1 0 0 / 0.04), transparent 60%);
   }
 
-  /* Fapanel-felület. */
+  /* Panelfelület. */
   .surface-wood {
     background-color: var(--surface-wood);
-    background-image:
-      repeating-linear-gradient(90deg, oklch(0 0 0 / 0.12) 0 1px, transparent 1px 9px),
-      linear-gradient(180deg, oklch(1 0 0 / 0.04), oklch(0 0 0 / 0.2));
+    background-image: linear-gradient(180deg, oklch(1 0 0 / 0.025), transparent 45%);
   }
 
-  /* Gravírozott aranyszöveg címekhez. */
+  /* Fő címek: meleg, szinte fehér krém, finom árnyékkal a képes háttér fölött. */
   .text-engraved {
-    color: var(--gold);
-    text-shadow:
-      0 1px 0 oklch(0 0 0 / 0.6),
-      0 0 18px oklch(from var(--gold) l c h / 0.35);
+    color: oklch(from var(--foreground) 0.96 calc(c * 0.4) h);
+    text-shadow: 0 1px 12px oklch(0 0 0 / 0.35);
+  }
+}
+
+@keyframes header-solidify {
+  from {
+    background-color: oklch(from var(--background) l c h / 0.2);
+  }
+  to {
+    background-color: oklch(from var(--background) l c h / 0.85);
   }
 }
 

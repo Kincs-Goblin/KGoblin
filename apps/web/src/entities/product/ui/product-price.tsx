@@ -17,7 +17,10 @@ export function ProductPrice({ price, locale, size = "sm", className }: ProductP
     <div className={cn("flex flex-col gap-0.5", className)}>
       <div className="flex flex-wrap items-baseline gap-x-2">
         <span
-          className={cn("font-heading font-bold text-gold", size === "lg" ? "text-3xl" : "text-lg")}
+          className={cn(
+            "text-foreground tabular-nums",
+            size === "lg" ? "font-heading text-3xl font-bold" : "font-sans text-xl font-bold",
+          )}
         >
           {formatMoney(price.current, locale)}
         </span>

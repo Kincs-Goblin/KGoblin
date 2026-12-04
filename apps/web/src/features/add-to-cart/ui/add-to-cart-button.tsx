@@ -23,6 +23,8 @@ type AddToCartButtonProps = {
   };
   disabled?: boolean;
   size?: "default" | "lg";
+  /** `icon`: kis, kitöltött ikongomb (termékkártya); a felirat ilyenkor csak az akadálymentes névben van. */
+  appearance?: "full" | "icon";
   className?: string;
 };
 
@@ -30,6 +32,7 @@ export function AddToCartButton({
   product,
   disabled,
   size = "default",
+  appearance = "full",
   className,
 }: AddToCartButtonProps) {
   const { addItem } = useCart();
@@ -65,18 +68,21 @@ export function AddToCartButton({
   }
 
   const isDisabled = Boolean(disabled) || submitting;
+  const iconOnly = appearance === "icon";
 
   return (
     <motion.div whileTap={isDisabled ? undefined : { scale: 0.96 }} transition={spring.snappy}>
       <Button
         type="button"
-        size={size}
+        size={iconOnly ? "icon-lg" : size}
         disabled={isDisabled}
         onClick={handleClick}
         aria-label={disabled ? addToCartTexts.unavailable : addToCartTexts.labelFor(product.name)}
         className={cn(
-          "w-full overflow-hidden",
-          size === "lg" ? "h-12 text-base" : "h-9",
+          "overflow-hidden",
+          iconOnly
+            ? "size-10 shadow-[0_6px_16px_-6px_var(--primary)] [&_svg:not([class*='size-'])]:size-5"
+            : ["w-full", size === "lg" ? "h-12 text-base" : "h-9"],
           className,
         )}
       >
@@ -96,11 +102,13 @@ export function AddToCartButton({
             ) : (
               <ShoppingBagIcon aria-hidden="true" />
             )}
-            {disabled
-              ? addToCartTexts.unavailable
-              : added
-                ? addToCartTexts.added
-                : addToCartTexts.add}
+            {iconOnly
+              ? null
+              : disabled
+                ? addToCartTexts.unavailable
+                : added
+                  ? addToCartTexts.added
+                  : addToCartTexts.add}
           </motion.span>
         </AnimatePresence>
       </Button>

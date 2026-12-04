@@ -57,7 +57,7 @@ const colorTokens = z.object(
 );
 
 /** A fontokat az app tölti be (`next/font`); a brand csak a kulcsot választja. */
-export const fontKeys = ["cinzel", "alegreya-sans", "inter"] as const;
+export const fontKeys = ["cinzel", "oswald", "alegreya-sans", "inter"] as const;
 export type FontKey = (typeof fontKeys)[number];
 
 export const themeSchema = z.object({
@@ -344,15 +344,22 @@ export const brandSchema = z.object({
   locale: z.string().min(2),
   currency: z.string().length(3),
   theme: themeSchema,
-  texts: z.object({
-    tagline: z.string().min(1),
-    titleTemplate: z.string().min(1),
-    defaultDescription: z.string().min(1),
-    heroTitle: z.string().min(1),
-    heroSubtitle: z.string().min(1),
-    heroCta: z.string().min(1),
-    footerNote: z.string().min(1),
-  }),
+  texts: z
+    .object({
+      tagline: z.string().min(1),
+      titleTemplate: z.string().min(1),
+      defaultDescription: z.string().min(1),
+      heroTitle: z.string().min(1),
+      /** Opcionális: a hero-cím karamell színnel kiemelt része; a `heroTitle` része kell legyen. */
+      heroTitleAccent: z.string().min(1).optional(),
+      heroSubtitle: z.string().min(1),
+      heroCta: z.string().min(1),
+      footerNote: z.string().min(1),
+    })
+    .refine((texts) => !texts.heroTitleAccent || texts.heroTitle.includes(texts.heroTitleAccent), {
+      path: ["heroTitleAccent"],
+      message: "A heroTitleAccent a heroTitle része kell legyen",
+    }),
   email: emailSchema.optional(),
   payments: z.array(z.enum(["stripe", "barion", "simplepay"])),
   /** Opcionális publikus Stripe publishable key env-változó neve (`NEXT_PUBLIC_*`). */

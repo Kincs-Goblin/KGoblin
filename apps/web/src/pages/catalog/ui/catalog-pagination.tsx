@@ -41,7 +41,7 @@ export function CatalogPagination({ basePath, query, totalPages }: CatalogPagina
         ) : (
           <span
             aria-disabled="true"
-            className="inline-flex h-9 items-center gap-1 rounded-lg border border-border/40 px-3 text-sm text-muted-foreground/50"
+            className="inline-flex h-9 cursor-not-allowed items-center gap-1 rounded-lg border border-border/40 px-3 text-sm text-muted-foreground/80"
           >
             <ChevronLeftIcon className="size-4" aria-hidden="true" />
             {paginationTexts.prevPage}
@@ -80,7 +80,7 @@ export function CatalogPagination({ basePath, query, totalPages }: CatalogPagina
         ) : (
           <span
             aria-disabled="true"
-            className="inline-flex h-9 items-center gap-1 rounded-lg border border-border/40 px-3 text-sm text-muted-foreground/50"
+            className="inline-flex h-9 cursor-not-allowed items-center gap-1 rounded-lg border border-border/40 px-3 text-sm text-muted-foreground/80"
           >
             {paginationTexts.nextPage}
             <ChevronRightIcon className="size-4" aria-hidden="true" />

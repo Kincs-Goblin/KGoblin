@@ -21,7 +21,7 @@ export function Header({ brandName, tagline, locale, nav, cart }: HeaderProps) {
   const items = [{ href: routes.products, label: headerTexts.allProducts }, ...nav];
 
   return (
-    <header className="surface-wood sticky top-0 z-40 border-b-2 border-gold/70 shadow-card">
+    <header className="header-glass sticky top-0 z-40 border-b border-border/50 backdrop-blur-sm">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:h-20 sm:px-6">
         <Link
           href={routes.home}
@@ -30,7 +30,7 @@ export function Header({ brandName, tagline, locale, nav, cart }: HeaderProps) {
         >
           <BrandMark className="size-9 sm:size-11" />
           <span className="flex flex-col leading-none">
-            <span className="text-engraved font-heading text-lg font-bold tracking-wider sm:text-2xl">
+            <span className="text-engraved font-heading text-lg font-semibold tracking-[0.08em] uppercase sm:text-2xl">
               {brandName}
             </span>
             <span className="hidden text-xs text-muted-foreground sm:block">{tagline}</span>
@@ -42,20 +42,17 @@ export function Header({ brandName, tagline, locale, nav, cart }: HeaderProps) {
         <div className="ml-auto lg:ml-0">{cart}</div>
       </div>
 
-      <div className="border-t border-bronze/30 px-4 py-2 lg:hidden">
+      <div className="border-t border-border/40 px-4 py-2 lg:hidden">
         <SearchAutocomplete locale={locale} className="w-full" />
       </div>
 
-      <nav
-        aria-label={headerTexts.navLabel}
-        className="border-t border-bronze/40 bg-surface-wood-dark/60"
-      >
+      <nav aria-label={headerTexts.navLabel} className="border-t border-border/40">
         <ul className="mx-auto flex max-w-7xl [scrollbar-width:none] gap-1 overflow-x-auto px-4 py-1.5 sm:px-6">
           {items.map((item) => (
             <li key={item.href} className="shrink-0">
               <Link
                 href={item.href}
-                className="block rounded-md px-3 py-1.5 font-heading text-sm tracking-wide text-foreground/90 transition-colors hover:bg-accent hover:text-gold focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none"
+                className="block rounded-md px-3 py-1.5 font-heading text-xs tracking-[0.18em] text-muted-foreground uppercase transition-colors hover:text-gold focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none"
               >
                 {item.label}
               </Link>

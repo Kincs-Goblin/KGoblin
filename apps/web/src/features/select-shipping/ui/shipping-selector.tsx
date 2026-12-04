@@ -184,7 +184,7 @@ export function ShippingSelector({ locale }: { locale?: string } = {}) {
                         ) : null}
                       </span>
                     </span>
-                    <span className="shrink-0 font-heading text-sm font-semibold text-gold tabular-nums">
+                    <span className="shrink-0 font-heading text-sm font-semibold text-foreground tabular-nums">
                       {isFree ? selectShippingTexts.freeLabel : formatMoney(rate.price, locale)}
                     </span>
                   </label>

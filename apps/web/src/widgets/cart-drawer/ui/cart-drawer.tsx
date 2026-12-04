@@ -158,7 +158,7 @@ export function CartDrawer({ locale }: { locale?: string } = {}) {
                           <span className="block text-xs text-muted-foreground">
                             {cartDrawerTexts.lineTotal}
                           </span>
-                          <span className="font-heading text-gold tabular-nums">
+                          <span className="font-heading text-foreground tabular-nums">
                             {formatMoney(item.lineTotal, locale)}
                           </span>
                         </p>
@@ -201,7 +201,7 @@ export function CartDrawer({ locale }: { locale?: string } = {}) {
               ) : null}
               <div className="flex justify-between border-t border-border/40 pt-1.5 font-heading text-base font-bold text-foreground">
                 <dt>{cartDrawerTexts.total}</dt>
-                <dd className="text-gold tabular-nums" data-testid="drawer-total">
+                <dd className="text-foreground tabular-nums" data-testid="drawer-total">
                   {formatMoney(cart.totals.total, locale)}
                 </dd>
               </div>

@@ -181,6 +181,18 @@ describe("brandSchema: billingo", () => {
   });
 });
 
+describe("brandSchema: heroTitleAccent", () => {
+  it("opcionális, megadva pedig a heroTitle részének kell lennie", () => {
+    const withoutAccent = structuredClone(brands[0]!);
+    delete withoutAccent.texts.heroTitleAccent;
+    expect(brandSchema.safeParse(withoutAccent).success).toBe(true);
+
+    const foreignAccent = structuredClone(brands[0]!);
+    foreignAccent.texts.heroTitleAccent = "nincs a címben";
+    expect(brandSchema.safeParse(foreignAccent).success).toBe(false);
+  });
+});
+
 describe("getBrandCanonicalOrigin", () => {
   it("az első nem-localhost domaint adja https sémával", () => {
     expect(getBrandCanonicalOrigin(brands[0]!)).toBe("https://kincsgoblin.devdemos.workers.dev");

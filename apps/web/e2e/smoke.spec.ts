@@ -16,7 +16,7 @@ test("a főoldal a brand témájával és fejlécével jelenik meg", async ({ pa
   const background = await page.evaluate(() =>
     getComputedStyle(document.documentElement).getPropertyValue("--background").trim(),
   );
-  expect(background).toBe("oklch(0.19 0.025 50)");
+  expect(background).toBe("oklch(0.19 0.01 255)");
   // A stíluslap is betöltött (nem csak az inline tokenek): a body háttere nem átlátszó.
   const bodyBackground = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(bodyBackground).not.toBe("rgba(0, 0, 0, 0)");

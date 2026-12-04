@@ -15,11 +15,12 @@ const badgeVariants = cva(
         outline: "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
         ghost: "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline",
+        // A szöveg a ritkaság árnyalatának világos változata, hogy a sötét alapon is jól olvasható legyen.
         common: "border-rarity-common/60 bg-rarity-common/15 text-rarity-common",
-        rare: "border-rarity-rare/60 bg-rarity-rare/15 text-rarity-rare",
-        epic: "border-rarity-epic/60 bg-rarity-epic/15 text-rarity-epic",
+        rare: "border-rarity-rare/60 bg-rarity-rare/15 text-[oklch(from_var(--rarity-rare)_0.85_calc(c*0.7)_h)]",
+        epic: "border-rarity-epic/60 bg-rarity-epic/15 text-[oklch(from_var(--rarity-epic)_0.85_calc(c*0.7)_h)]",
         legendary:
-          "border-rarity-legendary/70 bg-rarity-legendary/20 text-rarity-legendary shadow-glow",
+          "border-rarity-legendary/70 bg-rarity-legendary/20 text-[oklch(from_var(--rarity-legendary)_0.9_calc(c*0.8)_h)] shadow-[0_0_8px_-1px_var(--rarity-legendary)]",
       },
     },
     defaultVariants: {

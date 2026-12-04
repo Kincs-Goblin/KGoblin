@@ -1,3 +1,4 @@
+import { SlidersHorizontalIcon } from "lucide-react";
 import Link from "next/link";
 
 import { ProductCard, type Product } from "@/entities/product";
@@ -30,15 +31,19 @@ export function ProductGrid({ products, className }: ProductGridProps) {
                 product.type === "variable" || product.variations.length > 0 ? (
                   <Link
                     href={routes.product(product.slug)}
+                    aria-label={productGridTexts.chooseVariantFor(product.name)}
+                    title={productGridTexts.chooseVariant}
                     className={buttonVariants({
-                      variant: "outline",
-                      className: "h-9 w-full border-gold/60 text-gold hover:bg-gold/10",
+                      size: "icon-lg",
+                      className:
+                        "size-10 shadow-[0_6px_16px_-6px_var(--primary)] [&_svg:not([class*='size-'])]:size-5",
                     })}
                   >
-                    {productGridTexts.chooseVariant}
+                    <SlidersHorizontalIcon aria-hidden="true" />
                   </Link>
                 ) : (
                   <AddToCartButton
+                    appearance="icon"
                     product={{
                       id: product.id,
                       slug: product.slug,

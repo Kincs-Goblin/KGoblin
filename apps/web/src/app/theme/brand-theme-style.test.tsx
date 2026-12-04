@@ -6,6 +6,7 @@ import { BrandThemeStyle } from "./brand-theme-style";
 vi.mock("./fonts", () => ({
   fontVariableByKey: {
     cinzel: "--font-cinzel",
+    oswald: "--font-oswald",
     "alegreya-sans": "--font-alegreya-sans",
     inter: "--font-inter",
   },
@@ -20,6 +21,6 @@ describe("BrandThemeStyle", () => {
     expect(css.startsWith(":root{")).toBe(true);
     expect(css).toContain(`--background:${brand.theme.colors.background};`);
     expect(css).toContain(`--rarity-legendary:${brand.theme.colors["rarity-legendary"]};`);
-    expect(css).toContain("--font-heading:var(--font-cinzel)");
+    expect(css).toContain(`--font-heading:var(--font-${brand.theme.fonts.heading})`);
   });
 });

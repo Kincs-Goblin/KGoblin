@@ -88,7 +88,7 @@ export function ProductArt({ image, rarity, className, sizes, priority }: Produc
   return (
     <div
       className={cn(
-        "surface-stone relative aspect-square overflow-hidden rounded-lg border border-bronze/50",
+        "surface-stone relative aspect-square overflow-hidden rounded-lg border border-border/70",
         className,
       )}
     >

@@ -263,7 +263,7 @@ export function ProductDetails({ product }: { product: Product }) {
   return (
     <>
       <div className="mt-6 grid gap-8 lg:grid-cols-2 lg:gap-12">
-        <div className="frame-gold rounded-2xl p-3">
+        <div data-rarity={product.rarity} className="frame-rarity rounded-2xl p-3">
           <ProductGallery
             images={product.images}
             rarity={product.rarity}
@@ -274,7 +274,7 @@ export function ProductDetails({ product }: { product: Product }) {
 
         <div className="flex flex-col gap-5">
           <RarityBadge rarity={product.rarity} className="self-start" />
-          <h1 className="text-engraved text-3xl font-bold text-balance sm:text-4xl">
+          <h1 className="text-engraved text-3xl font-semibold text-balance sm:text-4xl">
             {product.name}
           </h1>
           {product.summary.length > 0 ? (
