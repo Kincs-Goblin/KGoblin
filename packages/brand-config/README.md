@@ -17,3 +17,4 @@ Billingo-kulcs env-változójának neve, `blockId`: számlatömb; ADR-0015). Tit
 - A fontot az app tölti be (`next/font`), a brand csak a kulcsot választja (`fontKeys`).
 
 Mezők és új brand checklistje: `.agents/skills/kg-architecture/references/multi-brand.md`.
+A gamer brand felületi témájának leírása (színek, betűk, elemek, olvashatóság): `docs/brand/web-theme.md`.
