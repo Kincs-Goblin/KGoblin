@@ -29,6 +29,8 @@ type ProductArtProps = {
   className?: string;
   sizes?: string;
   priority?: boolean;
+  /** `false`: keret és kőlap-háttér nélkül, a kép a hordozó lapba olvad (tárgylap). */
+  framed?: boolean;
 };
 
 function ProductImageWithFallback({
@@ -36,16 +38,24 @@ function ProductImageWithFallback({
   rarity,
   sizes,
   priority,
+  framed,
 }: {
   image: ProductImage;
   rarity: Rarity;
   sizes?: string;
   priority?: boolean;
+  framed: boolean;
 }) {
   const [failed, setFailed] = useState(false);
 
   if (failed) {
-    return <ProductArtPlaceholder rarity={rarity} label={image.alt || productTexts.noImage} />;
+    return (
+      <ProductArtPlaceholder
+        rarity={rarity}
+        label={image.alt || productTexts.noImage}
+        framed={framed}
+      />
+    );
   }
 
   return (
@@ -62,13 +72,22 @@ function ProductImageWithFallback({
   );
 }
 
-export function ProductArtPlaceholder({ rarity, label }: { rarity: Rarity; label?: string }) {
+export function ProductArtPlaceholder({
+  rarity,
+  label,
+  framed = true,
+}: {
+  rarity: Rarity;
+  label?: string;
+  framed?: boolean;
+}) {
   return (
     <div
       role="img"
       aria-label={label ?? productTexts.noImage}
       className={cn(
-        "surface-stone absolute inset-0 flex flex-col items-center justify-center gap-2 bg-radial to-transparent to-70%",
+        "absolute inset-0 flex flex-col items-center justify-center gap-2 bg-radial to-transparent to-70%",
+        framed && "surface-stone",
         rarityGlow[rarity],
       )}
     >
@@ -85,11 +104,19 @@ export function ProductArtPlaceholder({ rarity, label }: { rarity: Rarity; label
  * A „kártyakép”: Next.js által optimalizált termékfotó (`remotePatterns`, Cloudflare CDN / IMAGES binding:
  * ADR-0009, ADR-0013), vagy ha hiányzik / betöltési hiba történik, saját díszítő illusztráció a ritkaság színével.
  */
-export function ProductArt({ image, rarity, className, sizes, priority }: ProductArtProps) {
+export function ProductArt({
+  image,
+  rarity,
+  className,
+  sizes,
+  priority,
+  framed = true,
+}: ProductArtProps) {
   return (
     <div
       className={cn(
-        "surface-stone relative aspect-square overflow-hidden rounded-lg border border-bronze/50",
+        "relative aspect-square overflow-hidden",
+        framed && "surface-stone rounded-lg border border-bronze/50",
         className,
       )}
     >
@@ -100,9 +127,10 @@ export function ProductArt({ image, rarity, className, sizes, priority }: Produc
           rarity={rarity}
           sizes={sizes}
           priority={priority}
+          framed={framed}
         />
       ) : (
-        <ProductArtPlaceholder rarity={rarity} />
+        <ProductArtPlaceholder rarity={rarity} framed={framed} />
       )}
     </div>
   );

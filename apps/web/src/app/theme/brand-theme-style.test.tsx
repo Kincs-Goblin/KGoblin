@@ -24,6 +24,7 @@ describe("BrandThemeStyle", () => {
     expect(css).toContain(`--rarity-legendary:${brand.theme.colors["rarity-legendary"]};`);
     expect(css).toContain("--font-heading:var(--font-cinzel)");
     expect(css).toContain(`color-scheme:${brand.theme.colorScheme};`);
+    expect(container.querySelector("style")?.dataset.colorScheme).toBe(brand.theme.colorScheme);
   });
 
   it("a brand-grafikákat url() változóként, a display-fontot külön változóként adja ki", () => {

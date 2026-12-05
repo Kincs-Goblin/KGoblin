@@ -93,6 +93,9 @@ describe("themeSchema", () => {
       const theme = structuredClone(valid);
       theme.assets!.hero = bad;
       expect(themeSchema.safeParse(theme).success, bad).toBe(false);
+      const withMark = structuredClone(valid);
+      withMark.assets!.mark = bad;
+      expect(themeSchema.safeParse(withMark).success, `mark: ${bad}`).toBe(false);
     }
   });
 

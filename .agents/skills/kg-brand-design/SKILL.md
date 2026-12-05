@@ -57,9 +57,11 @@ ink and watercolor splash fading to paper, warm candlelight, no text, no logos, 
 2. `packages/brand-config/src/brands/<brand>.ts` → `theme.assets` (a séma csak `/brands/<brand>/…` alatti
    `webp|avif|png|svg` útvonalat enged).
 3. A `BrandThemeStyle` CSS-változót ad (`--asset-parchment`, `--asset-roll`, `--asset-pillar-*`, `--asset-divider`);
-   a hero-kép `next/image`-dzsel, a lebegő tárgyak a `FloatingRelics` komponenssel jelennek meg.
+   a hero-kép `next/image`-dzsel, a lebegő tárgyak a `FloatingRelics` komponenssel jelennek meg, az opcionális
+   `mark` a fejléc és a lábléc márkajele (hiányában a tokenekből rajzolt címer).
 4. Tokenek: a felület-tokenek (`surface-wood`, `surface-stone`) világos lapon is világosak legyenek, különben a meglévő
-   oldalak szövege olvashatatlan; a sötét anyagot a grafika adja.
+   oldalak szövege olvashatatlan; a sötét anyagot a grafika adja. A Tailwind `dark:` variánsa a brand
+   `colorScheme`-jét követi (a `BrandThemeStyle` `data-color-scheme` attribútuma), nem az operációs rendszerét.
 
 ## Ellenőrzés
 

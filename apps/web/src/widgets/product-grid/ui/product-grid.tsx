@@ -32,7 +32,7 @@ export function ProductGrid({ products, className }: ProductGridProps) {
                     href={routes.product(product.slug)}
                     className={buttonVariants({
                       variant: "outline",
-                      className: "h-9 w-full border-gold/60 text-gold hover:bg-gold/10",
+                      className: "h-9 px-3 text-xs",
                     })}
                   >
                     {productGridTexts.chooseVariant}
@@ -45,6 +45,7 @@ export function ProductGrid({ products, className }: ProductGridProps) {
                       name: product.name,
                     }}
                     disabled={!product.inStock || !product.purchasable}
+                    className="w-auto px-3.5 text-xs"
                   />
                 )
               }

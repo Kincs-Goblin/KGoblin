@@ -87,6 +87,8 @@ export const themeAssetsSchema = z.object({
   pillar: z.object({ cap: assetPath, shaft: assetPath, base: assetPath }),
   hero: assetPath,
   divider: assetPath,
+  /** Kis jel a márkanév mellett (fejléc, lábléc); hiányában a tokenekből rajzolt címer. */
+  mark: assetPath.optional(),
   /** Lebegő díszítő tárgyak (animált SVG-k); a `tone` a kattintáskori szikrák színe. */
   relics: z.array(z.object({ src: assetPath, tone: z.enum(["ruby", "sapphire"]) })).max(16),
 });

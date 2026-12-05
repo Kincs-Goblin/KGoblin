@@ -77,6 +77,7 @@ export const gamer = {
       },
       hero: "/brands/gamer/scroll/hero.webp",
       divider: "/brands/gamer/scroll/divider.webp",
+      mark: "/brands/gamer/scroll/relic-ruby.svg",
       relics: [
         { src: "/brands/gamer/scroll/relic-ruby.svg", tone: "ruby" },
         { src: "/brands/gamer/scroll/relic-potion-mana.svg", tone: "sapphire" },

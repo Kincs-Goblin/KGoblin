@@ -89,7 +89,7 @@ export async function BrandLayout({ children, params }: BrandLayoutProps) {
           </a>
           <Header
             brandName={brand.name}
-            tagline={brand.texts.tagline}
+            markSrc={assets?.mark}
             locale={brand.locale}
             nav={nav}
             cart={<CartDrawer locale={brand.locale} />}
@@ -97,7 +97,7 @@ export async function BrandLayout({ children, params }: BrandLayoutProps) {
           <main id="tartalom" className="flex-1">
             {children}
           </main>
-          <Footer brandName={brand.name} note={brand.texts.footerNote} />
+          <Footer brandName={brand.name} markSrc={assets?.mark} note={brand.texts.footerNote} />
         </ScrollShell>
         {assets ? <Embers /> : null}
       </AppProviders>

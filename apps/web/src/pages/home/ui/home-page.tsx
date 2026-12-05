@@ -18,9 +18,10 @@ import {
   buildPageMetadata,
   buildWebSiteJsonLd,
 } from "@/shared/lib/seo";
+import { cn } from "@/shared/lib/utils";
 import { buttonVariants } from "@/shared/ui/button";
 import { ErrorState } from "@/shared/ui/error-state";
-import { ArcaneSigil } from "@/shared/ui/ornament";
+import { ArcaneSigil, SectionHeading } from "@/shared/ui/ornament";
 import { ProductGrid } from "@/widgets/product-grid";
 
 import { homeTexts } from "../config/texts";
@@ -82,18 +83,24 @@ async function HomeCatalogSections({ brand }: { brand: Brand }) {
   return (
     <>
       <section aria-labelledby="kiemelt" className="mx-auto max-w-7xl px-4 pt-14 sm:px-6">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 id="kiemelt" className="text-engraved text-2xl font-bold sm:text-3xl">
+        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+          <SectionHeading id="kiemelt" eyebrow={homeTexts.featuredEyebrow}>
             {homeTexts.featuredHeading}
-          </h2>
+          </SectionHeading>
           <Link
             href={routes.products}
-            className="text-sm text-gold underline-offset-4 hover:underline"
+            className={buttonVariants({ variant: "outline", className: "group h-11 px-5" })}
           >
             {homeTexts.featuredMore}
+            <span
+              aria-hidden="true"
+              className="transition-transform duration-300 group-hover:translate-x-1"
+            >
+              →
+            </span>
           </Link>
         </div>
-        <div className="mt-6">
+        <div className="mt-8">
           <ProductGrid products={data.featured} />
         </div>
       </section>
@@ -104,10 +111,10 @@ async function HomeCatalogSections({ brand }: { brand: Brand }) {
 
       {data.categories.length > 0 ? (
         <section aria-labelledby="kategoriak" className="mx-auto max-w-7xl px-4 pt-6 sm:px-6">
-          <h2 id="kategoriak" className="text-engraved text-2xl font-bold sm:text-3xl">
+          <SectionHeading id="kategoriak" eyebrow={homeTexts.categoriesEyebrow}>
             {homeTexts.categoriesHeading}
-          </h2>
-          <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          </SectionHeading>
+          <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {data.categories.map((category) => (
               <li key={category.id}>
                 <CategoryCard category={category} />
@@ -142,14 +149,14 @@ export async function HomePage({ params }: HomePageProps) {
             />
           ) : null}
           <ArcaneSigil id="hero-sigil" className="kg-hero-sigil" />
-          <div className="grid max-w-3xl justify-items-start gap-4 p-6 sm:p-12">
+          <div className="grid max-w-[760px] justify-items-start gap-4 p-[clamp(24px,5vw,72px)]">
             <p
               className="kg-rise flex items-center gap-3 font-heading text-xs font-bold tracking-[0.24em] text-[oklch(0.86_0.1_85)] uppercase before:h-px before:w-9 before:bg-current"
               style={{ "--delay": "0.35s" } as React.CSSProperties}
             >
               {brand.texts.tagline}
             </p>
-            <h1 className="kg-hero-title text-4xl text-balance sm:text-6xl">
+            <h1 className="kg-hero-title text-[clamp(2rem,5.4vw,5.1rem)] text-balance">
               {heroWords.map((word, i) => (
                 <span key={`${word}-${i}`}>
                   <span className="kg-word" style={{ "--i": i } as React.CSSProperties}>
@@ -171,6 +178,15 @@ export async function HomePage({ params }: HomePageProps) {
               >
                 {brand.texts.heroCta} <span aria-hidden="true">→</span>
               </Link>
+              <a
+                href="#kategoriak"
+                className={cn(
+                  buttonVariants({ variant: "ghost", size: "lg" }),
+                  "h-11 border-[1.5px] border-[oklch(0.86_0.1_85/0.7)] bg-[oklch(0.15_0.02_50/0.35)] px-6 font-heading text-sm font-bold tracking-[0.06em] text-[oklch(0.95_0.03_85)] uppercase backdrop-blur-md hover:bg-[oklch(0.15_0.02_50/0.6)] hover:text-[oklch(0.95_0.03_85)]",
+                )}
+              >
+                {homeTexts.heroSecondaryCta}
+              </a>
             </div>
           </div>
         </div>
@@ -183,10 +199,10 @@ export async function HomePage({ params }: HomePageProps) {
       <div aria-hidden="true" className="kg-divider mx-auto mt-14 max-w-xl" />
 
       <section aria-labelledby="ritkasag" className="mx-auto max-w-7xl px-4 pt-6 sm:px-6">
-        <h2 id="ritkasag" className="text-engraved text-2xl font-bold sm:text-3xl">
+        <SectionHeading id="ritkasag" eyebrow={homeTexts.rarityEyebrow}>
           {homeTexts.rarityHeading}
-        </h2>
-        <p className="mt-2 max-w-2xl text-muted-foreground">{homeTexts.rarityIntro}</p>
+        </SectionHeading>
+        <p className="mt-3 max-w-2xl text-muted-foreground">{homeTexts.rarityIntro}</p>
         <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {rarities.map((rarity) => (
             <li key={rarity} className="frame-gold rounded-xl p-5">

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 import { BrandMark } from "@/shared/ui/brand-mark";
@@ -6,30 +7,44 @@ import { footerTexts } from "../config/texts";
 
 type FooterProps = {
   brandName: string;
+  /** A márkanév melletti kis jel (brand-grafika); hiányában a tokenekből rajzolt címer. */
+  markSrc?: string;
   note: string;
 };
 
-export function Footer({ brandName, note }: FooterProps) {
+/** A lap alja a pergamenen, közvetlenül az alsó tekercsvég fölött: tintavonal, márkanév, jogi linkek. */
+export function Footer({ brandName, markSrc, note }: FooterProps) {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="surface-stone mt-16 border-t-2 border-bronze/70">
-      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6">
+    <footer className="kg-footer mt-20">
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 pt-10 pb-8 sm:grid-cols-2 sm:px-6">
         <div className="flex items-start gap-3">
-          <BrandMark className="size-10" />
+          {markSrc ? (
+            <Image
+              src={markSrc}
+              alt=""
+              width={20}
+              height={33}
+              unoptimized
+              className="kg-brand-mark mt-0.5"
+            />
+          ) : (
+            <BrandMark className="size-10" />
+          )}
           <div>
-            <p className="font-heading text-lg text-gold">{brandName}</p>
-            <p className="mt-1 max-w-sm text-sm text-muted-foreground">{note}</p>
+            <p className="kg-brand text-xl">{brandName}</p>
+            <p className="mt-2 max-w-sm text-sm text-muted-foreground italic">{note}</p>
           </div>
         </div>
         <nav aria-label={footerTexts.legalHeading} className="sm:justify-self-end">
-          <h2 className="font-heading text-sm text-gold">{footerTexts.legalHeading}</h2>
+          <h2 className="kg-eyebrow">{footerTexts.legalHeading}</h2>
           <ul className="mt-3 space-y-2 text-sm">
             {footerTexts.legalLinks.map((link) => (
               <li key={link.href}>
                 <Link
                   href={link.href}
-                  className="text-foreground/85 underline-offset-4 hover:text-gold hover:underline"
+                  className="text-foreground/85 underline-offset-4 hover:text-primary hover:underline"
                 >
                   {link.label}
                 </Link>
@@ -38,7 +53,7 @@ export function Footer({ brandName, note }: FooterProps) {
           </ul>
         </nav>
       </div>
-      <p className="border-t border-border/40 px-4 py-4 text-center text-xs text-muted-foreground">
+      <p className="kg-footer-rights px-4 pt-4 pb-6 text-center text-xs text-muted-foreground">
         © {year} {brandName}. {footerTexts.rights}
       </p>
     </footer>

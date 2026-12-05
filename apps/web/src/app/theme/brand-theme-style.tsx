@@ -4,7 +4,9 @@ import { fontVariableByKey } from "./fonts";
 
 /**
  * A brand tokenjei CSS-változóként a `:root`-ra. Egy kérés egy brandet szolgál ki, így a portálok
- * (drawer, dialog) is megkapják a témát. Az értékeket a brand-config sémája validálja.
+ * (drawer, dialog) is megkapják a témát. Az értékeket a brand-config sémája validálja. A
+ * `data-color-scheme` a Tailwind `dark:` variánsát kapcsolja (globals.css), így az a brand sémáját
+ * követi, nem az operációs rendszerét.
  */
 export function BrandThemeStyle({ brand }: { brand: Brand }) {
   const { fonts } = brand.theme;
@@ -19,5 +21,11 @@ export function BrandThemeStyle({ brand }: { brand: Brand }) {
     .map(([name, value]) => `${name}:${value};`)
     .join("")}}`;
 
-  return <style id={`brand-theme-${brand.id}`} dangerouslySetInnerHTML={{ __html: css }} />;
+  return (
+    <style
+      id={`brand-theme-${brand.id}`}
+      data-color-scheme={brand.theme.colorScheme}
+      dangerouslySetInnerHTML={{ __html: css }}
+    />
+  );
 }
