@@ -21,7 +21,7 @@ import {
 import { cn } from "@/shared/lib/utils";
 import { buttonVariants } from "@/shared/ui/button";
 import { ErrorState } from "@/shared/ui/error-state";
-import { ArcaneSigil, SectionHeading } from "@/shared/ui/ornament";
+import { ArcaneSigil, ScrollDivider, SectionHeading } from "@/shared/ui/ornament";
 import { ProductGrid } from "@/widgets/product-grid";
 
 import { homeTexts } from "../config/texts";
@@ -105,9 +105,7 @@ async function HomeCatalogSections({ brand }: { brand: Brand }) {
         </div>
       </section>
 
-      {data.categories.length > 0 ? (
-        <div aria-hidden="true" className="kg-divider mx-auto mt-14 max-w-xl" />
-      ) : null}
+      {data.categories.length > 0 ? <ScrollDivider className="mx-auto mt-14 max-w-xl" /> : null}
 
       {data.categories.length > 0 ? (
         <section aria-labelledby="kategoriak" className="mx-auto max-w-7xl px-4 pt-6 sm:px-6">
@@ -196,7 +194,7 @@ export async function HomePage({ params }: HomePageProps) {
         <HomeCatalogSections brand={brand} />
       </Suspense>
 
-      <div aria-hidden="true" className="kg-divider mx-auto mt-14 max-w-xl" />
+      <ScrollDivider className="mx-auto mt-14 max-w-xl" />
 
       <section aria-labelledby="ritkasag" className="mx-auto max-w-7xl px-4 pt-6 sm:px-6">
         <SectionHeading id="ritkasag" eyebrow={homeTexts.rarityEyebrow}>

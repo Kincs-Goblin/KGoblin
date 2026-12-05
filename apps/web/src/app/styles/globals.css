@@ -505,6 +505,7 @@
   .kg-divider {
     height: clamp(56px, 6vw, 84px);
     background: var(--asset-divider, none) center / contain no-repeat;
+    filter: drop-shadow(0 2px 2px oklch(0.3 0.06 50 / 0.35));
   }
 
   /* Hero: festett kép, rá írt cím, mögötte forgó rúnakör. */
