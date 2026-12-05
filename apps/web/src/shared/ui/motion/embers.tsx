@@ -27,8 +27,8 @@ type Spark = {
 
 /**
  * Felszálló parázs- és manaszikrák egy rögzített canvason, plusz a lebegő tárgyak kattintásos
- * szikra-robbanása (`SPARKS_EVENT`). Csak desktopon (700px felett), rejtett lapon szünetel,
- * csökkentett mozgásnál nem rajzol.
+ * szikra-robbanása (`SPARKS_EVENT`). Csak desktopon (700px felett), rejtett lapon szünetel; a
+ * rendszer mozgásbeállításától függetlenül rajzol (ADR-0022).
  */
 export function Embers() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -37,7 +37,7 @@ export function Embers() {
     const cv = ref.current;
     const ctx = cv?.getContext("2d");
     if (!cv || !ctx) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || window.innerWidth < 700) {
+    if (window.innerWidth < 700) {
       cv.style.display = "none";
       return;
     }

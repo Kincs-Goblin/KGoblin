@@ -104,14 +104,15 @@ const DODGE_RADIUS = 200;
 
 /**
  * Lebegő díszítő tárgyak (kövek, bájitalok) a pergamen margójában. A lebegés CSS; a JS a parallaxot, az
- * egér elől való rugós kitérést és a kattintásra villanást adja. Csökkentett mozgásnál semmi nem mozog.
+ * egér elől való rugós kitérést és a kattintásra villanást adja, a rendszer mozgásbeállításától
+ * függetlenül (ADR-0022).
  */
 export function FloatingRelics({ relics }: { relics: Relic[] }) {
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const root = rootRef.current;
-    if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!root) return;
 
     const els = Array.from(root.querySelectorAll<HTMLElement>(".kg-relic"));
     const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;

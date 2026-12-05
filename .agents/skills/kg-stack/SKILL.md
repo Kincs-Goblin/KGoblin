@@ -14,7 +14,7 @@ visszafordíthatatlanul) · **nyitott** (dönteni kell, mielőtt ráépül valam
 
 ## Döntésnapló
 
-Utolsó módosítás: 2026-12-04 (ADR-0020: Kittl a webes brand-grafikákhoz, repóban tárolt assetekkel; ADR-0021: ideiglenes Tekercs-előnézet külön Workeren; korábban ADR-0019: POD grafikai backup közvetlen Google Drive API v3-mal; korábban ADR-0018: kosár-BFF rate limit Workers Rate Limiting bindinggal; korábban 2026-11-21, CI sor: PHP-ellenőrző job; a Runtime, Lint, Tesztek és Hibakódok sor elfogadva; korábban ADR-0017 fizetési gateway pluginek: Stripe, Barion, SimplePay + `@stripe/stripe-js`; ADR-0016 headless customer auth a `kg-headless` pluginban; korábban ADR-0015, ADR-0014, ADR-0012, ADR-0013, ADR-0011, ADR-0009, ADR-0008, ADR-0010).
+Utolsó módosítás: 2026-12-05 (ADR-0022: az animációk a `prefers-reduced-motion` beállítástól függetlenül futnak, kikapcsolási lehetőség nélkül; korábban 2026-12-04, ADR-0020: Kittl a webes brand-grafikákhoz, repóban tárolt assetekkel; ADR-0021: ideiglenes Tekercs-előnézet külön Workeren; korábban ADR-0019: POD grafikai backup közvetlen Google Drive API v3-mal; korábban ADR-0018: kosár-BFF rate limit Workers Rate Limiting bindinggal; korábban 2026-11-21, CI sor: PHP-ellenőrző job; a Runtime, Lint, Tesztek és Hibakódok sor elfogadva; korábban ADR-0017 fizetési gateway pluginek: Stripe, Barion, SimplePay + `@stripe/stripe-js`; ADR-0016 headless customer auth a `kg-headless` pluginban; korábban ADR-0015, ADR-0014, ADR-0012, ADR-0013, ADR-0011, ADR-0009, ADR-0008, ADR-0010).
 
 ### Architektúra és frontend
 
@@ -24,7 +24,9 @@ Utolsó módosítás: 2026-12-04 (ADR-0020: Kittl a webes brand-grafikákhoz, re
 | Frontend | Next.js (App Router), React Server Components, TypeScript strict | elfogadva | 0001 |
 | UI | Tailwind CSS + shadcn/ui, design tokenek CSS-változóként, brandenként | elfogadva | 0001 |
 | UI-primitívek | Base UI (`@base-ui/react`) a shadcn/ui alatt (`base-nova` stílus), Radix helyett | elfogadva | 0004 |
-| Animáció | Motion (`motion/react`) az egyetlen JS-animációs könyvtár; tokenek a `shared/ui/motion`-ben, `reducedMotion="user"`; egyszerű átmenet CSS-ből | elfogadva | 0004 |
+| Animáció | Motion (`motion/react`) az egyetlen JS-animációs könyvtár; tokenek a `shared/ui/motion`-ben; egyszerű átmenet CSS-ből | elfogadva | 0004 |
+| Csökkentett mozgás | Az animációk a `prefers-reduced-motion` beállítástól függetlenül futnak (`reducedMotion="never"`, CSS-ben nincs reduced-motion ág), az oldalon nincs kikapcsoló; a WCAG 2.2.2 eltérés tudatos | elfogadva (2026-12-05) | 0022 |
+| Csökkentett mozgás (régi) | `MotionConfig reducedMotion="user"`, csökkentett mozgásnál a díszítő mozgás leáll | felváltva (ADR-0022) | 0004 |
 | Fontok | `next/font/google`, build időben letöltve és saját domainről kiszolgálva; csak szabad licencű (OFL) font | elfogadva | 0004 |
 | Kódszerkezet | FSD 3. szint (teljes) az `apps/web/src`-ben; Next-routing a `apps/web/app`-ban | elfogadva | 0001 |
 | Multi-brand | Egy Next app; a domainből a proxy/middleware választ brandet (`[brand]` szegmens) | elfogadva | 0001 |

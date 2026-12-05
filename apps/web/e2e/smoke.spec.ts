@@ -52,17 +52,25 @@ test("ismeretlen hostra nincs alapértelmezett brand", async ({ request }) => {
   expect(await response.text()).toBe("BRAND.UNKNOWN_HOST");
 });
 
-test.describe("csökkentett mozgás", () => {
+// ADR-0022: az animációk a rendszer „csökkentett mozgás” beállításától függetlenül futnak.
+test.describe("csökkentett mozgású rendszeren is animál", () => {
   test.use({ reducedMotion: "reduce" });
 
-  test("csökkentett mozgásnál a hero teljesen látható és nem marad eltolva", async ({
+  test("a lebegő tárgyak, a hero és a szikrák mozognak, a hero végül teljesen látható", async ({
     page,
   }, testInfo) => {
     await page.goto("/");
+
+    await expect(page.locator(".kg-relic-bob").first()).toHaveCSS("animation-name", "kg-bob");
+    await expect(page.locator(".kg-word").first()).toHaveCSS("animation-name", "kg-word-in");
+    await expect(page.locator(".kg-sigil-spin").first()).toHaveCSS("animation-name", "kg-spin");
+
+    // A szikrák canvasa csak 700px felett rajzol (mobilon szándékosan nincs).
+    const wide = (page.viewportSize()?.width ?? 0) >= 700;
+    await expect(page.locator(".kg-embers")).toBeVisible({ visible: wide });
+
     const hero = page.getByRole("heading", { level: 1 }).locator("..");
     await expect(hero).toHaveCSS("opacity", "1");
-    // A végállapotot nézi (opacity 1, nincs maradék eltolás); a mozgás hiányát a MotionConfig
-    // reducedMotion="user" adja, ezt a felvételen/screenshoton ellenőrizzük, nem itt.
     await expect(hero).toHaveCSS("transform", "none");
     if (takeShots) {
       await page.screenshot({

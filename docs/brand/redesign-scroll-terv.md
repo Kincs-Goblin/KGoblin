@@ -28,9 +28,9 @@ Belőlük semmi nem kerül át (kép, keret, betű, oldalelrendezés, név); min
 | D5 | Külön ág (`redesign-scroll`) és külön Worker (`kincsgoblin-redesign-scroll`), az ADR-0019 (redesign 1.0) mintájára | A demótól és a redesign 1.0-tól függetlenül nézhető |
 | D6 | Alapág: friss `origin/demo` | A 2.0 más koncepció (világos pergamen), nem kell az 1.0 döntéseit visszabontani; az 1.0 hasznos részei célzottan jönnek át |
 | D7 | Termékkártya = **mágikus tárgy-lap** | Kép akvarellfoltba olvadva, kiskapitális bordó név, dőlt alcím (ritkaság + kategória), ár |
-| D8 | Mobilon visszafogott díszlet | Oldalsó fapanel csak `xl`-től, mobilon vékony faperem; mobilon 2-3 kő; csökkentett mozgásnál minden statikus |
+| D8 | Mobilon visszafogott díszlet | Oldalsó fapanel csak `xl`-től, mobilon vékony faperem; mobilon 2-3 kő; az animációk a rendszer mozgásbeállításától függetlenül futnak (ADR-0022) |
 | D9 | Modern, széles elrendezés | Folyékony pergamenoszlop, widescreenen kb. 1720 px-ig, a faoszlopok rés nélkül a pergamenhez simulnak; képre írt nagy hero, bento-rács a kategóriáknak, 3-4 oszlopos termékrács, ragadós, görgetésre összehúzódó és elrejtőző fejléc haladásjelzővel. A fejléc maga a felső tekercs: a papírhenger vízszintesen ismétlődik, sárgaréz végek nélkül, a végei az oszlopok mögé futnak. A pergamen a két oszlop között a lap tetejétől az aljáig kitölti a teret |
-| D10 | Gazdagabb mozgás | Tekercsnyitás betöltéskor, szavanként belépő hero-cím, hero-parallax, felszálló szikrák (canvas, csak desktopon), lépcsőzetes előtűnés, kurzorra billenő tárgylapok fénnyel, körbefutó fény a legendás kereten, kirajzolódó elválasztók; a lebegő tárgyak a pergamen belső margójában, egérrel kitérnek, kattintásra felvillannak és szikráznak; két animált inline SVG (arkán rúnakör a hero mögött, kirajzolódó tinta-aláhúzás a címek alatt). Mind `transform`/`opacity`/`clip-path`/`stroke-dashoffset`, csökkentett mozgásnál kikapcsol |
+| D10 | Gazdagabb mozgás | Tekercsnyitás betöltéskor, szavanként belépő hero-cím, hero-parallax, felszálló szikrák (canvas, csak desktopon), lépcsőzetes előtűnés, kurzorra billenő tárgylapok fénnyel, körbefutó fény a legendás kereten, kirajzolódó elválasztók; a lebegő tárgyak a pergamen belső margójában, egérrel kitérnek, kattintásra felvillannak és szikráznak; két animált inline SVG (arkán rúnakör a hero mögött, kirajzolódó tinta-aláhúzás a címek alatt). Mind `transform`/`opacity`/`clip-path`/`stroke-dashoffset`; csökkentett mozgásnál sem kapcsol ki (ADR-0022) |
 
 ## 3. Vizuális rendszer
 
@@ -108,7 +108,7 @@ lévő textúrán mérve, a pergamen legsötétebb foltján is.
 
 - A Woo-termékképek gyakran fehér hátterűek: az akvarell-maszk (`mask-image`, saját SVG/PNG) eltünteti a
   téglalapszélt, a kép tartalmát nem módosítjuk.
-- A legendás tárgynál a sarokdíszben lassú fény fut (csak `opacity`/`transform`, csökkentett mozgásnál nincs).
+- A legendás tárgynál a sarokdíszben lassú fény fut (csak `opacity`/`transform`).
 - A kártya hover-billenése (meglévő `card-motion`) marad, a tokenek szerint.
 
 ### 3.6 Mozgás (Motion, a meglévő tokenekkel)
@@ -121,8 +121,8 @@ lévő textúrán mérve, a pergamen legsötétebb foltján is.
 | Tekercs nyitása | betöltéskor a felső tekercsvég lefelé „letekeredik” (csak díszítő réteg) | `scaleY` + `clip-path` a díszen; a tartalom azonnal látható (LCP nem vár rá) |
 | Szekciók | a meglévő `Reveal` | változatlan |
 
-- `MotionConfig reducedMotion="user"` már van; a CSS-lebegést külön `@media (prefers-reduced-motion: reduce)`
-  kapcsolja ki. Csökkentett mozgásnál a kövek statikusan, a végső helyükön állnak.
+- ADR-0022: a mozgás a `prefers-reduced-motion` beállítástól függetlenül fut (`MotionConfig
+  reducedMotion="never"`, a CSS-ben nincs reduced-motion ág), és az oldalon nincs kikapcsoló.
 - Darabszám: desktopon legfeljebb 8-10 kő két rétegben, mobilon 2-3. Elmosás nincs futásidőben (a hátsó kövek
   előre elmosott képként jönnek Kittl-ből), `will-change: transform` csak a kőrétegen.
 - A kő-réteg kliens-komponens, az oldalak RSC-k maradnak (ADR-0004).
@@ -198,7 +198,7 @@ elválasztó). Upload-ID-k:
 
 Animált SVG-tárgyak: a lebegő tárgyak képbe égetett kis fénypontjait egy szkript kivágja (kapcsolódó foltok az
 átlátszósági maszkon; a helyüket a környező derengés színével tölti ki), és önálló `.svg`-t készít: beágyazott WebP
-alapkép + a pontok SVG-körökként, CSS-animációval (sodródás, pislákolás, `prefers-reduced-motion`-ra leáll).
+alapkép + a pontok SVG-körökként, CSS-animációval (sodródás, pislákolás; ADR-0022 óta csökkentett mozgásnál sem áll le).
 Képenként 4-25 pont, egy fájl 58-169 KB. A végleges körben a szkript a repóba kerül (dev-only, a képoptimalizálás
 eszközdöntésével együtt, lásd 11. pont), vagy a Kittl-ben pontok nélkül generált tárgyakhoz kódból rajzolt pontok jönnek.
 
@@ -224,7 +224,7 @@ a pergamen függőleges tükrözéssel lesz varratmentes, de 497 KB, ezt csökke
 - `theme/fonts.ts`: Cinzel Decorative, Alegreya.
 - `theme/brand-theme-style.tsx`: az assetekből CSS-változók (`--asset-parchment: url(...)`); teszt.
 - `styles/globals.css`: pergamen-felület, `frame-ink`, `frame-brass`, ornamentum-segédosztályok, lebegés
-  keyframe-ek reduced-motion kapcsolóval; `color-scheme: light` (űrlapelemek).
+  keyframe-ek; `color-scheme: light` (űrlapelemek).
 - `layouts/brand-layout.tsx`: a tekercs-váz (fapanelek, pergamenoszlop, kőrétegek) köré.
 
 **`apps/web/src/shared/ui`**
@@ -329,7 +329,7 @@ A snapshot-tesztek ezt igazolják.
 
 - `pnpm turbo run typecheck lint test build` zöld; új tesztek: brand-config séma (`theme.assets`),
   `BrandThemeStyle` asset-változók, fejléc-elrejtés.
-- Playwright smoke desktopon és mobilon, plusz egy reduced-motion futás (a kövek statikusak).
+- Playwright smoke desktopon és mobilon, plusz egy reduced-motion futás (az animációk ott is futnak, ADR-0022).
 - Kontrasztmérés minden szövegszínre a textúrán, az eredmény a `web-theme.md`-be.
 - Böngészős végigkattintás a redesign-scroll Workeren (Chrome), GIF-fel: home, katalógus, termék, kosár, pénztár.
 - Teljesítmény: Lighthouse mobil, LCP és CLS a demóhoz képest nem romolhat érdemben; a díszítő grafikák mérete a 4.

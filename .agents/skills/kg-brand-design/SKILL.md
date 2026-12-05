@@ -44,7 +44,7 @@ ink and watercolor splash fading to paper, warm candlelight, no text, no logos, 
   henger az eredeti + vízszintesen tükrözött. Oszlop: fejezet, illesztett (azonos sorú) törzs és talp szeletre.
 - **Animált tárgy (SVG):** a képbe égetett kis fénypontokat kivágjuk (a helyüket a környező derengés színével
   töltjük), és SVG-körökként, CSS-animációval (két tengelyen oda-vissza sodródás, pislákolás,
-  `prefers-reduced-motion`-ra leáll) tesszük vissza; az alapkép data URI-ként kerül az SVG-be, mert `<img>`-ként
+  a rendszer mozgásbeállításától függetlenül, ADR-0022) tesszük vissza; az alapkép data URI-ként kerül az SVG-be, mert `<img>`-ként
   betöltött SVG külső fájlt nem tölt be.
 - A repóban még nincs erre eszköz (ADR-0020, nyitott: dev-only `sharp` szkript vagy kézi lépés); addig helyi
   Pillow/numpy szkripttel, és a forrást a manifestbe írjuk.
@@ -67,7 +67,7 @@ ink and watercolor splash fading to paper, warm candlelight, no text, no logos, 
 
 - Kontraszt: minden aktív szöveg WCAG AA (4,5:1, nagy betűnél 3:1) a ténylegesen mögötte lévő felületen, textúrán
   a legsötétebb foltra mérve. Az arany szövegként csak akkor, ha AA-t ad.
-- Böngészőben desktop (1600, 2200) és mobil (390) nézet, csökkentett mozgással is; a kész-jelentés kimondja, mit nem
+- Böngészőben desktop (1600, 2200) és mobil (390) nézet; csökkentett mozgású rendszeren is animál (ADR-0022); a kész-jelentés kimondja, mit nem
   néztél meg.
 - E-mail: a téma a levelek sötét palettáját és fontját is befolyásolja; ha a levél nem változhat, `email.colors`
   felülírás kell, és a snapshot-diffet nézd át.
