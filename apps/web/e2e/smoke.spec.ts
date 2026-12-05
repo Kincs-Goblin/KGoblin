@@ -65,9 +65,13 @@ test.describe("csökkentett mozgású rendszeren is animál", () => {
     await expect(page.locator(".kg-word").first()).toHaveCSS("animation-name", "kg-word-in");
     await expect(page.locator(".kg-sigil-spin").first()).toHaveCSS("animation-name", "kg-spin");
 
-    // A szikrák canvasa csak 700px felett rajzol (mobilon szándékosan nincs).
-    const wide = (page.viewportSize()?.width ?? 0) >= 700;
-    await expect(page.locator(".kg-embers")).toBeVisible({ visible: wide });
+    // A felszálló parazsak csak 700px felett jelennek meg (mobilon szándékosan nincs).
+    const embers = page.locator(".kg-ember");
+    if ((page.viewportSize()?.width ?? 0) >= 700) {
+      await expect(embers.first()).toHaveCSS("animation-name", "kg-ember");
+    } else {
+      await expect(embers).toHaveCount(0);
+    }
 
     const hero = page.getByRole("heading", { level: 1 }).locator("..");
     await expect(hero).toHaveCSS("opacity", "1");

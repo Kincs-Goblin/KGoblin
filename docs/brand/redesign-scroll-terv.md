@@ -196,7 +196,8 @@ elválasztó). Upload-ID-k:
 | briliáns zafír | `cmx99bf94000400il5tppj06p` |
 | rubin d20 | `cmx99bh4h000500il1xoxedqt` |
 
-Animált SVG-tárgyak: a lebegő tárgyak képbe égetett kis fénypontjait egy szkript kivágja (kapcsolódó foltok az
+Animált tárgyak (2026-12-05 óta: alapkép WebP + szikrapontok JSON-ban, HTML-elemként kompozitált CSS-animációval,
+lásd `kg-brand-design`; az alábbi leírás az első, SVG-s változaté): a lebegő tárgyak képbe égetett kis fénypontjait egy szkript kivágja (kapcsolódó foltok az
 átlátszósági maszkon; a helyüket a környező derengés színével tölti ki), és önálló `.svg`-t készít: beágyazott WebP
 alapkép + a pontok SVG-körökként, CSS-animációval (sodródás, pislákolás; ADR-0022 óta csökkentett mozgásnál sem áll le).
 Képenként 4-25 pont, egy fájl 58-169 KB. A végleges körben a szkript a repóba kerül (dev-only, a képoptimalizálás

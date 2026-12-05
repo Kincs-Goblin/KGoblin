@@ -46,8 +46,8 @@ export function FreeShippingBanner({
         )}
       >
         <div
-          className="h-full rounded-full bg-gold transition-all duration-300"
-          style={{ width: `${progress.progressPercent}%` }}
+          className="h-full w-full origin-left rounded-full bg-gold transition-transform duration-300"
+          style={{ transform: `scaleX(${progress.progressPercent / 100})` }}
         />
       </div>
     </div>

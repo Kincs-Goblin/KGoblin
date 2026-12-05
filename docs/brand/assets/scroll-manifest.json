@@ -4,21 +4,21 @@
   "concept": "docs/brand/redesign-scroll-terv.md",
   "kittlTeam": "Mark's Team (próbakör, jóváhagyással; a KincsGoblin teamben nem volt token)",
   "generated": "2026-12-04",
-  "processing": "Pillow + numpy helyben: WebP-konverzió, tükrözéses varratmentesítés, oszlop szeletelése, fénypontok kivágása és animált SVG (ADR-0020)",
+  "processing": "Pillow + numpy helyben: WebP-konverzió, tükrözéses varratmentesítés, oszlop szeletelése, fénypontok kivágása szikra-adatfájlba (JSON, a kliens HTML-elemekként animálja), az alapkép külön WebP (ADR-0020)",
   "files": [
     { "file": "parchment.webp", "kittlUploadId": "cmx98bolb000000ilphxgkacw", "model": "nano-banana-2-1-2k" },
     { "file": "pillar-cap.webp, pillar-shaft.webp, pillar-base.webp", "kittlUploadId": "cmx98bqvt000100ilz8xh69vh", "model": "nano-banana-2-1-2k" },
     { "file": "roll-paper.webp", "kittlUploadId": "cmx98bt5i000200ilnny6mk7x", "model": "gpt-image-2-5-flare-hq" },
     { "file": "hero.webp", "kittlUploadId": "cmx98c25p000600ilh9qoq186", "model": "nano-banana-2-1-2k" },
     { "file": "divider.webp", "kittlUploadId": "cmx98c4i1000700ile05adidd", "model": "gpt-image-2-5-flare-hq" },
-    { "file": "relic-ruby.svg", "kittlUploadId": "cmx98bvc2000300il2v7d12dw", "model": "gpt-image-2-5-flare-hq" },
-    { "file": "relic-sapphire.svg", "kittlUploadId": "cmx98bxg6000400ild2na1i1r", "model": "gpt-image-2-5-flare-hq" },
-    { "file": "relic-gem-cluster.svg", "kittlUploadId": "cmx98bzgz000500il1j5zjd9g", "model": "gpt-image-2-5-flare-hq" },
-    { "file": "relic-potion-health.svg", "kittlUploadId": "cmx99b6yg000000ilbp0a6xd2", "model": "gpt-image-2-5-flare-hq" },
-    { "file": "relic-potion-mana.svg", "kittlUploadId": "cmx99b8mi000100il7advuboz", "model": "gpt-image-2-5-flare-hq" },
-    { "file": "relic-potion-dual.svg", "kittlUploadId": "cmx99bb4u000200il7io47d46", "model": "gpt-image-2-5-flare-hq" },
-    { "file": "relic-ruby-heart.svg", "kittlUploadId": "cmx99bd3n000300ily8uawoiw", "model": "gpt-image-2-5-flare-hq" },
-    { "file": "relic-sapphire-round.svg", "kittlUploadId": "cmx99bf94000400il5tppj06p", "model": "gpt-image-2-5-flare-hq" },
-    { "file": "relic-d20.svg", "kittlUploadId": "cmx99bh4h000500il1xoxedqt", "model": "gpt-image-2-5-flare-hq" }
+    { "file": "relic-ruby.webp, relic-ruby-sparks.json", "kittlUploadId": "cmx98bvc2000300il2v7d12dw", "model": "gpt-image-2-5-flare-hq" },
+    { "file": "relic-sapphire.webp, relic-sapphire-sparks.json", "kittlUploadId": "cmx98bxg6000400ild2na1i1r", "model": "gpt-image-2-5-flare-hq" },
+    { "file": "relic-gem-cluster.webp, relic-gem-cluster-sparks.json", "kittlUploadId": "cmx98bzgz000500il1j5zjd9g", "model": "gpt-image-2-5-flare-hq" },
+    { "file": "relic-potion-health.webp, relic-potion-health-sparks.json", "kittlUploadId": "cmx99b6yg000000ilbp0a6xd2", "model": "gpt-image-2-5-flare-hq" },
+    { "file": "relic-potion-mana.webp, relic-potion-mana-sparks.json", "kittlUploadId": "cmx99b8mi000100il7advuboz", "model": "gpt-image-2-5-flare-hq" },
+    { "file": "relic-potion-dual.webp, relic-potion-dual-sparks.json", "kittlUploadId": "cmx99bb4u000200il7io47d46", "model": "gpt-image-2-5-flare-hq" },
+    { "file": "relic-ruby-heart.webp, relic-ruby-heart-sparks.json", "kittlUploadId": "cmx99bd3n000300ily8uawoiw", "model": "gpt-image-2-5-flare-hq" },
+    { "file": "relic-sapphire-round.webp, relic-sapphire-round-sparks.json", "kittlUploadId": "cmx99bf94000400il5tppj06p", "model": "gpt-image-2-5-flare-hq" },
+    { "file": "relic-d20.webp, relic-d20-sparks.json", "kittlUploadId": "cmx99bh4h000500il1xoxedqt", "model": "gpt-image-2-5-flare-hq" }
   ]
 }

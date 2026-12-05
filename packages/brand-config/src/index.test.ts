@@ -99,6 +99,22 @@ describe("themeSchema", () => {
     }
   });
 
+  it("a szikra-adat csak a /brands/<brand>/ alatti json fájl lehet", () => {
+    const valid = structuredClone(brands[0]!.theme);
+    valid.assets!.relics[0]!.sparks = "/brands/gamer/scroll/relic-ruby-sparks.json";
+    expect(themeSchema.safeParse(valid).success).toBe(true);
+
+    for (const bad of [
+      "https://example.com/sparks.json",
+      "/brands/../secret.json",
+      "/brands/gamer/scroll/relic-ruby-sparks.svg",
+    ]) {
+      const theme = structuredClone(valid);
+      theme.assets!.relics[0]!.sparks = bad;
+      expect(themeSchema.safeParse(theme).success, bad).toBe(false);
+    }
+  });
+
   it("a színséma alapból sötét, a grafikák és a display-font opcionálisak", () => {
     const theme = structuredClone(brands[0]!.theme) as Record<string, unknown>;
     delete theme.colorScheme;

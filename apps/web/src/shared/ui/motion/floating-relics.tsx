@@ -1,11 +1,100 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { emitSparks, type SparkTone } from "./sparks";
 
-export type Relic = { src: string; tone: SparkTone };
+/** Alapkép, fölötte opcionális szikra-réteg (a szikrapontok JSON-adatfájlja). */
+export type Relic = { src: string; sparks?: string; tone: SparkTone };
+
+/**
+ * Egy szikrapont a tárgy képén: hely és méret a kép szélességének/magasságának %-ában, színes fényudvar
+ * pislákoló maggal, két tengelyen eltérő ütemű sodródással.
+ */
+type Spark = {
+  x: number;
+  y: number;
+  size: number;
+  core: number;
+  halo: string;
+  color: string;
+  dx: number;
+  dy: number;
+  tx: number;
+  ty: number;
+  tw: number;
+  d: number;
+};
+
+/** Ugyanazt az adatfájlt több tárgy is használja; egyszer töltjük le. */
+const sparkCache = new Map<string, Promise<Spark[]>>();
+
+function loadSparks(url: string): Promise<Spark[]> {
+  let pending = sparkCache.get(url);
+  if (!pending) {
+    pending = fetch(url)
+      .then((res) => (res.ok ? (res.json() as Promise<{ dots: Spark[] }>) : { dots: [] }))
+      .then((data) => data.dots)
+      .catch(() => []);
+    sparkCache.set(url, pending);
+  }
+  return pending;
+}
+
+/**
+ * A szikrák HTML-elemként, csak `transform`/`opacity` CSS-animációval: így a kompozitoron futnak.
+ * Képként betöltött SVG belső animációja minden képkockán a fő szálon festene.
+ */
+function RelicSparks({ url }: { url: string }) {
+  const [sparks, setSparks] = useState<Spark[]>([]);
+
+  useEffect(() => {
+    let alive = true;
+    void loadSparks(url).then((dots) => {
+      if (alive) setSparks(dots);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [url]);
+
+  if (sparks.length === 0) return null;
+
+  return (
+    <span className="kg-relic-sparks">
+      {sparks.map((s, i) => (
+        <span
+          key={i}
+          className="kg-spark"
+          style={
+            {
+              left: `${s.x}%`,
+              top: `${s.y}%`,
+              "--size": `${s.size}%`,
+              "--halo": s.halo,
+              "--dx": `${s.dx}%`,
+              "--dy": `${s.dy}%`,
+              "--tx": `${s.tx}s`,
+              "--ty": `${s.ty}s`,
+              "--d": `${s.d}s`,
+            } as React.CSSProperties
+          }
+        >
+          <i
+            style={
+              {
+                width: `${s.core}%`,
+                height: `${s.core}%`,
+                background: s.color,
+              } as React.CSSProperties
+            }
+          />
+        </span>
+      ))}
+    </span>
+  );
+}
 
 type Slot = {
   side: "l" | "r";
@@ -21,7 +110,8 @@ type Slot = {
 };
 
 const slots: Slot[] = [
-  { side: "r", top: 3.5, size: "clamp(80px, 8vw, 140px)", speed: 0.28, dur: 10.5, delay: 0 },
+  // A legfelső tárgyat a parallax felfelé tolja, ezért lejjebb indul, hogy ne csússzon a fejléc alá.
+  { side: "r", top: 6, size: "clamp(80px, 8vw, 140px)", speed: 0.28, dur: 10.5, delay: 0 },
   { side: "l", top: 9, size: "clamp(70px, 6.5vw, 112px)", speed: 0.2, dur: 12.8, delay: -3 },
   {
     side: "l",
@@ -116,7 +206,7 @@ export function FloatingRelics({ relics }: { relics: Relic[] }) {
 
     const els = Array.from(root.querySelectorAll<HTMLElement>(".kg-relic"));
     const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-    const state = els.map(() => ({ cx: 0, cy: 0, ox: 0, oy: 0, kick: 0 }));
+    const state = els.map(() => ({ cx: 0, cy: 0, ox: 0, oy: 0, kick: 0, css: "" }));
     let mx = -9999;
     let my = -9999;
     let frame = 0;
@@ -132,9 +222,11 @@ export function FloatingRelics({ relics }: { relics: Relic[] }) {
       });
     };
 
+    /** Kiírja a tárgyak helyzetét; a visszatérési érték a legnagyobb rugós elmozdulás ebben a lépésben. */
     const update = () => {
       const y = window.scrollY;
       const vh = window.innerHeight;
+      let moved = 0;
       els.forEach((el, i) => {
         const s = state[i]!;
         const par = (s.cy - (y + vh / 2)) * Number(el.dataset.speed);
@@ -149,33 +241,50 @@ export function FloatingRelics({ relics }: { relics: Relic[] }) {
           tx = (dx / (d || 1)) * push;
           ty = (dy / (d || 1)) * push;
         }
-        s.ox += (tx - s.ox) * 0.045;
-        s.oy += (ty - s.oy) * 0.045;
-        s.kick *= 0.96;
-        el.style.transform = `translate3d(${s.ox.toFixed(1)}px, ${(par + s.oy - s.kick).toFixed(1)}px, 0) rotate(${(s.ox * 0.25).toFixed(2)}deg)`;
+        const stepX = (tx - s.ox) * 0.045;
+        const stepY = (ty - s.oy) * 0.045;
+        s.ox += stepX;
+        s.oy += stepY;
+        s.kick = s.kick < 0.05 ? 0 : s.kick * 0.96;
+        moved = Math.max(moved, Math.abs(stepX), Math.abs(stepY), s.kick);
+        const css = `translate3d(${s.ox.toFixed(1)}px, ${(par + s.oy - s.kick).toFixed(1)}px, 0) rotate(${(s.ox * 0.25).toFixed(2)}deg)`;
+        // Változatlan értéket nem írunk vissza, hogy ne érvénytelenítsük feleslegesen a stílust.
+        if (css !== s.css) {
+          el.style.transform = css;
+          s.css = css;
+        }
       });
+      return moved;
     };
 
+    // A hurok csak addig fut, amíg valami mozog (kurzor, görgetés, rugózás, kattintás); ha a rugók
+    // beálltak, megáll, és a következő esemény indítja újra. Nyugalomban így nincs képkockánkénti
+    // stílusírás a tárgyakon.
+    let running = false;
+    let lastEvent = 0;
     const loop = () => {
-      update();
+      const moved = update();
+      if (moved < 0.02 && performance.now() - lastEvent > 200) {
+        running = false;
+        return;
+      }
       frame = requestAnimationFrame(loop);
     };
-    let ticking = false;
-    const onScroll = () => {
-      if (ticking) return;
-      ticking = true;
-      frame = requestAnimationFrame(() => {
-        update();
-        ticking = false;
-      });
+    const wake = () => {
+      lastEvent = performance.now();
+      if (running) return;
+      running = true;
+      frame = requestAnimationFrame(loop);
     };
     const onMove = (e: PointerEvent) => {
       mx = e.clientX;
       my = e.clientY;
+      wake();
     };
     const onLeave = () => {
       mx = -9999;
       my = -9999;
+      wake();
     };
     const onResize = () => {
       measure();
@@ -186,13 +295,23 @@ export function FloatingRelics({ relics }: { relics: Relic[] }) {
     update();
     window.addEventListener("resize", onResize);
     window.addEventListener("load", onResize);
+    window.addEventListener("scroll", wake, { passive: true });
     if (finePointer) {
       window.addEventListener("pointermove", onMove, { passive: true });
       document.documentElement.addEventListener("pointerleave", onLeave);
-      frame = requestAnimationFrame(loop);
-    } else {
-      window.addEventListener("scroll", onScroll, { passive: true });
     }
+
+    // A képernyőn kívüli tárgyak szikrái szünetelnek: minden futó animáció iterációhatára fő szálas
+    // képkockát kér, ami az összes animált elem stílusát újraszámolja.
+    const visibility = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          (entry.target as HTMLElement).toggleAttribute("data-offscreen", !entry.isIntersecting);
+        }
+      },
+      { rootMargin: "120px 0px" },
+    );
+    els.forEach((el) => visibility.observe(el));
 
     // A képernyő alatti tárgyak akkor gurulnak be, amikor odaér a görgetés.
     const io = new IntersectionObserver(
@@ -225,6 +344,7 @@ export function FloatingRelics({ relics }: { relics: Relic[] }) {
         ring.addEventListener("animationend", () => ring.remove());
         fx.append(ring);
         state[i]!.kick = 26;
+        wake();
         const r = fx.getBoundingClientRect();
         emitSparks({
           x: r.left + r.width / 2,
@@ -246,11 +366,12 @@ export function FloatingRelics({ relics }: { relics: Relic[] }) {
     return () => {
       cancelAnimationFrame(frame);
       io.disconnect();
+      visibility.disconnect();
       cleanups.forEach((fn) => fn());
       window.removeEventListener("resize", onResize);
       window.removeEventListener("load", onResize);
       window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("scroll", wake);
       document.documentElement.removeEventListener("pointerleave", onLeave);
     };
   }, []);
@@ -288,14 +409,18 @@ export function FloatingRelics({ relics }: { relics: Relic[] }) {
                     { "--dur": `${slot.dur}s`, "--delay": `${slot.delay}s` } as React.CSSProperties
                   }
                 >
-                  <Image
-                    src={relic.src}
-                    alt=""
-                    width={420}
-                    height={420}
-                    unoptimized
-                    draggable={false}
-                  />
+                  <span className="kg-relic-sway">
+                    <Image
+                      src={relic.src}
+                      alt=""
+                      width={420}
+                      height={420}
+                      unoptimized
+                      draggable={false}
+                      className="kg-relic-img"
+                    />
+                    {relic.sparks ? <RelicSparks url={relic.sparks} /> : null}
+                  </span>
                 </span>
               </span>
             </div>

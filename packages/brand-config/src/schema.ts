@@ -78,6 +78,11 @@ const assetPath = z
     "Csak /brands/<brand>/… alatti webp, avif, png vagy svg",
   );
 
+/** Díszítő animáció adatfájlja (pl. a lebegő tárgyak szikrapontjai), ugyanazzal a helyszabállyal. */
+const assetDataPath = z
+  .string()
+  .regex(/^\/brands\/[a-z0-9-]+\/[a-z0-9/_-]+\.json$/, "Csak /brands/<brand>/… alatti json");
+
 export const themeAssetsSchema = z.object({
   /** Függőlegesen ismétlődő pergamen-háttér. */
   parchment: assetPath,
@@ -89,8 +94,21 @@ export const themeAssetsSchema = z.object({
   divider: assetPath,
   /** Kis jel a márkanév mellett (fejléc, lábléc); hiányában a tokenekből rajzolt címer. */
   mark: assetPath.optional(),
-  /** Lebegő díszítő tárgyak (animált SVG-k); a `tone` a kattintáskori szikrák színe. */
-  relics: z.array(z.object({ src: assetPath, tone: z.enum(["ruby", "sapphire"]) })).max(16),
+  /**
+   * Lebegő díszítő tárgyak: statikus alapkép, fölötte opcionális szikra-réteg. A `sparks` a szikrapontok
+   * adatfájlja (JSON); a kliens HTML-elemekként, kompozitált CSS-animációval rajzolja ki őket, mert egy
+   * képként betöltött SVG belső animációja minden képkockán a fő szálon festene. A `tone` a kattintáskori
+   * szikrák színe.
+   */
+  relics: z
+    .array(
+      z.object({
+        src: assetPath,
+        sparks: assetDataPath.optional(),
+        tone: z.enum(["ruby", "sapphire"]),
+      }),
+    )
+    .max(16),
 });
 
 export const themeSchema = z.object({

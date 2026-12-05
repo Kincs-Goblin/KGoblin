@@ -42,10 +42,12 @@ ink and watercolor splash fading to paper, warm candlelight, no text, no logos, 
 - WebP, `quality` 62-80; az első képernyő díszítő grafikái együtt 400 KB alatt, egy lebegő tárgy 170 KB alatt.
 - **Varratmentesítés:** függőleges textúra az eredeti + függőlegesen tükrözött példány egymás alatt; vízszintes
   henger az eredeti + vízszintesen tükrözött. Oszlop: fejezet, illesztett (azonos sorú) törzs és talp szeletre.
-- **Animált tárgy (SVG):** a képbe égetett kis fénypontokat kivágjuk (a helyüket a környező derengés színével
-  töltjük), és SVG-körökként, CSS-animációval (két tengelyen oda-vissza sodródás, pislákolás,
-  a rendszer mozgásbeállításától függetlenül, ADR-0022) tesszük vissza; az alapkép data URI-ként kerül az SVG-be, mert `<img>`-ként
-  betöltött SVG külső fájlt nem tölt be.
+- **Animált tárgy:** a képbe égetett kis fénypontokat kivágjuk (a helyüket a környező derengés színével
+  töltjük). Az alapkép külön WebP (`relic-<név>.webp`), a pontok adatai külön JSON
+  (`relic-<név>-sparks.json`: hely, méret, színek, sodródás, időzítés); a `FloatingRelics` HTML-elemekként,
+  kompozitált CSS-animációval rajzolja ki őket (ADR-0022: a mozgásbeállítástól függetlenül). Képként
+  betöltött SVG-be **ne** tegyünk animációt: az sosem kompozitált, minden képkockán a fő szálon festi újra a
+  teljes képet és az árnyékszűrőjét (mérve ~150-300 ms/mp üresjáratban).
 - A repóban még nincs erre eszköz (ADR-0020, nyitott: dev-only `sharp` szkript vagy kézi lépés); addig helyi
   Pillow/numpy szkripttel, és a forrást a manifestbe írjuk.
 - **Manifest:** `docs/brand/assets/<téma>-manifest.json`: fájl, Kittl upload-ID, team, modell, dátum. Nem a
@@ -57,7 +59,8 @@ ink and watercolor splash fading to paper, warm candlelight, no text, no logos, 
 2. `packages/brand-config/src/brands/<brand>.ts` → `theme.assets` (a séma csak `/brands/<brand>/…` alatti
    `webp|avif|png|svg` útvonalat enged).
 3. A `BrandThemeStyle` CSS-változót ad (`--asset-parchment`, `--asset-roll`, `--asset-pillar-*`, `--asset-divider`);
-   a hero-kép `next/image`-dzsel, a lebegő tárgyak a `FloatingRelics` komponenssel jelennek meg, az opcionális
+   a hero-kép `next/image`-dzsel, a lebegő tárgyak (`relics[].src` alapkép + opcionális `relics[].sparks`
+   JSON) a `FloatingRelics` komponenssel jelennek meg, az opcionális
    `mark` a fejléc és a lábléc márkajele (hiányában a tokenekből rajzolt címer).
 4. Tokenek: a felület-tokenek (`surface-wood`, `surface-stone`) világos lapon is világosak legyenek, különben a meglévő
    oldalak szövege olvashatatlan; a sötét anyagot a grafika adja. A Tailwind `dark:` variánsa a brand
