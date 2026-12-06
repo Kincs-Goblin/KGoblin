@@ -1030,6 +1030,103 @@
     box-shadow: 0 0 8px var(--seal);
   }
 
+  /*
+   * Termékoldal (pages/product): a tárgylap nagy változata. A panel a koncepció „block” doboza (vékony
+   * tintavonal, áttetsző pergamen); a változatgomb a menü kiválasztott pontját követi (rubin lap arany
+   * szegéllyel); a galéria vezérlője sötét, arany szegélyű kör, mint a bento-csempék nyila; a
+   * tulajdonságlista a koncepció táblázata, félkövér bordó kulcsokkal.
+   */
+  .kg-panel {
+    border: 1px solid oklch(from var(--border) l c h / 0.45);
+    border-radius: 6px;
+    background: oklch(1 0.03 85 / 0.38);
+  }
+
+  .kg-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 13px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: oklch(1 0.03 85 / 0.5);
+    font-family: var(--font-heading);
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--muted-foreground);
+    transition:
+      color 0.2s,
+      background-color 0.2s;
+  }
+
+  .kg-chip:hover:not(:disabled) {
+    color: var(--primary);
+    background-color: oklch(1 0.03 85 / 0.85);
+  }
+
+  .kg-chip[aria-pressed="true"] {
+    border-color: transparent;
+    color: var(--primary-foreground);
+    background: linear-gradient(oklch(from var(--primary) calc(l + 0.1) c h), var(--primary));
+    box-shadow:
+      inset 0 1px 0 oklch(1 0 0 / 0.25),
+      0 0 0 1px var(--bronze),
+      0 0 14px oklch(from var(--primary) l c h / 0.45);
+  }
+
+  .kg-chip:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+    text-decoration: line-through;
+  }
+
+  .kg-chip:focus-visible,
+  .kg-orb-btn:focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  .kg-orb-btn {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid oklch(0.87 0.1 85 / 0.5);
+    border-radius: 50%;
+    background: oklch(0.2 0.03 50 / 0.6);
+    color: oklch(0.87 0.1 85);
+    transition: background-color 0.3s;
+  }
+
+  .kg-orb-btn:hover {
+    background-color: var(--primary);
+  }
+
+  .kg-ledger {
+    overflow: hidden;
+    border: 1.5px solid var(--border);
+    border-radius: 6px;
+    background: oklch(1 0.03 85 / 0.5);
+  }
+
+  .kg-ledger > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 11px 16px;
+    border-bottom: 1px solid oklch(from var(--border) l c h / 0.28);
+  }
+
+  .kg-ledger > div:last-child {
+    border-bottom: 0;
+  }
+
+  .kg-ledger dt {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    color: var(--heading);
+  }
+
   .kg-embers {
     position: fixed;
     inset: 0;
