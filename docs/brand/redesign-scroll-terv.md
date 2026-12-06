@@ -210,8 +210,9 @@ Döntés a próbakör után: elmosott (homályos) hátsó kőréteg nincs. Helye
 kövek, életerő- és mana-bájitalok, d20.
 
 Tanulságok a végleges körhöz: az oszlop fejezetre, illesztett törzsre és talpra szeletelve varrat nélkül ismétlődik;
-a pergamen függőleges tükrözéssel lesz varratmentes, de 497 KB, ezt csökkenteni kell; a tárgylap-képek papírszéle
-`mix-blend-mode: multiply`-jal olvad a pergamenbe.
+a pergamen függőleges tükrözéssel lesz varratmentes, de 497 KB, ezt csökkenteni kell; a makett tárgylap-képeinek
+papírszéle `mix-blend-mode: multiply`-jal olvadt a pergamenbe. A webshopban ez nincs: a multiply a ruhák színét
+torzítja (a fehér ruha átlátszónak hat), ezért a termékkép fehér hátterű, keverés nélkül (docs/brand/pod-teszt-katalogus.md).
 
 ## 5. Kód: rétegenkénti munkalista
 

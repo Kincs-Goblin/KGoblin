@@ -1044,7 +1044,7 @@
       background-color 0.2s;
   }
 
-  .kg-chip:hover:not(:disabled) {
+  .kg-chip:not([aria-pressed="true"]):hover:not(:disabled) {
     color: var(--primary);
     background-color: oklch(1 0.03 85 / 0.85);
   }

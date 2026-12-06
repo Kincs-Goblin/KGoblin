@@ -68,10 +68,13 @@ A ritkaság a grafikáé, minden típusa örökli; a csomagok ritkák.
 ## Képek
 
 - Pólók és pulóverek: a Printify-mockupokból (3 pólószín, 3 pulóverszín) helyben kitöröltük a mintát, és erre a
-  sablonra került mind a 8 grafika (NumPy + Pillow, a fájlok 900 × 900 px, WebP q80). Fájlnév:
+  sablonra került mind a 8 grafika (NumPy + Pillow). A ruha színe így a Printify-mockup színe. Fájlnév:
   `<grafika>-<polo|pulover>-<szín>.webp`.
 - Matricák: a kivágott grafika fehér die-cut szegéllyel és árnyékkal (`<grafika>-matrica.webp`); csomagok:
   `<kollekció>-matricacsomag.webp`.
+- Minden termékkép fehér hátterű, 900 × 900 px, WebP. Árnyék csak a matricán van (a die-cut matrica kis vetett
+  árnyéka), a ruhán nincs. A kép keverési mód nélkül kerül a lapra: a `multiply` a pergamen színével torzítaná a
+  ruha színét (a fehér ruha átlátszónak hatna).
 - Forrás: a Kittl-feltöltések (Mark's Team) és a `ready-for-print/manifest.json` Printify-mockupjai. A képek
   tesztadatok; a végleges termékképek a Printify-ból és a Woo médiatárából jönnek.
 

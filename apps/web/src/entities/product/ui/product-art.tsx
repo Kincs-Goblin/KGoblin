@@ -66,8 +66,9 @@ function ProductImageWithFallback({
       sizes={sizes ?? "(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"}
       priority={priority}
       onError={() => setFailed(true)}
-      // A fehér hátterű termékfotó a világos lapba olvad; sötét lapon (más brand) nincs hatása.
-      className="object-cover mix-blend-multiply"
+      // Keverési mód nélkül, fehér hátterű képpel: a multiply a ruhák színét a lap színével torzítaná (a fehér
+      // ruha átlátszónak hatna).
+      className="object-cover"
     />
   );
 }

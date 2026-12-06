@@ -147,13 +147,7 @@ function ProductGalleryBody({
                       : "border-border/40 opacity-70 hover:border-border hover:opacity-100",
                   )}
                 >
-                  <Image
-                    src={img.src}
-                    alt={img.alt}
-                    fill
-                    sizes="80px"
-                    className="object-cover mix-blend-multiply"
-                  />
+                  <Image src={img.src} alt={img.alt} fill sizes="80px" className="object-cover" />
                 </button>
               </li>
             );
