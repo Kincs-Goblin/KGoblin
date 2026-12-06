@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useState } from "react";
 
-import { MAX_QUANTITY_PER_LINE, useCart } from "@/entities/cart";
+import { CartItemThumb, MAX_QUANTITY_PER_LINE, useCart } from "@/entities/cart";
 import { CouponForm } from "@/features/apply-coupon";
 import { FreeShippingBanner } from "@/features/select-shipping";
 import { routes } from "@/shared/config";
@@ -105,8 +105,9 @@ export function CartDrawer({ locale }: { locale?: string } = {}) {
                         transition={{ duration: duration.base, ease: easing.out }}
                         className="surface-wood rounded-lg border border-bronze/40 p-3"
                       >
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
+                        <div className="flex items-start gap-3">
+                          <CartItemThumb image={item.image} size={56} />
+                          <div className="min-w-0 flex-1">
                             {item.slug ? (
                               <Link
                                 href={routes.product(item.slug)}

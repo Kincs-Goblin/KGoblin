@@ -2,12 +2,11 @@
 
 import { CheckIcon, XIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 
-import { useCart } from "@/entities/cart";
+import { CartItemThumb, useCart } from "@/entities/cart";
 import { routes } from "@/shared/config";
 import { formatMoney } from "@/shared/lib/format";
 import { buttonVariants } from "@/shared/ui/button";
@@ -131,17 +130,7 @@ export function AddedToCartNotice({
           </div>
 
           <div className="mt-3 flex gap-3">
-            <div className="relative size-16 shrink-0 overflow-hidden rounded-[3px] border border-border/40 bg-white">
-              {item.image ? (
-                <Image
-                  src={item.image.src}
-                  alt={item.image.alt}
-                  fill
-                  sizes="64px"
-                  className="object-cover"
-                />
-              ) : null}
-            </div>
+            <CartItemThumb image={item.image} size={64} />
             <div className="min-w-0 text-sm">
               <p className="line-clamp-2 font-heading leading-snug font-bold text-foreground">
                 {item.name}

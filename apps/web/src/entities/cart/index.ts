@@ -9,6 +9,7 @@ export {
   applyOptimisticRemove,
   MAX_QUANTITY_PER_LINE,
 } from "./model/cart-optimistic";
+export { CartItemThumb } from "./ui/cart-item-thumb";
 export {
   createEmptyCartDto,
   EMPTY_CART_DTO,
