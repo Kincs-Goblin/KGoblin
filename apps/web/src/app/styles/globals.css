@@ -632,6 +632,8 @@
 
   .kg-relic {
     position: absolute;
+    top: var(--relic-top);
+    width: var(--relic-size);
     will-change: transform;
   }
 
@@ -651,18 +653,28 @@
     }
   }
 
+  /*
+   * Keskeny kijelzőn (floating-relics `compact`): legfeljebb négy, kisebb tárgy, egyenletesen elosztva (a JS
+   * adja a `--compact-top`-ot), és jobban kilógnak a képernyő szélén, hogy ne takarják a kártyák szélét.
+   */
   @media (max-width: 1279px) {
+    .kg-relic {
+      top: var(--compact-top, var(--relic-top));
+      width: clamp(60px, 15vw, 84px);
+    }
+
     .kg-relic[data-side="l"] {
       left: 0;
-      translate: -55% 0;
+      translate: -60% 0;
     }
 
     .kg-relic[data-side="r"] {
       right: 0;
-      translate: 55% 0;
+      translate: 60% 0;
     }
 
-    .kg-relic[data-wide] {
+    .kg-relic:not([data-compact]),
+    .kg-relic[data-compact-hidden] {
       display: none;
     }
   }

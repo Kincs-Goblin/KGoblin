@@ -32,7 +32,9 @@ export function ProductGrid({ products, className }: ProductGridProps) {
                     href={routes.product(product.slug)}
                     className={buttonVariants({
                       variant: "outline",
-                      className: "h-9 px-3 text-xs",
+                      // Szűk (kéthasábos mobil) kártyán két sorba törhet, nem lóg ki a lapból.
+                      className:
+                        "h-auto min-h-9 max-w-full px-3 py-1.5 text-center text-xs leading-tight whitespace-normal",
                     })}
                   >
                     {productGridTexts.chooseVariant}

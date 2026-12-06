@@ -105,13 +105,24 @@ type Slot = {
   speed: number;
   dur: number;
   delay: number;
-  /** Csak széles képernyőn látszik (mobilon 2-3 tárgy marad). */
-  wide?: boolean;
+  /**
+   * 1280 px alatt is látszik. Ott legfeljebb négy tárgy van, egyenletesen elosztva a lap hosszán (a rövid
+   * lapon kevesebb), felváltva a két oldalon; a többi csak széles képernyőn.
+   */
+  compact?: boolean;
 };
 
 const slots: Slot[] = [
   // A legfelső tárgyat a parallax felfelé tolja, ezért lejjebb indul, hogy ne csússzon a fejléc alá.
-  { side: "r", top: 6, size: "clamp(80px, 8vw, 140px)", speed: 0.28, dur: 10.5, delay: 0 },
+  {
+    side: "r",
+    top: 6,
+    size: "clamp(80px, 8vw, 140px)",
+    speed: 0.28,
+    dur: 10.5,
+    delay: 0,
+    compact: true,
+  },
   { side: "l", top: 9, size: "clamp(70px, 6.5vw, 112px)", speed: 0.2, dur: 12.8, delay: -3 },
   {
     side: "l",
@@ -120,7 +131,7 @@ const slots: Slot[] = [
     speed: 0.3,
     dur: 13.5,
     delay: -1,
-    wide: true,
+    compact: true,
   },
   {
     side: "r",
@@ -129,7 +140,6 @@ const slots: Slot[] = [
     speed: 0.24,
     dur: 11.2,
     delay: -5,
-    wide: true,
   },
   {
     side: "l",
@@ -138,7 +148,6 @@ const slots: Slot[] = [
     speed: 0.26,
     dur: 12,
     delay: -2,
-    wide: true,
   },
   {
     side: "r",
@@ -147,7 +156,7 @@ const slots: Slot[] = [
     speed: 0.3,
     dur: 14.2,
     delay: -4,
-    wide: true,
+    compact: true,
   },
   {
     side: "l",
@@ -156,7 +165,6 @@ const slots: Slot[] = [
     speed: 0.22,
     dur: 12,
     delay: -6,
-    wide: true,
   },
   {
     side: "r",
@@ -165,7 +173,6 @@ const slots: Slot[] = [
     speed: 0.26,
     dur: 13.2,
     delay: -2.5,
-    wide: true,
   },
   {
     side: "l",
@@ -174,7 +181,6 @@ const slots: Slot[] = [
     speed: 0.28,
     dur: 13.5,
     delay: -1.5,
-    wide: true,
   },
   {
     side: "r",
@@ -183,10 +189,21 @@ const slots: Slot[] = [
     speed: 0.22,
     dur: 12.3,
     delay: -3.5,
-    wide: true,
   },
-  { side: "l", top: 91, size: "clamp(76px, 6.5vw, 116px)", speed: 0.26, dur: 11.7, delay: -3 },
+  {
+    side: "l",
+    top: 91,
+    size: "clamp(76px, 6.5vw, 116px)",
+    speed: 0.26,
+    dur: 11.7,
+    delay: -3,
+    compact: true,
+  },
 ];
+
+/** Keskeny kijelzőn ennyi lapmagasság jut egy tárgyra (rövid lapon így kevesebb tárgy van). */
+const COMPACT_SPACING = 850;
+const COMPACT_QUERY = "(max-width: 1279px)";
 
 /** Legfeljebb ennyi pixelt tér ki a tárgy a kurzor elől, hogy rá lehessen kattintani. */
 const MAX_DODGE = 42;
@@ -210,6 +227,24 @@ export function FloatingRelics({ relics }: { relics: Relic[] }) {
     let mx = -9999;
     let my = -9999;
     let frame = 0;
+
+    // Keskeny kijelzőn a kompakt tárgyakból annyi látszik, amennyi a lap hosszán ritkásan elfér, egyenletes
+    // közökkel; a többi rejtve marad.
+    const compactEls = els.filter((el) => el.hasAttribute("data-compact"));
+    const layoutCompact = () => {
+      const compact = window.matchMedia(COMPACT_QUERY).matches;
+      const count = Math.min(
+        compactEls.length,
+        Math.max(1, Math.round(root.offsetHeight / COMPACT_SPACING)),
+      );
+      compactEls.forEach((el, i) => {
+        const shown = !compact || i < count;
+        el.toggleAttribute("data-compact-hidden", !shown);
+        if (compact && shown) {
+          el.style.setProperty("--compact-top", `${(((i + 0.5) / count) * 100).toFixed(1)}%`);
+        }
+      });
+    };
 
     const measure = () => {
       els.forEach((el, i) => {
@@ -287,12 +322,17 @@ export function FloatingRelics({ relics }: { relics: Relic[] }) {
       wake();
     };
     const onResize = () => {
+      layoutCompact();
       measure();
       update();
     };
 
+    layoutCompact();
     measure();
     update();
+    // A lap magassága a betöltődő tartalommal változik (pl. Suspense), ezzel a kompakt elosztás is.
+    const sizeObserver = new ResizeObserver(onResize);
+    sizeObserver.observe(root);
     window.addEventListener("resize", onResize);
     window.addEventListener("load", onResize);
     window.addEventListener("scroll", wake, { passive: true });
@@ -365,6 +405,7 @@ export function FloatingRelics({ relics }: { relics: Relic[] }) {
 
     return () => {
       cancelAnimationFrame(frame);
+      sizeObserver.disconnect();
       io.disconnect();
       visibility.disconnect();
       cleanups.forEach((fn) => fn());
@@ -390,8 +431,10 @@ export function FloatingRelics({ relics }: { relics: Relic[] }) {
             data-side={slot.side}
             data-tone={relic.tone}
             data-speed={slot.speed}
-            data-wide={slot.wide ? "" : undefined}
-            style={{ top: `${slot.top}%`, width: slot.size }}
+            data-compact={slot.compact ? "" : undefined}
+            style={
+              { "--relic-top": `${slot.top}%`, "--relic-size": slot.size } as React.CSSProperties
+            }
           >
             <div
               className="kg-relic-roll"

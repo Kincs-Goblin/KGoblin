@@ -57,7 +57,7 @@ export function ProductCard({ product, action }: ProductCardProps) {
           onBackorder={product.onBackorder}
           lowStockRemaining={product.lowStockRemaining}
         />
-        {action ? <div className="ml-auto">{action}</div> : null}
+        {action ? <div className="ml-auto max-w-full">{action}</div> : null}
       </div>
     </CardMotion>
   );
