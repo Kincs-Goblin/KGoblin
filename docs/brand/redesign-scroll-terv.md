@@ -23,7 +23,7 @@ Belőlük semmi nem kerül át (kép, keret, betű, oldalelrendezés, név); min
 |---|---|---|
 | D1 | A Kittl csak tervezőeszköz; a kész grafikák exportálva, optimalizálva a repóba kerülnek (`apps/web/public/brands/gamer/scroll/`), a brand-config hivatkozik rájuk | Futásidőben nincs Kittl-függőség, verziózott, a `cache.kittl.com` URL-ek nem jelennek meg a lapon |
 | D2 | Kittl team: **KincsGoblin** (`cmx2d7o7p8snr0hbneopd8vhd`) | Közös hely mindkét fejlesztőnek. A POD-grafikák maradnak a Mark's Teamben (`grafika` skill) |
-| D3 | Betűk: címek **Cinzel** (+ **Cinzel Decorative** csak a hero-címre), szöveg **Alegreya** (serif, dőlttel) | OFL, `next/font/google` (ADR-0004); könyvszerű, a kézikönyv-hangulathoz illik, ékezetekkel jó |
+| D3 | Betűk: legfeljebb két család, címek **Cinzel** (a logó és a hero-cím is), szöveg **Alegreya** (serif, dőlttel); a Cinzel Decorative 2026-12-06-tól nem használt | OFL, `next/font/google` (ADR-0004); könyvszerű, a kézikönyv-hangulathoz illik, ékezetekkel jó |
 | D4 | Új skill: **`kg-brand-design`** (web-arculat és Kittl-munkafolyamat) | Új brandnél is újrahasznosítható; a `grafika` skill marad a POD-é |
 | D5 | Külön ág (`redesign-scroll`) és külön Worker (`kincsgoblin-redesign-scroll`), az ADR-0019 (redesign 1.0) mintájára | A demótól és a redesign 1.0-tól függetlenül nézhető |
 | D6 | Alapág: friss `origin/demo` | A 2.0 más koncepció (világos pergamen), nem kell az 1.0 döntéseit visszabontani; az 1.0 hasznos részei célzottan jönnek át |
@@ -75,11 +75,14 @@ lévő textúrán mérve, a pergamen legsötétebb foltján is.
 
 ### 3.3 Tipográfia
 
-- Hero-cím: Cinzel Decorative 700 (csak itt, `preload: false` helyett a hero miatt preload).
+- Két betűcsalád, nem több: Cinzel és Alegreya; monospace sincs (azonosítók a szövegfonttal, `tabular-nums`).
+- Hero-cím és logó: Cinzel 900.
 - Szekció- és oldalcímek: Cinzel 700, bordó (`heading`), alatta vékony tintás díszvonal (SVG ornamentum).
 - Kártyacím: Cinzel 700, kisebb méret, ritkaságszínű díszvonallal.
 - Folyószöveg, ár, űrlap: Alegreya 400/500/700; dőlt 400 a tárgy-alcímekhez („Ritka tárgy - kártyajáték”).
 - Gombfelirat: Cinzel 700, enyhe betűritkítással.
+- Olvashatóság: a legkisebb szöveg 13px (`text-xs`), a pecsét 12px nagybetűs; nincs áttetsző szöveg, a tiltott
+  elem felirata is olvasható (áthúzás, szaggatott keret vagy fakítás, nem eltüntetés). Szakaszcím fölött nincs kis felirat (eyebrow).
 - `fontKeys` bővül: `cinzel-decorative`, `alegreya`. Az `alegreya-sans` és az `inter` marad (más brandeknek).
 
 ### 3.4 Keretek, gombok, kontúr

@@ -122,7 +122,7 @@ function ProductGalleryBody({
             >
               <ChevronRightIcon className="size-4" />
             </button>
-            <span className="absolute bottom-3 left-3 rounded-[3px] border border-bronze bg-[oklch(0.2_0.03_50/0.85)] px-2.5 py-1 font-heading text-[11px] leading-none font-bold tracking-[0.14em] text-[oklch(0.87_0.1_85)] tabular-nums">
+            <span className="absolute bottom-3 left-3 rounded-[3px] border border-bronze bg-[oklch(0.2_0.03_50/0.85)] px-2.5 py-1 font-heading text-xs leading-none font-bold tracking-[0.14em] text-[oklch(0.87_0.1_85)] tabular-nums">
               {galleryTexts.imageCounter(safeIndex + 1, galleryImages.length)}
             </span>
           </>

@@ -84,9 +84,7 @@ async function HomeCatalogSections({ brand }: { brand: Brand }) {
     <>
       <section aria-labelledby="kiemelt" className="mx-auto max-w-7xl px-4 pt-14 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-          <SectionHeading id="kiemelt" eyebrow={homeTexts.featuredEyebrow}>
-            {homeTexts.featuredHeading}
-          </SectionHeading>
+          <SectionHeading id="kiemelt">{homeTexts.featuredHeading}</SectionHeading>
           <Link
             href={routes.products}
             className={buttonVariants({ variant: "outline", className: "group h-11 px-5" })}
@@ -109,9 +107,7 @@ async function HomeCatalogSections({ brand }: { brand: Brand }) {
 
       {data.categories.length > 0 ? (
         <section aria-labelledby="kategoriak" className="mx-auto max-w-7xl px-4 pt-6 sm:px-6">
-          <SectionHeading id="kategoriak" eyebrow={homeTexts.categoriesEyebrow}>
-            {homeTexts.categoriesHeading}
-          </SectionHeading>
+          <SectionHeading id="kategoriak">{homeTexts.categoriesHeading}</SectionHeading>
           <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {data.categories.map((category) => (
               <li key={category.id}>
@@ -197,9 +193,7 @@ export async function HomePage({ params }: HomePageProps) {
       <ScrollDivider className="mx-auto mt-14 max-w-xl" />
 
       <section aria-labelledby="ritkasag" className="mx-auto max-w-7xl px-4 pt-6 sm:px-6">
-        <SectionHeading id="ritkasag" eyebrow={homeTexts.rarityEyebrow}>
-          {homeTexts.rarityHeading}
-        </SectionHeading>
+        <SectionHeading id="ritkasag">{homeTexts.rarityHeading}</SectionHeading>
         <p className="mt-3 max-w-2xl text-muted-foreground">{homeTexts.rarityIntro}</p>
         <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {rarities.map((rarity) => (

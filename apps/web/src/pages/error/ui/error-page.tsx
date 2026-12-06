@@ -16,7 +16,7 @@ export function ErrorPage({ error, reset }: ErrorPageProps) {
       <h1 className="text-engraved text-2xl font-bold sm:text-3xl">{errorTexts.title}</h1>
       <p className="mt-3 text-muted-foreground">{errorTexts.description}</p>
       {error.digest ? (
-        <p className="mt-2 font-mono text-xs text-muted-foreground/70">#{error.digest}</p>
+        <p className="mt-2 text-sm text-muted-foreground tabular-nums">#{error.digest}</p>
       ) : null}
       <Button size="lg" className="mt-8 h-11 px-6" onClick={reset}>
         {errorTexts.retry}

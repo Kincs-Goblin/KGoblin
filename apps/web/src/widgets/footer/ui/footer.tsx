@@ -38,8 +38,7 @@ export function Footer({ brandName, markSrc, note }: FooterProps) {
           </div>
         </div>
         <nav aria-label={footerTexts.legalHeading} className="sm:justify-self-end">
-          <h2 className="kg-eyebrow">{footerTexts.legalHeading}</h2>
-          <ul className="mt-3 space-y-2 text-sm">
+          <ul className="space-y-2 text-sm">
             {footerTexts.legalLinks.map((link) => (
               <li key={link.href}>
                 <Link
@@ -53,7 +52,7 @@ export function Footer({ brandName, markSrc, note }: FooterProps) {
           </ul>
         </nav>
       </div>
-      <p className="kg-footer-rights px-4 pt-4 pb-6 text-center text-xs text-muted-foreground">
+      <p className="kg-footer-rights px-4 pt-4 pb-6 text-center text-xs text-foreground">
         © {year} {brandName}. {footerTexts.rights}
       </p>
     </footer>

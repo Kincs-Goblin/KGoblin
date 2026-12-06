@@ -27,13 +27,14 @@ describe("BrandThemeStyle", () => {
     expect(container.querySelector("style")?.dataset.colorScheme).toBe(brand.theme.colorScheme);
   });
 
-  it("a brand-grafikákat url() változóként, a display-fontot külön változóként adja ki", () => {
+  it("a brand-grafikákat url() változóként adja ki, display-font nélkül a címfontot használja", () => {
     const brand = brands.find((b) => b.theme.assets)!;
     const { container } = render(<BrandThemeStyle brand={brand} />);
     const css = container.querySelector("style")?.textContent ?? "";
 
     expect(css).toContain(`--asset-parchment:url("${brand.theme.assets!.parchment}");`);
     expect(css).toContain(`--asset-pillar-shaft:url("${brand.theme.assets!.pillar.shaft}");`);
-    expect(css).toContain("--font-display:var(--font-cinzel-decorative)");
+    // A gamer brand két betűcsaládot használ: a display a címfont (Cinzel).
+    expect(css).toContain("--font-display:var(--font-cinzel)");
   });
 });

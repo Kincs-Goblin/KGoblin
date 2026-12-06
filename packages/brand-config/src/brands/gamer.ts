@@ -41,8 +41,8 @@ export const gamer = {
       border: "oklch(0.5 0.07 60)",
       input: "oklch(0.7 0.06 72)",
       ring: "oklch(0.5 0.17 260)",
-      // Antik óarany: kereteken csillog, szövegként is AA-olvasható a pergamenen.
-      gold: "oklch(0.47 0.1 72)",
+      // Antik óarany: kereteken csillog, szövegként is AA-olvasható a pergamen legsötétebb foltján is.
+      gold: "oklch(0.4 0.09 70)",
       "gold-foreground": "oklch(0.96 0.03 85)",
       bronze: "oklch(0.64 0.1 75)",
       mana: "oklch(0.48 0.16 262)",
@@ -64,7 +64,6 @@ export const gamer = {
     fonts: {
       heading: "cinzel",
       body: "alegreya",
-      display: "cinzel-decorative",
     },
     colorScheme: "light",
     assets: {

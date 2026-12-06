@@ -389,9 +389,7 @@ export function ProductDetails({ product }: { product: Product }) {
       >
         {hasDescription ? (
           <section aria-labelledby="leiras" className="grid content-start gap-6">
-            <SectionHeading id="leiras" eyebrow={productPageTexts.descriptionEyebrow}>
-              {productPageTexts.descriptionHeading}
-            </SectionHeading>
+            <SectionHeading id="leiras">{productPageTexts.descriptionHeading}</SectionHeading>
             <div className="max-w-[68ch] space-y-3 text-foreground/85">
               {product.description.map((paragraph) => (
                 <p key={paragraph}>{paragraph}</p>
@@ -402,9 +400,7 @@ export function ProductDetails({ product }: { product: Product }) {
 
         {hasSpecs ? (
           <section aria-labelledby="tulajdonsagok" className="grid content-start gap-6">
-            <SectionHeading id="tulajdonsagok" eyebrow={productPageTexts.specsEyebrow}>
-              {productPageTexts.specsHeading}
-            </SectionHeading>
+            <SectionHeading id="tulajdonsagok">{productPageTexts.specsHeading}</SectionHeading>
             <dl className="kg-ledger">
               {specAttributes.map((attr) => (
                 <div key={attr.taxonomy || attr.name}>

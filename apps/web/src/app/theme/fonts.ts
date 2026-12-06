@@ -14,6 +14,7 @@ const cinzelDecorative = Cinzel_Decorative({
   weight: ["700", "900"],
   variable: "--font-cinzel-decorative",
   display: "swap",
+  preload: false,
 });
 
 const alegreya = Alegreya({

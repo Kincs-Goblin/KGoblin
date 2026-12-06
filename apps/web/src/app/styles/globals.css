@@ -102,6 +102,10 @@
   --font-heading: var(--font-heading);
   --font-display: var(--font-display);
   --font-sans: var(--font-body);
+
+  /* A legkisebb szövegméret 13px: a könyvbetűk (pl. Alegreya) kis x-magassága mellett a 12px nehezen olvasható. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: calc(1.125 / 0.8125);
 }
 
 @layer base {
@@ -346,7 +350,7 @@
   .kg-brand {
     font-family: var(--font-display);
     font-weight: 900;
-    font-size: clamp(18px, 2vw, 28px);
+    font-size: clamp(19px, 2vw, 28px);
     line-height: 1;
     color: var(--heading);
     text-shadow:
@@ -392,12 +396,12 @@
   .kg-menu-link {
     position: relative;
     display: block;
-    padding: 8px 13px;
+    padding: 8px 10px;
     border-radius: 3px;
     font-family: var(--font-heading);
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     white-space: nowrap;
     color: var(--foreground);
@@ -408,9 +412,9 @@
   .kg-menu-link::after {
     content: "";
     position: absolute;
-    right: 13px;
+    right: 10px;
     bottom: 3px;
-    left: 13px;
+    left: 10px;
     height: 2px;
     background: linear-gradient(90deg, transparent, var(--primary), transparent);
     transform: scaleX(0);
@@ -444,32 +448,6 @@
 
   .kg-menu-link[aria-current="page"]::after {
     display: none;
-  }
-
-  /* Szakaszfej: kis rubin rombusz előtt kiskapitális felirat, a cím alatt kirajzolódó tinta-aláhúzás. */
-  .kg-eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    font-family: var(--font-heading);
-    font-size: 12.5px;
-    font-weight: 700;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    color: var(--primary);
-  }
-
-  .kg-eyebrow::before {
-    content: "";
-    width: 9px;
-    height: 9px;
-    transform: rotate(45deg);
-    background: linear-gradient(
-      135deg,
-      oklch(from var(--primary) calc(l + 0.12) c h),
-      var(--primary)
-    );
-    box-shadow: 0 0 0 1.5px var(--bronze);
   }
 
   /* Lábléc a pergamenen: felül és a jogi sor fölött kifutó tintavonal. */
@@ -543,6 +521,13 @@
         transparent 72%
       ),
       linear-gradient(0deg, oklch(0.1 0.02 50 / 0.7), transparent 50%);
+  }
+
+  /* Keskeny kijelzőn a szöveg a kép teljes szélességén fut, ezért a sötétítés egyenletes. */
+  @media (max-width: 639px) {
+    .kg-hero::before {
+      background: linear-gradient(0deg, oklch(0.1 0.02 50 / 0.85), oklch(0.1 0.02 50 / 0.6));
+    }
   }
 
   .kg-hero-img {
@@ -1011,7 +996,7 @@
     border-radius: 3px;
     background: oklch(0.2 0.03 50 / 0.85);
     font-family: var(--font-heading);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     line-height: 1.2;
     letter-spacing: 0.14em;
@@ -1050,7 +1035,7 @@
     border-radius: 999px;
     background: oklch(1 0.03 85 / 0.5);
     font-family: var(--font-heading);
-    font-size: 12.5px;
+    font-size: 13px;
     font-weight: 700;
     letter-spacing: 0.06em;
     color: var(--muted-foreground);
@@ -1074,9 +1059,11 @@
       0 0 14px oklch(from var(--primary) l c h / 0.45);
   }
 
+  /* Nem elérhető változat: áthúzva és szaggatott kerettel jelölt, de a felirata olvasható marad. */
   .kg-chip:disabled {
     cursor: not-allowed;
-    opacity: 0.45;
+    border-style: dashed;
+    background-color: transparent;
     text-decoration: line-through;
   }
 
