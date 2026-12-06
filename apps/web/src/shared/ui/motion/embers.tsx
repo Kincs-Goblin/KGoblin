@@ -29,7 +29,9 @@ type Spark = {
 const MIN_WIDTH = 700;
 
 function spawnEmbers(width: number): Ember[] {
-  return Array.from({ length: Math.min(70, Math.round(width / 28)) }, () => {
+  // Minden parázs külön CSS-animáció, és mindegyik újraszámolódik minden fő szálas képkockán (pl. kártya-
+  // hover közben), ezért legfeljebb 40 van.
+  return Array.from({ length: Math.min(40, Math.round(width / 40)) }, () => {
     const rise = 35 + Math.random() * 105;
     return {
       left: Math.random() * 100,

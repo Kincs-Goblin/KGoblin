@@ -271,9 +271,15 @@ export function ProductDetails({ product }: { product: Product }) {
       <div className="mt-6 grid gap-8 lg:grid-cols-2 lg:gap-12">
         <div className="relative self-start">
           {product.rarity === "legendary" ? (
-            <span aria-hidden="true" className="kg-item-orbit">
-              <i />
-            </span>
+            <>
+              <span aria-hidden="true" className="kg-item-aura" />
+              <span aria-hidden="true" className="kg-item-orbit" data-glow="">
+                <i />
+              </span>
+              <span aria-hidden="true" className="kg-item-orbit">
+                <i />
+              </span>
+            </>
           ) : null}
           <div data-rarity={product.rarity} className="kg-item p-3 sm:p-4">
             <ProductGallery
@@ -301,7 +307,7 @@ export function ProductDetails({ product }: { product: Product }) {
             style={{ "--rarity": `var(--rarity-${product.rarity})` } as React.CSSProperties}
           />
           {product.summary.length > 0 ? (
-            <div className="space-y-2 text-foreground/85">
+            <div className="space-y-2 text-foreground">
               {product.summary.map((paragraph) => (
                 <p key={paragraph}>{paragraph}</p>
               ))}
@@ -390,7 +396,7 @@ export function ProductDetails({ product }: { product: Product }) {
         {hasDescription ? (
           <section aria-labelledby="leiras" className="grid content-start gap-6">
             <SectionHeading id="leiras">{productPageTexts.descriptionHeading}</SectionHeading>
-            <div className="max-w-[68ch] space-y-3 text-foreground/85">
+            <div className="max-w-[68ch] space-y-3 text-foreground">
               {product.description.map((paragraph) => (
                 <p key={paragraph}>{paragraph}</p>
               ))}

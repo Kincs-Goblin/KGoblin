@@ -33,7 +33,7 @@ export const gamer = {
       secondary: "oklch(0.85 0.05 82)",
       "secondary-foreground": "oklch(0.24 0.035 55)",
       muted: "oklch(0.86 0.045 83)",
-      "muted-foreground": "oklch(0.42 0.05 60)",
+      "muted-foreground": "oklch(0.34 0.05 58)",
       accent: "oklch(0.84 0.05 80)",
       "accent-foreground": "oklch(0.24 0.035 55)",
       destructive: "oklch(0.5 0.19 27)",

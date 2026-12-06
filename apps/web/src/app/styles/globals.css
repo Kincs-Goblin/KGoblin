@@ -275,7 +275,7 @@
     margin-inline: auto;
     padding-inline: var(--kg-gutter);
     background:
-      linear-gradient(oklch(1 0.02 85 / 0.36), oklch(1 0.02 85 / 0.36)),
+      linear-gradient(oklch(1 0.02 85 / 0.06), oklch(1 0.02 85 / 0.06)),
       var(--asset-parchment, none) top center / 100% auto repeat-y,
       var(--background);
   }
@@ -745,7 +745,8 @@
    *   különben a Chrome a fő szálon animál;
    * - minden iterációhatár fő szálas képkockát kér, amely az oldal összes animált elemének stílusát
    *   újraszámolja. Ezért egy hosszú iterációban fut több pislákolás és egy teljes sodródási pálya, és a
-   *   képernyőn kívüli tárgyak szikrái szünetelnek (`data-offscreen`).
+   *   képernyőn kívüli tárgyak szikráinak nincs animációjuk (`data-offscreen`): a szüneteltetett animáció is
+   *   minden fő szálas képkockán újraszámolódna (pl. kártya-hover közben).
    * A bal/felső margó %-a a szélességhez mér.
    */
   .kg-relic-sparks {
@@ -771,7 +772,7 @@
   }
 
   .kg-relic[data-offscreen] .kg-spark {
-    animation-play-state: paused;
+    animation: none;
   }
 
   .kg-spark > i {
@@ -877,13 +878,33 @@
     transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
+  /* Billenés közben a CardMotion képkockánként írja a transformot, simítva; átmenet nem kell. */
   .kg-item-wrap[data-tilting] {
-    transition: transform 0.08s linear;
+    transition: none;
   }
 
-  .kg-item-wrap:hover,
+  /*
+   * A hovert a mozdulatlan külső keret (`.kg-item-hit`) adja, nem a billenő lap: a megdöntött, felemelt lap
+   * széle kicsúszna a kurzor alól, és a hover ki-be kapcsolgatna (újrainduló átmenetek, újrafestés).
+   */
+  .kg-item-hit {
+    height: 100%;
+  }
+
+  .kg-item-hit:hover > .kg-item-wrap:not([data-tilting]),
   .kg-item-wrap:focus-within {
     transform: perspective(900px) translateY(-6px);
+  }
+
+  /*
+   * Egérrel használt eszközön a lap és a fényfolt állandó saját réteg: a billenés és a fényfolt mozgása
+   * így nem festi újra a lapot, és nincs rétegváltás minden hovernél.
+   */
+  @media (hover: hover) and (pointer: fine) {
+    .kg-item-wrap,
+    .kg-item-glare > i {
+      will-change: transform;
+    }
   }
 
   .kg-item {
@@ -919,7 +940,7 @@
     transition: opacity 0.4s;
   }
 
-  .kg-item-wrap:hover > .kg-item-shadow,
+  .kg-item-hit:hover .kg-item-shadow,
   .kg-item-wrap:focus-within > .kg-item-shadow {
     opacity: 1;
   }
@@ -935,7 +956,7 @@
     transition: opacity 0.3s;
   }
 
-  .kg-item-wrap:hover .kg-item-glare {
+  .kg-item-hit:hover .kg-item-glare {
     opacity: 1;
   }
 
@@ -950,10 +971,35 @@
     mix-blend-mode: soft-light;
   }
 
+  /* A legendás lap ragyogását a lüktető `.kg-item-aura` adja; maga a lap csak a szokásos árnyékot viseli. */
   .kg-item[data-rarity="legendary"] {
+    box-shadow: 0 14px 30px -18px oklch(0.25 0.05 50 / 0.8);
+  }
+
+  /* Lüktető arany derengés a legendás lap körül: előre megrajzolt árnyék, csak az átlátszósága animál. */
+  .kg-item-aura {
+    position: absolute;
+    inset: -5px;
+    border-radius: 8px;
+    pointer-events: none;
     box-shadow:
-      0 0 34px -6px oklch(0.75 0.14 70 / 0.65),
-      0 14px 30px -18px oklch(0.25 0.05 50 / 0.8);
+      0 0 20px 3px oklch(0.82 0.15 80 / 0.7),
+      0 0 52px 10px oklch(0.78 0.15 72 / 0.32);
+    animation: kg-aura 2.6s ease-in-out infinite alternate;
+  }
+
+  /*
+   * A fényívek fényudvara: ugyanaz a forgó kúpos réteg erősen elmosva, szélesebb kivágásban, így a körbefutó
+   * fény a keret körül is világít. Kompozitált forgatás.
+   */
+  .kg-item-orbit[data-glow] {
+    inset: -16px;
+    border-radius: 18px;
+  }
+
+  .kg-item-orbit[data-glow] > i {
+    filter: blur(9px);
+    opacity: 0.6;
   }
 
   /*
@@ -963,9 +1009,9 @@
    */
   .kg-item-orbit {
     position: absolute;
-    inset: -4px;
+    inset: -5px;
     overflow: hidden;
-    border-radius: 7px;
+    border-radius: 8px;
     pointer-events: none;
   }
 
@@ -977,15 +1023,20 @@
     aspect-ratio: 1;
     margin-top: -130%;
     margin-left: -130%;
+    /* Két, egymással szemben futó fényív. */
     background: conic-gradient(
-      transparent 0 62%,
-      oklch(0.88 0.12 80) 74%,
-      oklch(0.96 0.05 90) 78%,
-      oklch(0.75 0.14 70) 84%,
+      transparent 0 16%,
+      oklch(0.86 0.15 82) 25%,
+      oklch(1 0.03 95) 29%,
+      oklch(0.78 0.16 70) 35%,
+      transparent 44% 66%,
+      oklch(0.86 0.15 82) 75%,
+      oklch(1 0.03 95) 79%,
+      oklch(0.78 0.16 70) 85%,
       transparent 94%
     );
-    filter: blur(1px);
-    animation: kg-spin 7.5s linear infinite;
+    filter: blur(1.5px);
+    animation: kg-spin 5s linear infinite;
   }
 
   .kg-item-art {
@@ -1000,7 +1051,7 @@
     transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .kg-item-wrap:hover .kg-item-art img {
+  .kg-item-hit:hover .kg-item-art img {
     transform: scale(1.05) translateY(-4px);
   }
 
@@ -1506,6 +1557,16 @@
   from {
     opacity: 0;
     transform: translateY(18px);
+  }
+}
+
+@keyframes kg-aura {
+  from {
+    opacity: 0.35;
+  }
+
+  to {
+    opacity: 1;
   }
 }
 

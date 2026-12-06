@@ -25,9 +25,7 @@ export function CatalogPagination({ basePath, query, totalPages }: CatalogPagina
       aria-label={paginationTexts.paginationLabel}
       className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border/50 pt-6"
     >
-      <p className="text-sm text-muted-foreground">
-        {paginationTexts.pageInfo(currentPage, totalPages)}
-      </p>
+      <p className="text-sm text-foreground">{paginationTexts.pageInfo(currentPage, totalPages)}</p>
 
       <div className="flex items-center gap-1.5">
         {currentPage > 1 ? (

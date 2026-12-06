@@ -43,7 +43,7 @@ export function Footer({ brandName, markSrc, note }: FooterProps) {
               <li key={link.href}>
                 <Link
                   href={link.href}
-                  className="text-foreground/85 underline-offset-4 hover:text-primary hover:underline"
+                  className="text-foreground underline-offset-4 hover:text-primary hover:underline"
                 >
                   {link.label}
                 </Link>
