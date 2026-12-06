@@ -1,4 +1,9 @@
-export { CartProvider, useCart, type CartMutationResult } from "./model/cart-context";
+export {
+  CartProvider,
+  useCart,
+  type CartAddedNotice,
+  type CartMutationResult,
+} from "./model/cart-context";
 export {
   applyOptimisticQuantity,
   applyOptimisticRemove,

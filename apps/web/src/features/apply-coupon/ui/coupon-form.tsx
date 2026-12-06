@@ -2,7 +2,6 @@
 
 import { TagIcon, XIcon } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
-import { toast } from "sonner";
 
 import { useCart } from "@/entities/cart";
 import { formatMoney } from "@/shared/lib/format";
@@ -39,7 +38,6 @@ export function CouponForm({
 
     if (result.ok) {
       setCode("");
-      toast.success(applyCouponTexts.appliedToast(trimmed));
     } else {
       setFieldError(result.message);
     }
@@ -48,11 +46,9 @@ export function CouponForm({
   async function handleRemove(couponCode: string) {
     if (removingCode !== null) return;
     setRemovingCode(couponCode);
-    const result = await removeCoupon(couponCode);
+    // Hibánál a kosár-kontextus mutat hibaüzenetet; sikernél a kupon eltűnik a listából.
+    await removeCoupon(couponCode);
     setRemovingCode(null);
-    if (result.ok) {
-      toast.success(applyCouponTexts.removedToast(couponCode));
-    }
   }
 
   return (

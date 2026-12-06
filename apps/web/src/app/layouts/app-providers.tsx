@@ -15,7 +15,8 @@ export function AppProviders({
     <MotionProvider>
       <CartProvider brandId={brandId}>
         {children}
-        <Toaster position="top-center" />
+        {/* Asztalon jobbra lent, mobilon (600 px alatt) alul, kis margóval: ne takarja a tartalmat. */}
+        <Toaster position="bottom-right" mobileOffset={{ bottom: 12, left: 12, right: 12 }} />
       </CartProvider>
     </MotionProvider>
   );

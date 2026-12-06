@@ -106,3 +106,18 @@ test("nem létező termék és kategória: a brand 404-oldala", async ({ page })
     await expect(page.getByRole("heading", { name: "Ez az ösvény zsákutca" })).toBeVisible();
   }
 });
+
+test("kosárba tétel után a „Kosárba tettük” panel a tétellel nyílik, és a kosárfiókba visz", async ({
+  page,
+}) => {
+  await page.goto("/termekek");
+  await page.getByRole("button", { name: /Mimik-kincstár matricacsomag.* kosárba tétele/ }).click();
+
+  const notice = page.getByRole("status").filter({ hasText: "Kosárba tettük" });
+  await expect(notice).toBeVisible();
+  await expect(notice).toContainText("Mimik-kincstár matricacsomag");
+
+  await notice.getByRole("button", { name: "Kosár megtekintése" }).click();
+  await expect(page.getByRole("dialog", { name: "Zsákmányod" })).toBeVisible();
+  await expect(notice).toBeHidden();
+});

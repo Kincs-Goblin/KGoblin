@@ -3,5 +3,4 @@ export const addToCartTexts = {
   added: "Kosárban",
   unavailable: "Nem elérhető",
   labelFor: (name: string) => `${name} kosárba tétele`,
-  toast: (name: string) => `Kosárba tettük: ${name}`,
 } as const;
