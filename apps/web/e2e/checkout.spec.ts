@@ -4,7 +4,7 @@ test("vendég checkout teljes folyamat: validáció, hibás adószám, elutasít
   page,
 }) => {
   await page.goto("/termekek");
-  await page.getByRole("button", { name: /TitanWeave XXL.* kosárba tétele/ }).click();
+  await page.getByRole("button", { name: /Mimik-kincstár matricacsomag.* kosárba tétele/ }).click();
 
   const cartButton = page.getByRole("banner").getByRole("button", { name: /^Kosár/ });
   await expect(cartButton).toHaveAccessibleName("Kosár, 1 termék");
@@ -70,7 +70,7 @@ test("vendég checkout teljes folyamat: validáció, hibás adószám, elutasít
 
   await expect(page).toHaveURL(/\/rendeles-visszaigazolas\/\d+\?key=/);
   await expect(main.getByText("Fizetve / Feldolgozás alatt")).toBeVisible();
-  await expect(main.getByText(/TitanWeave XXL/)).toBeVisible();
+  await expect(main.getByText(/Mimik-kincstár matricacsomag/)).toBeVisible();
   await expect(cartButton).toHaveAccessibleName("Kosár, üres");
 });
 
@@ -79,7 +79,7 @@ test("függőben lévő rendelés státuszfrissítése, újrapróbálása, vissz
   context,
 }) => {
   await page.goto("/termekek");
-  await page.getByRole("button", { name: /TitanWeave XXL.* kosárba tétele/ }).click();
+  await page.getByRole("button", { name: /Mimik-kincstár matricacsomag.* kosárba tétele/ }).click();
   await expect(
     page.getByRole("banner").getByRole("button", { name: /^Kosár/ }),
   ).toHaveAccessibleName("Kosár, 1 termék");

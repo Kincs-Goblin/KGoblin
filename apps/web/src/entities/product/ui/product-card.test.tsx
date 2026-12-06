@@ -15,7 +15,9 @@ describe("ProductCard", () => {
 
     render(<ProductCard product={product} action={<button type="button">Kosárba</button>} />);
 
-    const link = screen.getByRole("link", { name: new RegExp(product.name) });
+    const link = screen.getByRole("link", {
+      name: new RegExp(product.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
+    });
     expect(link).toHaveAttribute("href", `/termek/${product.slug}`);
     expect(screen.getByRole("button", { name: "Kosárba" })).toBeInTheDocument();
   });

@@ -33,10 +33,12 @@ import attributesJson from "./attributes.json";
 import cartJson from "./cart.json";
 import categoriesJson from "./categories.json";
 import productsJson from "./products.json";
+import slugRedirectsJson from "./slug-redirects.json";
 
 /**
- * Valódi Store API-válaszok a KG-9 lokális Woo-ból (gamer seed, személyes adat nélkül), 2026-11-16.
- * Ugyanazon a Zod-sémán mennek át, mint az élő válasz.
+ * Store API-alakú válaszok a gamer brand POD teszt-katalógusából (`wordpress/seed/pod-catalog.json`, generálja:
+ * `pnpm --filter @kg/woo-client fixtures:generate`; docs/brand/pod-teszt-katalogus.md). Ugyanazon a Zod-sémán
+ * mennek át, mint az élő válasz.
  */
 export const fixtureProducts = productListSchema.parse(productsJson);
 export const fixtureCategories = categoryListSchema.parse(categoriesJson);
@@ -49,10 +51,43 @@ export const fixtureAttributeTerms: Record<string, StoreAttributeTerm[]> = Objec
 );
 export const fixtureCart = cartSchema.parse(cartJson);
 
-/** Fixture módú `_wp_old_slug` példa a 301 átirányítás e2e és unit teszteléséhez. */
-export const fixtureProductSlugRedirects: Record<string, string> = {
-  "runakard-tkl-regi": "runakard-tkl-pro-vezetek-nelkuli-billentyuzet",
-};
+/** Fixture módú `_wp_old_slug` párok a 301 átirányítás e2e és unit teszteléséhez. */
+export const fixtureProductSlugRedirects: Record<string, string> = slugRedirectsJson;
+
+/** A fixture-képek Woo-s címe: ahova a seed is feltölti őket (`wp-content/uploads/kg-seed/pod/`). */
+export const FIXTURE_MEDIA_ORIGIN = "http://localhost:8080/wp-content/uploads/kg-seed/pod/";
+
+function rewriteMedia<T>(value: T, base: string): T {
+  if (typeof value === "string") {
+    return (
+      value.startsWith(FIXTURE_MEDIA_ORIGIN)
+        ? base + value.slice(FIXTURE_MEDIA_ORIGIN.length)
+        : value
+    ) as T;
+  }
+  if (Array.isArray(value)) return value.map((item) => rewriteMedia(item, base)) as T;
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [k, rewriteMedia(v, base)]),
+    ) as T;
+  }
+  return value;
+}
+
+/** A kliens minden válaszában a fixture-képek címét a `base` alá írja (pl. a web saját statikus útvonala). */
+function withMediaBase(client: StoreClient, base: string): StoreClient {
+  return Object.fromEntries(
+    Object.entries(client).map(([name, method]) => [
+      name,
+      // `apply`: a metódusok egymást `this`-en át hívják (pl. payOrder -> getOrder).
+      async (...args: unknown[]) =>
+        rewriteMedia(
+          await (method as (...a: unknown[]) => Promise<unknown>).apply(client, args),
+          base,
+        ),
+    ]),
+  ) as unknown as StoreClient;
+}
 
 /** Fixture kuponok és ingyenes szállítási küszöb (minor unit, HUF = Ft). */
 export const FIXTURE_FREE_SHIPPING_THRESHOLD = 25_000;
@@ -593,6 +628,11 @@ export function filterAndPaginateFixtureProducts(
 
 export type FixtureStoreClientOptions = {
   brandId?: string;
+  /**
+   * Ha meg van adva, a képcímek a Woo-s `FIXTURE_MEDIA_ORIGIN` helyett ez alá mutatnak, így a fixture-képek
+   * Woo nélkül is betöltődnek (pl. `/brands/gamer/products/`).
+   */
+  mediaBaseUrl?: string;
 };
 
 /** Woo nélküli futáshoz (CI e2e, lokális fejlesztés Docker nélkül). */
@@ -697,7 +737,7 @@ export function createFixtureStoreClient(options: FixtureStoreClientOptions = {}
     };
   }
 
-  return {
+  const client: StoreClient = {
     async getProducts(query = {}) {
       return filterAndPaginateFixtureProducts(fixtureProducts, query).products;
     },
@@ -1082,4 +1122,6 @@ export function createFixtureStoreClient(options: FixtureStoreClientOptions = {}
       };
     },
   };
+
+  return options.mediaBaseUrl ? withMediaBase(client, options.mediaBaseUrl) : client;
 }

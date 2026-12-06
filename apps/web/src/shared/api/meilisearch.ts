@@ -9,6 +9,8 @@ import { AppError } from "@/shared/lib/errors";
 import { getCurrencyMinorUnit } from "@/shared/lib/format";
 import { decodeEntities } from "@/shared/lib/html";
 
+import { fixtureMediaBaseUrl } from "./store-client";
+
 export type SearchSortKey = "relevance" | "price_asc" | "price_desc" | "popularity" | "name";
 
 export type SearchProductsQuery = {
@@ -196,9 +198,10 @@ async function searchWithFixtures(
   const page = Math.max(1, query.page ?? 1);
   const perPage = Math.min(24, Math.max(1, query.perPage ?? 9));
   const { createFixtureStoreClient } = await import("@kg/woo-client/fixtures");
-  const { products } = await createFixtureStoreClient({ brandId: brand.id }).getProductsPage({
-    perPage: 100,
-  });
+  const { products } = await createFixtureStoreClient({
+    brandId: brand.id,
+    mediaBaseUrl: fixtureMediaBaseUrl(brand.id),
+  }).getProductsPage({ perPage: 100 });
   const tokens = normalizeForMatch(query.q).split(/\s+/).filter(Boolean);
 
   const matchedByText = products.filter((product) => {

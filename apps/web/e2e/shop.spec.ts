@@ -20,10 +20,10 @@ test("főoldal → kategória → termék → kosárba → drawer", async ({ pag
 
   await page
     .getByRole("navigation", { name: "Kategóriák" })
-    .getByRole("link", { name: "Gamer Perifériák" })
+    .getByRole("link", { name: "Goblin-tanya" })
     .click();
-  await expect(page.getByRole("heading", { level: 1, name: "Gamer Perifériák" })).toBeVisible();
-  await expect(page.getByText("3 termék", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Goblin-tanya" })).toBeVisible();
+  await expect(page.getByText("10 termék", { exact: true })).toBeVisible();
   if (takeShots) {
     await page.screenshot({
       path: `${shotDir}/shop-category-${testInfo.project.name}.png`,
@@ -32,11 +32,11 @@ test("főoldal → kategória → termék → kosárba → drawer", async ({ pag
   }
 
   await page
-    .getByRole("link", { name: /ApexStrike Pro 75%/ })
+    .getByRole("link", { name: /Goblin-tanya matricacsomag/ })
     .first()
     .click();
   const title = page.getByRole("heading", { level: 1 });
-  await expect(title).toContainText("ApexStrike Pro 75%");
+  await expect(title).toContainText("Goblin-tanya matricacsomag");
   // Akciós termék: Woo-ból jövő akciós ár, áthúzott eredeti ár és Omnibus 30 napos legalacsonyabb ár.
   await expect(page.getByText(/Az elmúlt 30 nap legalacsonyabb ára:/)).toBeVisible();
   if (takeShots) {
@@ -56,7 +56,7 @@ test("főoldal → kategória → termék → kosárba → drawer", async ({ pag
   await cartButton.click();
   const drawer = page.getByRole("dialog", { name: "Zsákmányod" });
   await expect(drawer).toBeVisible();
-  await expect(drawer.getByRole("link", { name: /ApexStrike Pro 75%/ })).toBeVisible();
+  await expect(drawer.getByRole("link", { name: /Goblin-tanya matricacsomag/ })).toBeVisible();
   await expect(drawer.getByTestId("drawer-total")).toBeVisible();
   await expect(drawer.getByRole("link", { name: "Kosár megtekintése" })).toBeVisible();
 
@@ -77,7 +77,7 @@ test("főoldal → kategória → termék → kosárba → drawer", async ({ pag
 
 test("a kosár újratöltés után is megmarad", async ({ page }) => {
   await page.goto("/termekek");
-  await page.getByRole("button", { name: /TitanWeave XXL.* kosárba tétele/ }).click();
+  await page.getByRole("button", { name: /Mimik-kincstár matricacsomag.* kosárba tétele/ }).click();
   const cartButton = page.getByRole("banner").getByRole("button", { name: /^Kosár/ });
   await expect(cartButton).toHaveAccessibleName("Kosár, 1 termék");
 

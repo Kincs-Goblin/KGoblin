@@ -1,6 +1,16 @@
 import { describe, expect, it, beforeEach } from "vitest";
 
-import { createFixtureStoreClient, fixtureProducts, resetFixtureCartSessions } from "./index";
+import {
+  createFixtureStoreClient,
+  FIXTURE_MEDIA_ORIGIN,
+  fixtureProducts,
+  resetFixtureCartSessions,
+} from "./index";
+
+/** Olcsó egyszerű termék (2 990 Ft, 25 000 Ft-os ingyenes szállítási küszöb alatt). */
+const cheapSimple = () => fixtureProducts.find((p) => p.slug === "mimik-kincstar-matricacsomag")!;
+/** Drága változatos termék (22 990 Ft-os pulóver): vele a kosár átlépi a küszöböt. */
+const hoodie = () => fixtureProducts.find((p) => p.slug === "trust-issues-pulover")!;
 
 describe("createFixtureStoreClient kosár-életciklus", () => {
   beforeEach(() => {
@@ -16,8 +26,8 @@ describe("createFixtureStoreClient kosár-életciklus", () => {
     expect(initial.cartToken).toMatch(/^fixture-cart-gamer-/);
     expect(initial.nonce).toBe("fixture-nonce-1");
 
-    // Egyszerű termék (olcsóbb mint 25 000 Ft: TitanWeave egérpad 8 990 Ft)
-    const pad = fixtureProducts.find((p) => p.slug.includes("titanweave"))!;
+    // Egyszerű termék (olcsóbb mint 25 000 Ft: Mimik-kincstár matricacsomag 2 990 Ft)
+    const pad = cheapSimple();
     const added = await client.addCartItem(
       { id: pad.id, quantity: 1 },
       { cartToken: initial.cartToken, nonce: initial.nonce },
@@ -30,14 +40,15 @@ describe("createFixtureStoreClient kosár-életciklus", () => {
     const ratesBefore = added.cart.shipping_rates[0]?.shipping_rates ?? [];
     expect(ratesBefore.some((r) => r.method_id === "free_shipping")).toBe(false);
 
-    // Variáció hozzáadása (RunaKard) -> 25 000 Ft fölé lép -> ingyenes szállítás elérhető
-    const variable = fixtureProducts.find((p) => p.type === "variable")!;
+    // Variáció hozzáadása (Trust Issues pulóver) -> 25 000 Ft fölé lép -> ingyenes szállítás elérhető
+    const variable = hoodie();
     const variation = variable.extensions.kg_headless!.variations!.find((v) => v.is_in_stock)!;
+    // Két darab, hogy a 10%-os kupon után is a küszöb fölött maradjon.
     const withVar = await client.addCartItem(
-      { id: variation.id, quantity: 1 },
+      { id: variation.id, quantity: 2 },
       { cartToken: added.cartToken, nonce: added.nonce },
     );
-    expect(withVar.cart.items_count).toBe(2);
+    expect(withVar.cart.items_count).toBe(3);
     expect(withVar.cart.items.find((i) => i.id === variation.id)?.variation.length).toBeGreaterThan(
       0,
     );
@@ -107,7 +118,7 @@ describe("createFixtureStoreClient kosár-életciklus", () => {
 
   it("izolátumváltáskor (resetFixtureCartSessions után) az érvényes snapshot-tokenből visszaállítja a kosár állapotát", async () => {
     const client = createFixtureStoreClient({ brandId: "gamer" });
-    const pad = fixtureProducts.find((p) => p.slug.includes("titanweave"))!;
+    const pad = cheapSimple();
 
     const added = await client.addCartItem({ id: pad.id, quantity: 2 });
     const couponed = await client.applyCoupon(
@@ -140,7 +151,7 @@ describe("createFixtureStoreClient kosár-életciklus", () => {
 
   it("meleg izolátumra visszatérve a frissebb cookie-snapshot felülírja az elavult memóriabeli állapotot, és a sessionId nem szekvenciális", async () => {
     const client = createFixtureStoreClient({ brandId: "retro-gamer" });
-    const pad = fixtureProducts.find((p) => p.slug.includes("titanweave"))!;
+    const pad = cheapSimple();
 
     // 1. izolátum: 1 db termék bekerül (nonce = 2), véletlen hex sessionId-val
     const step1 = await client.addCartItem({ id: pad.id, quantity: 1 });
@@ -166,18 +177,18 @@ describe("createFixtureStoreClient kosár-életciklus", () => {
 
   it("különböző variációs attribútum-választások azonos termék/variáció ID mellett külön kosársort kapnak", async () => {
     const client = createFixtureStoreClient({ brandId: "gamer" });
-    const variable = fixtureProducts.find((p) => p.type === "variable")!;
+    const variable = hoodie();
 
     const first = await client.addCartItem({
       id: variable.id,
       quantity: 1,
-      variation: [{ attribute: "pa_kapcsolo", value: "linearis-red" }],
+      variation: [{ attribute: "pa_szin", value: "fekete" }],
     });
     const second = await client.addCartItem(
       {
         id: variable.id,
         quantity: 1,
-        variation: [{ attribute: "pa_kapcsolo", value: "taktilis-brown" }],
+        variation: [{ attribute: "pa_szin", value: "szenszurke" }],
       },
       { cartToken: first.cartToken, nonce: first.nonce },
     );
@@ -189,5 +200,39 @@ describe("createFixtureStoreClient kosár-életciklus", () => {
     const restored = await client.getCart({ cartToken: second.cartToken, nonce: second.nonce });
     expect(restored.cart.items).toHaveLength(2);
     expect(restored.cart.items[0]?.key).not.toBe(restored.cart.items[1]?.key);
+  });
+
+  it("mediaBaseUrl mellett a termék- és kosárképek a megadott útvonalra mutatnak", async () => {
+    const client = createFixtureStoreClient({
+      brandId: "gamer",
+      mediaBaseUrl: "/brands/gamer/products/",
+    });
+
+    const product = await client.getProductBySlug("trust-issues-polo");
+    expect(product?.images[0]?.src).toBe("/brands/gamer/products/trust-issues-polo-fekete.webp");
+    const variationImage = product?.extensions.kg_headless?.variations?.[0]?.image?.src;
+    expect(variationImage?.startsWith("/brands/gamer/products/")).toBe(true);
+
+    const added = await client.addCartItem({ id: cheapSimple().id, quantity: 1 });
+    expect(added.cart.items[0]?.images[0]?.src).toBe(
+      "/brands/gamer/products/mimik-kincstar-matricacsomag.webp",
+    );
+
+    // A burkolt metódusok egymást `this`-en át hívják: a payOrder a getOrder hibáját adja, nem TypeErrort.
+    await expect(
+      client.payOrder({
+        orderId: 999_999,
+        key: "wc_order_nincs",
+        payment_method: "bacs",
+        billing_address: {},
+        shipping_address: {},
+      } as unknown as Parameters<typeof client.payOrder>[0]),
+    ).rejects.toMatchObject({ code: "CHECKOUT.ORDER_NOT_FOUND" });
+
+    // Opció nélkül a Woo-s cím marad, ahogy a seed feltölti.
+    const raw = await createFixtureStoreClient({ brandId: "gamer" }).getProductBySlug(
+      "trust-issues-polo",
+    );
+    expect(raw?.images[0]?.src.startsWith(FIXTURE_MEDIA_ORIGIN)).toBe(true);
   });
 });

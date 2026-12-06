@@ -8,7 +8,7 @@ test("kosár teljes folyamat: kosárba → mennyiség → kupon → szállítás
   page,
 }) => {
   await page.goto("/termekek");
-  await page.getByRole("button", { name: /TitanWeave XXL.* kosárba tétele/ }).click();
+  await page.getByRole("button", { name: /Mimik-kincstár matricacsomag.* kosárba tétele/ }).click();
 
   const cartButton = page.getByRole("banner").getByRole("button", { name: /^Kosár/ });
   await expect(cartButton).toHaveAccessibleName("Kosár, 1 termék");
@@ -32,7 +32,7 @@ test("kosár teljes folyamat: kosárba → mennyiség → kupon → szállítás
 
   // Mennyiség növelése 1 -> 2
   const initialTotal = await main.getByTestId("cart-total").textContent();
-  await main.getByRole("button", { name: /TitanWeave XXL.*eggyel több/ }).click();
+  await main.getByRole("button", { name: /Mimik-kincstár matricacsomag.*eggyel több/ }).click();
   await expect(main.getByRole("group", { name: "Mennyiség" })).toContainText("2");
   await expect(main.getByTestId("cart-total")).not.toHaveText(initialTotal ?? "");
 
