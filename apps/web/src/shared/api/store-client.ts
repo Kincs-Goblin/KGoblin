@@ -5,11 +5,19 @@ import { createWooClient, type StoreClient } from "@kg/woo-client";
 
 import { serverEnv } from "../config/env";
 
+/**
+ * Fixture módban a termékképek a web saját statikus útvonaláról jönnek (`public/brands/<brand>/products/`), mert
+ * a fixture Woo-s képcíme (`localhost:8080`) az előnézeti Workeren nem érhető el.
+ */
+export function fixtureMediaBaseUrl(brandId: string): string {
+  return `/brands/${brandId}/products/`;
+}
+
 function createLazyFixtureStoreClient(brandId: string): StoreClient {
   let clientPromise: Promise<StoreClient> | undefined;
   const getClient = () => {
     clientPromise ??= import("@kg/woo-client/fixtures").then((mod) =>
-      mod.createFixtureStoreClient({ brandId }),
+      mod.createFixtureStoreClient({ brandId, mediaBaseUrl: fixtureMediaBaseUrl(brandId) }),
     );
     return clientPromise;
   };

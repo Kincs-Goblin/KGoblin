@@ -95,7 +95,7 @@ describe("Meilisearch BFF kliens (KG-50)", () => {
   it("fixture módban (KG_STORE_FIXTURES=1) ékezet-függetlenül keres és faceteket ad", async () => {
     const res = await searchProducts(
       gamerBrand,
-      { q: "billentyuzet", perPage: 5 },
+      { q: "polo", perPage: 5 },
       { env: { KG_STORE_FIXTURES: "1" } },
     );
 

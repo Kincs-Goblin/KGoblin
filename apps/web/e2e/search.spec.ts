@@ -8,7 +8,7 @@ test.describe("Termékkeresés (KG-10)", () => {
       .getByRole("combobox", { name: "Keresés a termékek között" })
       .locator("visible=true")
       .first();
-    await combobox.fill("billentyűzet");
+    await combobox.fill("póló");
 
     const listbox = page.getByRole("listbox", { name: "Keresési javaslatok" });
     await expect(listbox).toBeVisible();
@@ -24,10 +24,10 @@ test.describe("Termékkeresés (KG-10)", () => {
   test("/kereses?q= találati oldal noindex, facetekkel és rendezéssel működik", async ({
     page,
   }) => {
-    await page.goto("/kereses?q=billentyuzet");
+    await page.goto("/kereses?q=matrica");
 
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/i);
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("billentyuzet");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("matrica");
     await expect(page.getByRole("article").first()).toBeVisible();
 
     await page.getByRole("link", { name: "Ár: növekvő" }).click();

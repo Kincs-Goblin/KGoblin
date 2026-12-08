@@ -6,7 +6,6 @@ import { useMemo, useRef, useState } from "react";
 
 import { ProductArt, type ProductImage, type Rarity } from "@/entities/product";
 import { cn } from "@/shared/lib/utils";
-import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 
 import { productPageTexts } from "../config/texts";
@@ -89,45 +88,41 @@ function ProductGalleryBody({
           image={currentImage}
           rarity={rarity}
           priority
+          framed={false}
           sizes="(min-width: 1024px) 50vw, 100vw"
+          className="rounded-[2px]"
         />
 
         {currentImage ? (
-          <Button
+          <button
             type="button"
-            variant="secondary"
-            size="icon-sm"
             aria-label={galleryTexts.openZoom}
             onClick={() => setZoomOpen(true)}
-            className="absolute right-3 bottom-3 border border-bronze/60 bg-background/80 backdrop-blur-xs hover:bg-background"
+            className="kg-orb-btn absolute right-3 bottom-3"
           >
             <ZoomInIcon className="size-4" />
-          </Button>
+          </button>
         ) : null}
 
         {hasMultiple ? (
           <>
-            <Button
+            <button
               type="button"
-              variant="secondary"
-              size="icon-sm"
               aria-label={galleryTexts.prevImage}
               onClick={showPrev}
-              className="absolute top-1/2 left-2 -translate-y-1/2 border border-bronze/60 bg-background/80 backdrop-blur-xs hover:bg-background"
+              className="kg-orb-btn absolute top-1/2 left-3 -translate-y-1/2"
             >
               <ChevronLeftIcon className="size-4" />
-            </Button>
-            <Button
+            </button>
+            <button
               type="button"
-              variant="secondary"
-              size="icon-sm"
               aria-label={galleryTexts.nextImage}
               onClick={showNext}
-              className="absolute top-1/2 right-2 -translate-y-1/2 border border-bronze/60 bg-background/80 backdrop-blur-xs hover:bg-background"
+              className="kg-orb-btn absolute top-1/2 right-3 -translate-y-1/2"
             >
               <ChevronRightIcon className="size-4" />
-            </Button>
-            <span className="absolute bottom-3 left-3 rounded-full border border-bronze/50 bg-background/80 px-2.5 py-0.5 text-xs text-foreground/90 backdrop-blur-xs">
+            </button>
+            <span className="absolute bottom-3 left-3 rounded-[3px] border border-bronze bg-[oklch(0.2_0.03_50/0.85)] px-2.5 py-1 font-heading text-xs leading-none font-bold tracking-[0.14em] text-[oklch(0.87_0.1_85)] tabular-nums">
               {galleryTexts.imageCounter(safeIndex + 1, galleryImages.length)}
             </span>
           </>
@@ -146,10 +141,10 @@ function ProductGalleryBody({
                   aria-label={galleryTexts.selectImage(index + 1)}
                   aria-current={isActive ? "true" : undefined}
                   className={cn(
-                    "relative block size-16 overflow-hidden rounded-lg border transition-colors focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none sm:size-20",
+                    "relative block size-16 overflow-hidden rounded-[3px] border transition-[border-color,opacity] focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none sm:size-20",
                     isActive
-                      ? "border-gold ring-2 ring-gold/40"
-                      : "border-bronze/40 opacity-75 hover:border-gold/70 hover:opacity-100",
+                      ? "border-border outline-1 -outline-offset-4 outline-bronze"
+                      : "border-border/40 opacity-70 hover:border-border hover:opacity-100",
                   )}
                 >
                   <Image src={img.src} alt={img.alt} fill sizes="80px" className="object-cover" />
@@ -181,26 +176,22 @@ function ProductGalleryBody({
               />
               {hasMultiple ? (
                 <>
-                  <Button
+                  <button
                     type="button"
-                    variant="secondary"
-                    size="icon"
                     aria-label={galleryTexts.prevImage}
                     onClick={showPrev}
-                    className="absolute top-1/2 left-3 -translate-y-1/2 border border-bronze/60 bg-background/85"
+                    className="kg-orb-btn absolute top-1/2 left-3 -translate-y-1/2"
                   >
-                    <ChevronLeftIcon />
-                  </Button>
-                  <Button
+                    <ChevronLeftIcon className="size-4" />
+                  </button>
+                  <button
                     type="button"
-                    variant="secondary"
-                    size="icon"
                     aria-label={galleryTexts.nextImage}
                     onClick={showNext}
-                    className="absolute top-1/2 right-3 -translate-y-1/2 border border-bronze/60 bg-background/85"
+                    className="kg-orb-btn absolute top-1/2 right-3 -translate-y-1/2"
                   >
-                    <ChevronRightIcon />
-                  </Button>
+                    <ChevronRightIcon className="size-4" />
+                  </button>
                 </>
               ) : null}
             </div>

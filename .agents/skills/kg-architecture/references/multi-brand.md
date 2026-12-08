@@ -53,6 +53,9 @@ Brandenként egy típusos objektum (Zod-dal validálva build időben):
 - A shadcn komponensek a tokenekre hivatkoznak; brandenkénti eltérés variánsként vagy tokenként, nem
   elágazó kódként.
 - Az arculati színek forrása a brand arculati kézikönyve vagy Figma-változói, nem képernyőkép.
+- A brand saját díszítő grafikái (pl. pergamen, oszlop, hero, lebegő tárgyak) a `theme.assets` mezőben, a fájlok
+  az `apps/web/public/brands/<brand>/` alatt (ADR-0020). Grafika nélkül a felület tisztán tokenekből épül. A
+  grafikák készítése: `kg-brand-design` skill.
 
 ## Új brand bevezetése (checklist)
 

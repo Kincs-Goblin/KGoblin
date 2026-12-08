@@ -1,46 +1,35 @@
 [
   {
-    "id": 18,
-    "name": "Ergonómia és Asztali Kiegészítők",
-    "slug": "ergonomia-es-kiegeszitok",
-    "description": "Prémium XXL egérpadok, monitorállványok, csuklótámaszok és RGB háttérvilágítás.",
+    "id": 101,
+    "name": "Goblin-tanya",
+    "slug": "goblin-tanya",
+    "description": "A goblinok mindennapjai: zsákmányszerzés, túlpakolt hátizsák és egy gyógyító, aki éppen AFK.",
     "parent": 0,
-    "count": 4,
+    "count": 10,
     "image": null,
     "review_count": 0,
-    "permalink": "http://localhost:8080/product-category/ergonomia-es-kiegeszitok/"
+    "permalink": "http://localhost:8080/product-category/goblin-tanya/"
   },
   {
-    "id": 16,
-    "name": "Gamer Perifériák",
-    "slug": "gamer-periferiak",
-    "description": "Mechanikus billentyűzetek, ultrakönnyű esport egerek és stúdiószintű gamer headsetek.",
+    "id": 102,
+    "name": "Mimik-kincstár",
+    "slug": "mimik-kincstar",
+    "description": "Ládák, amelyek visszaharapnak. Mimikek, fizetős győzelem és jogos bizalmatlanság.",
     "parent": 0,
-    "count": 3,
+    "count": 7,
     "image": null,
     "review_count": 0,
-    "permalink": "http://localhost:8080/product-category/gamer-periferiak/"
+    "permalink": "http://localhost:8080/product-category/mimik-kincstar/"
   },
   {
-    "id": 31,
-    "name": "Gyűjtői Kiadások",
-    "slug": "gyujtoi-kiadasok",
-    "description": "Testreszabható kiemelt billentyűzet-változatok és limitált szériás kontrollerek.",
+    "id": 103,
+    "name": "Respawn-pont",
+    "slug": "respawn-pont",
+    "description": "Mentés nélküli kalandok, skill issue és egy bögre mana a következő körhöz.",
     "parent": 0,
-    "count": 2,
+    "count": 10,
     "image": null,
     "review_count": 0,
-    "permalink": "http://localhost:8080/product-category/gyujtoi-kiadasok/"
-  },
-  {
-    "id": 17,
-    "name": "Streaming és Audio",
-    "slug": "streaming-es-audio",
-    "description": "USB/XLR kondenzátor mikrofonok, stream deck vezérlők és webkamerák tartalomgyártóknak.",
-    "parent": 0,
-    "count": 3,
-    "image": null,
-    "review_count": 0,
-    "permalink": "http://localhost:8080/product-category/streaming-es-audio/"
+    "permalink": "http://localhost:8080/product-category/respawn-pont/"
   }
 ]

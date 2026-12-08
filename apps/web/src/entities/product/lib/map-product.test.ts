@@ -41,7 +41,7 @@ describe("mapProduct", () => {
     )!;
     expect(mapProduct(rawLowStock, brand).stockStatus).toBe("low_stock");
 
-    const rawVariable = fixtureProducts.find((p) => p.type === "variable")!;
+    const rawVariable = fixtureProducts.find((p) => p.type === "variable" && p.on_sale)!;
     const variable = mapProduct(rawVariable, brand);
     expect(variable.variations.length).toBeGreaterThan(0);
     expect(variable.attributes.some((a) => a.hasVariations)).toBe(true);

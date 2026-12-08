@@ -15,8 +15,8 @@ type RevealProps = HTMLMotionProps<"div"> & {
 };
 
 /**
- * Finom felúszó belépés. Csak `opacity` és `transform` animálódik; csökkentett mozgásnál a
- * `MotionConfig reducedMotion="user"` a transformot kikapcsolja, az áttűnés marad.
+ * Finom felúszó belépés. Csak `opacity` és `transform` animálódik, a rendszer mozgásbeállításától
+ * függetlenül (ADR-0022).
  */
 export function Reveal({ delay = 0, fade = true, children, ...props }: RevealProps) {
   return (

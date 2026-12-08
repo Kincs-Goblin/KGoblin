@@ -8,6 +8,4 @@ export const applyCouponTexts = {
   appliedHeading: "Alkalmazott kuponok",
   remove: (code: string) => `${code.toUpperCase()} kupon eltávolítása`,
   removeShort: "Eltávolítás",
-  appliedToast: (code: string) => `Kupon alkalmazva: ${code.toUpperCase()}`,
-  removedToast: (code: string) => `Kupon eltávolítva: ${code.toUpperCase()}`,
 } as const;

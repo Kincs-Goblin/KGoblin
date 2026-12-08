@@ -46,6 +46,8 @@ function mockNonEmptyCart(paymentMethods: string[]) {
     loading: false,
     mutating: false,
     pendingKeys: new Set(),
+    lastAdded: null,
+    dismissAdded: vi.fn(),
     refreshCart: vi.fn(),
     addItem: vi.fn(),
     updateItemQuantity: vi.fn(),

@@ -4,7 +4,7 @@ import { MinusIcon, PlusIcon, ShoppingBagIcon, Trash2Icon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
-import { MAX_QUANTITY_PER_LINE, useCart } from "@/entities/cart";
+import { CartItemThumb, MAX_QUANTITY_PER_LINE, useCart } from "@/entities/cart";
 import { CouponForm } from "@/features/apply-coupon";
 import { ShippingSelector } from "@/features/select-shipping";
 import { routes } from "@/shared/config";
@@ -83,28 +83,32 @@ export function CartPageContent({ locale }: { locale: string }) {
               return (
                 <li key={item.key} className="surface-wood rounded-xl border border-bronze/40 p-4">
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="min-w-0 flex-1">
-                      {item.slug ? (
-                        <Link
-                          href={routes.product(item.slug)}
-                          className="font-heading text-base font-semibold text-foreground hover:text-gold"
-                        >
-                          {item.name}
-                        </Link>
-                      ) : (
-                        <span className="font-heading text-base font-semibold text-foreground">
-                          {item.name}
-                        </span>
-                      )}
-                      {variantLabel ? (
-                        <p className="mt-1 text-sm text-muted-foreground">{variantLabel}</p>
-                      ) : null}
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {cartPageTexts.unitPrice}:{" "}
-                        <span className="tabular-nums">{formatMoney(item.unitPrice, locale)}</span>
-                      </p>
+                    <div className="flex min-w-0 flex-1 items-start gap-4">
+                      <CartItemThumb image={item.image} size={80} className="max-sm:size-16!" />
+                      <div className="min-w-0 flex-1">
+                        {item.slug ? (
+                          <Link
+                            href={routes.product(item.slug)}
+                            className="font-heading text-base font-semibold text-foreground hover:text-gold"
+                          >
+                            {item.name}
+                          </Link>
+                        ) : (
+                          <span className="font-heading text-base font-semibold text-foreground">
+                            {item.name}
+                          </span>
+                        )}
+                        {variantLabel ? (
+                          <p className="mt-1 text-sm text-muted-foreground">{variantLabel}</p>
+                        ) : null}
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {cartPageTexts.unitPrice}:{" "}
+                          <span className="tabular-nums">
+                            {formatMoney(item.unitPrice, locale)}
+                          </span>
+                        </p>
+                      </div>
                     </div>
-
                     <div className="flex items-center justify-between gap-4 sm:justify-end">
                       <div
                         className="flex items-center gap-1"

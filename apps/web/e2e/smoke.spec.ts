@@ -16,7 +16,8 @@ test("a főoldal a brand témájával és fejlécével jelenik meg", async ({ pa
   const background = await page.evaluate(() =>
     getComputedStyle(document.documentElement).getPropertyValue("--background").trim(),
   );
-  expect(background).toBe("oklch(0.19 0.025 50)");
+  // A gamer brand „Tekercs” témájának pergamen-alapja (packages/brand-config/src/brands/gamer.ts).
+  expect(background).toBe("oklch(0.9 0.04 85)");
   // A stíluslap is betöltött (nem csak az inline tokenek): a body háttere nem átlátszó.
   const bodyBackground = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(bodyBackground).not.toBe("rgba(0, 0, 0, 0)");
@@ -51,17 +52,29 @@ test("ismeretlen hostra nincs alapértelmezett brand", async ({ request }) => {
   expect(await response.text()).toBe("BRAND.UNKNOWN_HOST");
 });
 
-test.describe("csökkentett mozgás", () => {
+// ADR-0022: az animációk a rendszer „csökkentett mozgás” beállításától függetlenül futnak.
+test.describe("csökkentett mozgású rendszeren is animál", () => {
   test.use({ reducedMotion: "reduce" });
 
-  test("csökkentett mozgásnál a hero teljesen látható és nem marad eltolva", async ({
+  test("a lebegő tárgyak, a hero és a szikrák mozognak, a hero végül teljesen látható", async ({
     page,
   }, testInfo) => {
     await page.goto("/");
+
+    await expect(page.locator(".kg-relic-bob").first()).toHaveCSS("animation-name", "kg-bob");
+    await expect(page.locator(".kg-word").first()).toHaveCSS("animation-name", "kg-word-in");
+    await expect(page.locator(".kg-sigil-spin").first()).toHaveCSS("animation-name", "kg-spin");
+
+    // A felszálló parazsak csak 700px felett jelennek meg (mobilon szándékosan nincs).
+    const embers = page.locator(".kg-ember");
+    if ((page.viewportSize()?.width ?? 0) >= 700) {
+      await expect(embers.first()).toHaveCSS("animation-name", "kg-ember");
+    } else {
+      await expect(embers).toHaveCount(0);
+    }
+
     const hero = page.getByRole("heading", { level: 1 }).locator("..");
     await expect(hero).toHaveCSS("opacity", "1");
-    // A végállapotot nézi (opacity 1, nincs maradék eltolás); a mozgás hiányát a MotionConfig
-    // reducedMotion="user" adja, ezt a felvételen/screenshoton ellenőrizzük, nem itt.
     await expect(hero).toHaveCSS("transform", "none");
     if (takeShots) {
       await page.screenshot({

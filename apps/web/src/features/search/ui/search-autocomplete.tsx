@@ -204,7 +204,7 @@ export function SearchAutocomplete({ locale, className }: SearchAutocompleteProp
           aria-label={searchFeatureTexts.label}
           placeholder={searchFeatureTexts.placeholder}
           autoComplete="off"
-          className="h-10 bg-surface-wood-dark/70 pr-9 pl-9"
+          className="h-10 pr-9 pl-9"
         />
         {query ? (
           <button

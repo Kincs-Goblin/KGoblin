@@ -10,6 +10,7 @@ export {
   pricingDefaults,
   pricingSchema,
   supplierSyncSchema,
+  themeAssetsSchema,
   themeSchema,
 } from "./schema";
 export type {
@@ -18,6 +19,7 @@ export type {
   BrandPricing,
   BrandSupplierSync,
   BrandTheme,
+  BrandThemeAssets,
   ColorTokenName,
   EmailPalette,
   FontKey,
@@ -218,5 +220,15 @@ export function themeToCssVars(theme: BrandTheme): Record<`--${string}`, string>
   vars["--radius"] = theme.radius;
   vars["--shadow-card"] = theme.shadows.card;
   vars["--shadow-glow"] = theme.shadows.glow;
+  // A grafikák útvonalát a séma szűkre fogja (/brands/<brand>/…), így biztonságosan mehet `url()`-be.
+  const assets = theme.assets;
+  if (assets) {
+    vars["--asset-parchment"] = `url("${assets.parchment}")`;
+    vars["--asset-roll"] = `url("${assets.rollPaper}")`;
+    vars["--asset-pillar-cap"] = `url("${assets.pillar.cap}")`;
+    vars["--asset-pillar-shaft"] = `url("${assets.pillar.shaft}")`;
+    vars["--asset-pillar-base"] = `url("${assets.pillar.base}")`;
+    vars["--asset-divider"] = `url("${assets.divider}")`;
+  }
   return vars;
 }

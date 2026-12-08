@@ -254,7 +254,7 @@ function FilterSections({
                   onClick={onNavigate}
                 >
                   <span>{term.name}</span>
-                  <span className="text-xs opacity-75">({term.count})</span>
+                  <span className="text-xs">({term.count})</span>
                 </FilterChip>
               );
             })}

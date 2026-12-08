@@ -9,7 +9,7 @@ export function ErrorState({ code, title }: { code: ErrorCode; title: string }) 
       <TriangleAlertIcon aria-hidden="true" className="mx-auto size-10 text-gold" />
       <h2 className="mt-4 font-heading text-xl text-gold">{title}</h2>
       <p className="mt-2 text-muted-foreground">{errorCatalog[code].message}</p>
-      <p className="mt-3 font-mono text-xs text-muted-foreground/70">{code}</p>
+      <p className="mt-3 text-sm text-muted-foreground tabular-nums">{code}</p>
     </div>
   );
 }

@@ -52,13 +52,9 @@ export function AddToCartButton({
     });
     setSubmitting(false);
 
+    // Sikernél a fejléc kosárgombja alatt nyíló „Kosárba tettük” panel jelez (widgets/cart-drawer).
     if (result.ok) {
       setAdded(true);
-      toast.success(
-        addToCartTexts.toast(
-          product.variantLabel ? `${product.name} (${product.variantLabel})` : product.name,
-        ),
-      );
     } else {
       toast.error(result.message);
     }

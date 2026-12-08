@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 
 import {
   ProductPrice,
+  productTexts,
   RarityBadge,
   StockLabel,
   type Product,
@@ -13,6 +14,7 @@ import {
 } from "@/entities/product";
 import { AddToCartButton } from "@/features/add-to-cart";
 import { cn } from "@/shared/lib/utils";
+import { ScrollDivider, SectionHeading } from "@/shared/ui/ornament";
 
 import { productPageTexts } from "../config/texts";
 import { ProductGallery } from "./product-gallery";
@@ -260,25 +262,52 @@ export function ProductDetails({ product }: { product: Product }) {
         .join(", ") || undefined
     : undefined;
 
+  const category = product.categories[0]?.name;
+  const hasSpecs = specAttributes.length > 0;
+  const hasDescription = product.description.length > 0;
+
   return (
     <>
       <div className="mt-6 grid gap-8 lg:grid-cols-2 lg:gap-12">
-        <div className="frame-gold rounded-2xl p-3">
-          <ProductGallery
-            images={product.images}
-            rarity={product.rarity}
-            productName={product.name}
-            activeImage={activeVariation?.image ?? null}
-          />
+        <div className="relative self-start">
+          {product.rarity === "legendary" ? (
+            <>
+              <span aria-hidden="true" className="kg-item-aura" />
+              <span aria-hidden="true" className="kg-item-orbit" data-glow="">
+                <i />
+              </span>
+              <span aria-hidden="true" className="kg-item-orbit">
+                <i />
+              </span>
+            </>
+          ) : null}
+          <div data-rarity={product.rarity} className="kg-item p-3 sm:p-4">
+            <ProductGallery
+              images={product.images}
+              rarity={product.rarity}
+              productName={product.name}
+              activeImage={activeVariation?.image ?? null}
+            />
+          </div>
         </div>
 
         <div className="flex flex-col gap-5">
-          <RarityBadge rarity={product.rarity} className="self-start" />
-          <h1 className="text-engraved text-3xl font-bold text-balance sm:text-4xl">
-            {product.name}
-          </h1>
+          <div className="grid justify-items-start gap-3">
+            <RarityBadge rarity={product.rarity} />
+            <h1 className="text-engraved text-3xl font-bold text-balance sm:text-4xl">
+              {product.name}
+            </h1>
+            <p className="text-lg text-muted-foreground italic">
+              {productTexts.itemKind(productTexts.rarity[product.rarity], category)}
+            </p>
+          </div>
+          <span
+            aria-hidden="true"
+            className="h-0.5 bg-linear-to-r from-transparent via-(--rarity) to-transparent"
+            style={{ "--rarity": `var(--rarity-${product.rarity})` } as React.CSSProperties}
+          />
           {product.summary.length > 0 ? (
-            <div className="space-y-2 text-foreground/85">
+            <div className="space-y-2 text-foreground">
               {product.summary.map((paragraph) => (
                 <p key={paragraph}>{paragraph}</p>
               ))}
@@ -289,13 +318,13 @@ export function ProductDetails({ product }: { product: Product }) {
             <div
               role="group"
               aria-label={productPageTexts.variantGroupLabel}
-              className="surface-wood flex flex-col gap-4 rounded-xl border border-bronze/40 p-4"
+              className="kg-panel flex flex-col gap-4 p-4 sm:p-5"
             >
               {variationAttributes.map((attr, attrIndex) => {
                 const attrKey = getAttributeKey(attr);
                 return (
                   <div key={attrKey} className="flex flex-col gap-2">
-                    <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                    <span className="font-heading text-xs font-bold tracking-[0.12em] text-muted-foreground uppercase">
                       {attr.name}
                     </span>
                     <div className="flex flex-wrap gap-2">
@@ -310,14 +339,7 @@ export function ProductDetails({ product }: { product: Product }) {
                             aria-pressed={isSelected}
                             title={!enabled ? productPageTexts.unavailableCombination : undefined}
                             onClick={() => handleSelectTerm(attrIndex, attr, term.slug)}
-                            className={cn(
-                              "rounded-lg border px-3 py-1.5 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none",
-                              isSelected
-                                ? "border-gold bg-gold font-medium text-gold-foreground"
-                                : enabled
-                                  ? "border-bronze/60 text-foreground/90 hover:border-gold hover:text-gold"
-                                  : "cursor-not-allowed border-border/30 text-muted-foreground/45 line-through",
-                            )}
+                            className="kg-chip"
                           >
                             {term.name}
                           </button>
@@ -330,7 +352,7 @@ export function ProductDetails({ product }: { product: Product }) {
             </div>
           ) : null}
 
-          <div className="surface-wood flex flex-col gap-4 rounded-xl border border-bronze/40 p-5">
+          <div data-rarity={product.rarity} className="kg-item gap-4 p-5 sm:p-6">
             <ProductPrice price={activePrice} size="lg" locale={product.locale} />
             <StockLabel
               stockStatus={activeStockStatus}
@@ -363,37 +385,41 @@ export function ProductDetails({ product }: { product: Product }) {
         </div>
       </div>
 
-      {specAttributes.length > 0 ? (
-        <section className="mt-10 max-w-3xl">
-          <h2 className="text-engraved text-xl font-bold">{productPageTexts.specsHeading}</h2>
-          <dl className="surface-wood mt-3 divide-y divide-border/40 rounded-xl border border-bronze/40">
-            {specAttributes.map((attr) => (
-              <div
-                key={attr.taxonomy || attr.name}
-                className="flex justify-between gap-4 px-4 py-2.5 text-sm"
-              >
-                <dt className="text-muted-foreground">{attr.name}</dt>
-                <dd className="text-right font-medium text-foreground">
-                  {attr.terms.map((t) => t.name).join(", ")}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      ) : null}
+      {hasSpecs || hasDescription ? <ScrollDivider className="mx-auto mt-14 max-w-xl" /> : null}
 
-      {product.description.length > 0 ? (
-        <section className="mt-12 max-w-3xl">
-          <h2 className="text-engraved text-2xl font-bold">
-            {productPageTexts.descriptionHeading}
-          </h2>
-          <div className="mt-4 space-y-3 text-foreground/85">
-            {product.description.map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
-            ))}
-          </div>
-        </section>
-      ) : null}
+      <div
+        className={cn(
+          "mt-6 grid gap-12",
+          hasSpecs && hasDescription && "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]",
+        )}
+      >
+        {hasDescription ? (
+          <section aria-labelledby="leiras" className="grid content-start gap-6">
+            <SectionHeading id="leiras">{productPageTexts.descriptionHeading}</SectionHeading>
+            <div className="max-w-[68ch] space-y-3 text-foreground">
+              {product.description.map((paragraph) => (
+                <p key={paragraph}>{paragraph}</p>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
+        {hasSpecs ? (
+          <section aria-labelledby="tulajdonsagok" className="grid content-start gap-6">
+            <SectionHeading id="tulajdonsagok">{productPageTexts.specsHeading}</SectionHeading>
+            <dl className="kg-ledger">
+              {specAttributes.map((attr) => (
+                <div key={attr.taxonomy || attr.name}>
+                  <dt>{attr.name}</dt>
+                  <dd className="text-right text-foreground">
+                    {attr.terms.map((t) => t.name).join(", ")}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ) : null}
+      </div>
     </>
   );
 }

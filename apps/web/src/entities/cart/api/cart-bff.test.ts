@@ -120,7 +120,7 @@ describe("Cart BFF route handlerek", () => {
       isSecure: true,
     };
 
-    const pad = fixtureProducts.find((p) => p.slug.includes("titanweave"))!;
+    const pad = fixtureProducts.find((p) => p.slug === "mimik-kincstar-matricacsomag")!;
     const firstAddRes = await handleCartAddItem(
       makeRequest("/api/cart/items", {
         method: "POST",
@@ -287,7 +287,7 @@ describe("Cart BFF route handlerek", () => {
       rateLimit: { maxRequests: 2, windowMs: 10_000 },
     };
 
-    const pad = fixtureProducts.find((p) => p.slug.includes("titanweave"))!;
+    const pad = fixtureProducts.find((p) => p.slug === "mimik-kincstar-matricacsomag")!;
     const r1 = await handleCartAddItem(
       makeRequest("/api/cart/items", {
         method: "POST",
@@ -425,7 +425,7 @@ describe("Cart BFF route handlerek", () => {
       getStoreClient: (brand) => clients[brand.id]!,
     };
 
-    const pad = fixtureProducts.find((p) => p.slug.includes("titanweave"))!;
+    const pad = fixtureProducts.find((p) => p.slug === "mimik-kincstar-matricacsomag")!;
 
     // 1. Gamer host kosárba tesz -> kg_gamer_cart cookie
     const gamerRes = await handleCartAddItem(
@@ -482,7 +482,7 @@ describe("Cart BFF route handlerek", () => {
       getStoreClient: () => ({ ...base, getCart: getCartSpy }),
     };
 
-    const pad = fixtureProducts.find((p) => p.slug.includes("titanweave"))!;
+    const pad = fixtureProducts.find((p) => p.slug === "mimik-kincstar-matricacsomag")!;
     const addRes = await handleCartAddItem(
       makeRequest("/api/cart/items", {
         method: "POST",
@@ -623,7 +623,7 @@ describe("Cart BFF route handlerek", () => {
         return keys.length > 1 ? { allowed: false, retryAfterSeconds: 42 } : { allowed: true };
       },
     };
-    const pad = fixtureProducts.find((p) => p.slug.includes("titanweave"))!;
+    const pad = fixtureProducts.find((p) => p.slug === "mimik-kincstar-matricacsomag")!;
 
     const addRes = await handleCartAddItem(
       makeRequest("/api/cart/items", {
@@ -678,7 +678,7 @@ describe("Cart BFF route handlerek", () => {
       getStoreClient: (brand) => createFixtureStoreClient({ brandId: brand.id }),
       rateLimit: { maxRequests: 1, windowMs: 60_000 },
     };
-    const pad = fixtureProducts.find((p) => p.slug.includes("titanweave"))!;
+    const pad = fixtureProducts.find((p) => p.slug === "mimik-kincstar-matricacsomag")!;
     const add = () =>
       handleCartAddItem(
         makeRequest("/api/cart/items", {
@@ -777,7 +777,7 @@ describe("Cart BFF route handlerek", () => {
       getStoreClient: (brand) => createFixtureStoreClient({ brandId: brand.id }),
       rateLimit: { maxRequests: 1, windowMs: 60_000 },
     };
-    const pad = fixtureProducts.find((p) => p.slug.includes("titanweave"))!;
+    const pad = fixtureProducts.find((p) => p.slug === "mimik-kincstar-matricacsomag")!;
     const add = (forwardedFor: string) =>
       handleCartAddItem(
         makeRequest("/api/cart/items", {
@@ -802,7 +802,7 @@ describe("Cart BFF route handlerek", () => {
     const base = createFixtureStoreClient({ brandId: "gamer" });
     const addSpy = vi.fn(base.addCartItem);
     const deps: CartBffDeps = { getStoreClient: () => ({ ...base, addCartItem: addSpy }) };
-    const pad = fixtureProducts.find((p) => p.slug.includes("titanweave"))!;
+    const pad = fixtureProducts.find((p) => p.slug === "mimik-kincstar-matricacsomag")!;
 
     for (const origin of [null, "https://evil.example.test", "not a url"]) {
       const res = await handleCartAddItem(
@@ -824,7 +824,7 @@ describe("Cart BFF route handlerek", () => {
     const deps: CartBffDeps = {
       getStoreClient: (brand) => createFixtureStoreClient({ brandId: brand.id }),
     };
-    const pad = fixtureProducts.find((p) => p.slug.includes("titanweave"))!;
+    const pad = fixtureProducts.find((p) => p.slug === "mimik-kincstar-matricacsomag")!;
     const add = (contentType: string) =>
       handleCartAddItem(
         makeRequest("/api/cart/items", {

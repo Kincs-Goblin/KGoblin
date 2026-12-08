@@ -17,4 +17,10 @@ export const cartDrawerTexts = {
   viewCart: "Kosár megtekintése",
   checkout: "Tovább a pénztárhoz",
   continue: "Vásárlás folytatása",
+  addedTitle: "Kosárba tettük",
+  addedClose: "Értesítés bezárása",
+  addedQuantity: (quantity: number) => `${quantity} db`,
+  addedViewCart: "Kosár",
+  addedViewCartLabel: "Kosár megtekintése",
+  addedCheckout: "Pénztár",
 } as const;

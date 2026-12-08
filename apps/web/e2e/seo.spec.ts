@@ -2,8 +2,8 @@ import { brands, getBrandCanonicalOrigin } from "@kg/brand-config";
 import { expect, test, type APIRequestContext } from "@playwright/test";
 
 const GAMER_ORIGIN = getBrandCanonicalOrigin(brands[0]!);
-const SAMPLE_PRODUCT_SLUG = "runakard-tkl-pro-vezetek-nelkuli-billentyuzet";
-const OLD_PRODUCT_SLUG = "runakard-tkl-regi";
+const SAMPLE_PRODUCT_SLUG = "trust-issues-polo";
+const OLD_PRODUCT_SLUG = "trust-issues-mimic-polo";
 
 /**
  * Windowson a Node.js `request` API nem oldja fel a `*.localhost` aldomaint DNS-ből,
@@ -72,7 +72,7 @@ test("szűrt katalógus canonicalja a szűretlen lista, keresés noindex", async
     );
   expect(jsonLdTypes).toContain("BreadcrumbList");
 
-  await page.goto("/termekek?q=billentyuzet");
+  await page.goto("/termekek?q=polo");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/i);
 });
 

@@ -25,9 +25,7 @@ export function CatalogPagination({ basePath, query, totalPages }: CatalogPagina
       aria-label={paginationTexts.paginationLabel}
       className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border/50 pt-6"
     >
-      <p className="text-sm text-muted-foreground">
-        {paginationTexts.pageInfo(currentPage, totalPages)}
-      </p>
+      <p className="text-sm text-foreground">{paginationTexts.pageInfo(currentPage, totalPages)}</p>
 
       <div className="flex items-center gap-1.5">
         {currentPage > 1 ? (
@@ -41,7 +39,7 @@ export function CatalogPagination({ basePath, query, totalPages }: CatalogPagina
         ) : (
           <span
             aria-disabled="true"
-            className="inline-flex h-9 items-center gap-1 rounded-lg border border-border/40 px-3 text-sm text-muted-foreground/50"
+            className="inline-flex h-9 items-center gap-1 rounded-lg border border-border/30 px-3 text-sm text-muted-foreground"
           >
             <ChevronLeftIcon className="size-4" aria-hidden="true" />
             {paginationTexts.prevPage}
@@ -80,7 +78,7 @@ export function CatalogPagination({ basePath, query, totalPages }: CatalogPagina
         ) : (
           <span
             aria-disabled="true"
-            className="inline-flex h-9 items-center gap-1 rounded-lg border border-border/40 px-3 text-sm text-muted-foreground/50"
+            className="inline-flex h-9 items-center gap-1 rounded-lg border border-border/30 px-3 text-sm text-muted-foreground"
           >
             {paginationTexts.nextPage}
             <ChevronRightIcon className="size-4" aria-hidden="true" />

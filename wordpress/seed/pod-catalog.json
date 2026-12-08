@@ -1,0 +1,219 @@
+{
+  "$comment": "A gamer brand POD teszt-katalógusa (docs/brand/pod-teszt-katalogus.md). Ebből dolgozik a seed-brand.php és a woo-client fixture-generátora (pnpm --filter @kg/woo-client fixtures:generate). A képfájlok: apps/web/public/brands/gamer/products/.",
+  "mediaPath": "kg-seed/pod",
+  "collections": [
+    {
+      "slug": "goblin-tanya",
+      "name": "Goblin-tanya",
+      "description": "A goblinok mindennapjai: zsákmányszerzés, túlpakolt hátizsák és egy gyógyító, aki éppen AFK."
+    },
+    {
+      "slug": "mimik-kincstar",
+      "name": "Mimik-kincstár",
+      "description": "Ládák, amelyek visszaharapnak. Mimikek, fizetős győzelem és jogos bizalmatlanság."
+    },
+    {
+      "slug": "respawn-pont",
+      "name": "Respawn-pont",
+      "description": "Mentés nélküli kalandok, skill issue és egy bögre mana a következő körhöz."
+    }
+  ],
+  "attributes": {
+    "tipus": {
+      "name": "Típus",
+      "terms": { "polo": "Póló", "pulover": "Kapucnis pulóver", "matrica": "Matrica" }
+    },
+    "szin": {
+      "name": "Szín",
+      "terms": { "fekete": "Fekete", "szenszurke": "Szénszürke", "tortfeher": "Törtfehér", "feher": "Fehér" }
+    },
+    "meret": {
+      "name": "Méret",
+      "terms": { "s": "S", "m": "M", "l": "L", "xl": "XL", "2xl": "2XL" }
+    },
+    "matricameret": {
+      "name": "Matricaméret",
+      "terms": { "7-5-cm": "7,5 cm", "10-cm": "10 cm", "15-cm": "15 cm" }
+    }
+  },
+  "colorCodes": { "fekete": "BLK", "szenszurke": "CHR", "tortfeher": "NAT", "feher": "WHT" },
+  "types": {
+    "polo": {
+      "nameSuffix": "póló",
+      "code": "TEE",
+      "price": 12990,
+      "colors": ["fekete", "szenszurke", "tortfeher"],
+      "sizes": ["s", "m", "l", "xl", "2xl"],
+      "deliveryTime": "5–8 munkanap",
+      "stock": 40,
+      "shortDescription": "Unisex póló, elöl nagy méretű {title} nyomattal.",
+      "description": [
+        "{story}",
+        "Vastag, 100% pamut unisex póló, elöl közvetlen textilnyomással (DTG). Minden darab a rendelésed után, neked készül.",
+        "Kifordítva, 30 °C-on mosd, és ne vasald a nyomatot."
+      ]
+    },
+    "pulover": {
+      "nameSuffix": "kapucnis pulóver",
+      "code": "HOOD",
+      "price": 22990,
+      "colors": ["fekete", "szenszurke", "feher"],
+      "sizes": ["s", "m", "l", "xl", "2xl"],
+      "deliveryTime": "5–8 munkanap",
+      "stock": 25,
+      "shortDescription": "Kenguruzsebes kapucnis pulóver, a hátán nagy {title} nyomattal.",
+      "description": [
+        "{story}",
+        "Puha, bolyhozott belsejű pamut-poliészter kapucnis pulóver kenguruzsebbel. A minta a háton van, a rendelésed után nyomtatjuk.",
+        "Kifordítva, 30 °C-on mosd, és ne vasald a nyomatot."
+      ]
+    },
+    "matrica": {
+      "nameSuffix": "matrica",
+      "code": "STK",
+      "sizes": { "7-5-cm": 1490, "10-cm": 1990, "15-cm": 2990 },
+      "sizeCodes": { "7-5-cm": "75", "10-cm": "100", "15-cm": "150" },
+      "deliveryTime": "3–5 munkanap",
+      "stock": 120,
+      "shortDescription": "Vízálló vinyl die-cut matrica a {title} mintával.",
+      "description": [
+        "{story}",
+        "Vízálló, UV-álló vinyl matrica, a minta körvonala mentén kivágva. Laptopra, kulacsra, kockatartó dobozra.",
+        "Három méretben: 7,5, 10 és 15 cm (a hosszabbik oldal)."
+      ]
+    }
+  },
+  "designs": [
+    {
+      "slug": "loot-goblin",
+      "code": "LOOT",
+      "title": "Loot Goblin",
+      "collection": "goblin-tanya",
+      "rarity": "legendas",
+      "story": "A goblin, aki minden ládát kinyit, és semmit nem hagy a földön. Ha zsákmány van, ő már ott van.",
+      "featured": ["polo"],
+      "overrides": { "polo": { "missing": [["tortfeher", "2xl"]] } }
+    },
+    {
+      "slug": "trust-issues",
+      "code": "TRUST",
+      "title": "Trust Issues",
+      "collection": "mimik-kincstar",
+      "rarity": "epikus",
+      "story": "Minden láda gyanús. Ez különösen, mert éppen a nyelvét nyújtja feléd.",
+      "featured": ["polo"],
+      "overrides": {
+        "polo": { "outOfStock": [["tortfeher", "2xl"]], "oldSlugs": ["trust-issues-mimic-polo"] },
+        "pulover": { "lowStock": { "fekete|xl": 2 } }
+      }
+    },
+    {
+      "slug": "out-of-mana",
+      "code": "MANA",
+      "title": "Out of Mana",
+      "collection": "goblin-tanya",
+      "rarity": "epikus",
+      "story": "A gyógyító elaludt a billentyűzeten, a manacsík nullán áll. A csapat még nem tudja.",
+      "featured": ["polo"],
+      "overrides": { "polo": { "sale": { "price": 10990, "lowest30": 11990 } } }
+    },
+    {
+      "slug": "pay-to-win",
+      "code": "P2W",
+      "title": "Pay to Win",
+      "collection": "mimik-kincstar",
+      "rarity": "ritka",
+      "story": "Dobj be egy aranyat, és talán nem harap. Talán.",
+      "featured": ["matrica"],
+      "overrides": { "pulover": { "backorder": true, "deliveryTime": "Előrendelhető – várhatóan 10–14 munkanap" } }
+    },
+    {
+      "slug": "over-encumbered",
+      "code": "OVER",
+      "title": "Over Encumbered",
+      "collection": "goblin-tanya",
+      "rarity": "ritka",
+      "story": "A hátizsák nehezebb, mint a goblin. A kincset ettől még nem hagyjuk ott.",
+      "featured": ["pulover"],
+      "overrides": {}
+    },
+    {
+      "slug": "no-autosave",
+      "code": "SAVE",
+      "title": "No Autosave",
+      "collection": "respawn-pont",
+      "rarity": "ritka",
+      "story": "Három óra grind, egy rossz lépés, és nincs mentés. A tábortűz már csak emlékeztet.",
+      "featured": [],
+      "overrides": { "matrica": { "soldOut": true, "noImage": true } }
+    },
+    {
+      "slug": "skill-issue",
+      "code": "SKILL",
+      "title": "Skill Issue",
+      "collection": "respawn-pont",
+      "rarity": "gyakori",
+      "story": "Nem a kontroller volt. Nem a lag volt. Tudjuk.",
+      "featured": [],
+      "overrides": { "matrica": { "saleSizes": { "15-cm": { "price": 2490, "lowest30": 2690 } } } }
+    },
+    {
+      "slug": "recharging-mana",
+      "code": "RECH",
+      "title": "Recharging Mana",
+      "collection": "respawn-pont",
+      "rarity": "gyakori",
+      "story": "Egy bögre gőzölgő mana, aztán vissza a dungeonba.",
+      "featured": [],
+      "overrides": {}
+    }
+  ],
+  "packs": [
+    {
+      "slug": "goblin-tanya-matricacsomag",
+      "code": "PACK-GOB",
+      "name": "Goblin-tanya matricacsomag (3 db)",
+      "collection": "goblin-tanya",
+      "rarity": "ritka",
+      "price": 4490,
+      "sale": { "price": 3990, "lowest30": 4190 },
+      "stock": 60,
+      "featured": true,
+      "shortDescription": "A Loot Goblin, az Over Encumbered és az Out of Mana matrica egy csomagban.",
+      "description": [
+        "A Goblin-tanya kollekció három matricája egy csomagban, 10 cm-es méretben.",
+        "Vízálló, UV-álló vinyl matricák, a minta körvonala mentén kivágva."
+      ]
+    },
+    {
+      "slug": "mimik-kincstar-matricacsomag",
+      "code": "PACK-MIM",
+      "name": "Mimik-kincstár matricacsomag (2 db)",
+      "collection": "mimik-kincstar",
+      "rarity": "ritka",
+      "price": 2990,
+      "stock": 60,
+      "featured": false,
+      "shortDescription": "A Trust Issues és a Pay to Win matrica egy csomagban.",
+      "description": [
+        "A Mimik-kincstár kollekció két matricája egy csomagban, 10 cm-es méretben.",
+        "Vízálló, UV-álló vinyl matricák, a minta körvonala mentén kivágva."
+      ]
+    },
+    {
+      "slug": "respawn-pont-matricacsomag",
+      "code": "PACK-RSP",
+      "name": "Respawn-pont matricacsomag (3 db)",
+      "collection": "respawn-pont",
+      "rarity": "ritka",
+      "price": 4490,
+      "stock": 2,
+      "featured": false,
+      "shortDescription": "A No Autosave, a Skill Issue és a Recharging Mana matrica egy csomagban.",
+      "description": [
+        "A Respawn-pont kollekció három matricája egy csomagban, 10 cm-es méretben.",
+        "Vízálló, UV-álló vinyl matricák, a minta körvonala mentén kivágva."
+      ]
+    }
+  ]
+}

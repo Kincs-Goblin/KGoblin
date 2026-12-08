@@ -79,6 +79,8 @@ describe("proxy", () => {
     expect(matches("/_next/static/chunks/main.js")).toBe(false);
     expect(matches("/_next/image")).toBe(false);
     expect(matches("/favicon.ico")).toBe(false);
+    expect(matches("/brands/gamer/scroll/hero.webp")).toBe(false);
+    expect(matches("/brandsale")).toBe(true);
   });
 
   it("átírja a /robots.txt és /sitemap.xml kéréseket a brand útvonalára", () => {
