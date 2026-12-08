@@ -90,6 +90,14 @@ class WP_REST_Request {
 	}
 }
 
+class WC_Shipping_Rate {
+	public function __construct( private string $method_id ) {}
+
+	public function get_method_id(): string {
+		return $this->method_id;
+	}
+}
+
 // A `woocommerce_get_checkout_order_received_url` filter típusa miatt kell egy minimális rendelés-stub.
 class WC_Order {
 	private array $meta = array();
@@ -392,6 +400,33 @@ $repay_order = new WC_Order(
 	new WP_REST_Request( 'POST', '/wc/store/v1/checkout/42', array() )
 );
 assert_same( 'Minta Kft.', $repay_order->get_meta( '_billing_company_name', true ), 'Repay megőrzi a mentett cégnevet' );
+
+echo "\n=== Szállítási módok ingyenes házhozszállításnál ===\n";
+$init_plugin = kg_test_hook( 'plugins_loaded' );
+$init_plugin();
+$package_rates = $kg_test_hooks['woocommerce_package_rates'][0] ?? null;
+assert_same( true, is_callable( $package_rates ), 'Szállítási díjak Woo-szűrője regisztrálva' );
+
+if ( is_callable( $package_rates ) ) {
+	$flat_rate     = new WC_Shipping_Rate( 'flat_rate' );
+	$pickup_rate   = new WC_Shipping_Rate( 'local_pickup' );
+	$free_rate     = new WC_Shipping_Rate( 'free_shipping' );
+	$express_rate  = new WC_Shipping_Rate( 'express' );
+	$without_free  = array(
+		'flat_rate:1'    => $flat_rate,
+		'local_pickup:2' => $pickup_rate,
+		'express:4'      => $express_rate,
+	);
+	$free_shipping = array( 'free_shipping:3' => $free_rate );
+
+	assert_same( array(), $package_rates( array() ), 'Üres csomaghoz nincs szállítási mód' );
+	assert_same( $without_free, $package_rates( $without_free ), 'Ingyenes mód nélkül a kínálat változatlan' );
+	assert_same(
+		$free_shipping + array( 'local_pickup:2' => $pickup_rate, 'express:4' => $express_rate ),
+		$package_rates( $without_free + $free_shipping ),
+		'Az ingyenes mód az első, a fizetős futár eltűnik, az átvétel és az egyéb mód megmarad'
+	);
+}
 
 if ( $failures > 0 ) {
 	echo "\nÖSSZESÍTÉS: {$failures} teszt ELBUKOTT!\n";

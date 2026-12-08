@@ -36,6 +36,23 @@ test("kosár teljes folyamat: kosárba → mennyiség → kupon → szállítás
   await expect(main.getByRole("group", { name: "Mennyiség" })).toContainText("2");
   await expect(main.getByTestId("cart-total")).not.toHaveText(initialTotal ?? "");
 
+  // A már kiválasztott futár helyét a küszöb felett az ingyenes szállítás veszi át.
+  await expect(main.getByTestId("cart-shipping")).toContainText(/1\s?490/);
+  await main.getByRole("button", { name: /TitanWeave XXL.*eggyel több/ }).click();
+  await expect(main.getByTestId("free-shipping-banner")).toHaveText(
+    "Elérted az ingyenes szállítást!",
+  );
+  await expect(main.getByTestId("cart-shipping")).toHaveText("Ingyenes");
+  await expect(main.getByTestId("cart-total")).toHaveText(
+    (await main.getByTestId("cart-subtotal").innerText()).trim(),
+  );
+  await expect(main.getByRole("radio", { name: /Csomagautomata/ })).toBeVisible();
+  await expect(main.getByRole("radio", { name: /Házhozszállítás/ })).toHaveCount(0);
+
+  await main.getByRole("button", { name: /TitanWeave XXL.*eggyel kevesebb/ }).click();
+  await expect(main.getByTestId("free-shipping-banner")).toContainText("az ingyenes szállításig");
+  await expect(main.getByTestId("cart-shipping")).toContainText(/1\s?490/);
+
   // Érvénytelen kupon -> mezőszintű hiba
   await main.getByLabel("Kuponkód megadása").fill("ROSSZKUPON");
   await main.getByRole("button", { name: "Alkalmazás" }).click();

@@ -59,8 +59,31 @@ add_action(
 		\KG_Headless\Product_Extensions::init();
 		\KG_Headless\Checkout_Fields::init();
 		\KG_Headless\Slug_Redirects::init();
+		add_filter( 'woocommerce_package_rates', 'kg_headless_prefer_free_shipping' );
 	}
 );
+
+/**
+ * Put free shipping first so Woo defaults to delivery when a previously chosen flat rate disappears.
+ *
+ * @param array<string, WC_Shipping_Rate> $rates Shipping rates keyed by Woo rate ID.
+ * @return array<string, WC_Shipping_Rate>
+ */
+function kg_headless_prefer_free_shipping( array $rates ): array {
+	$free_rates  = array();
+	$other_rates = array();
+
+	foreach ( $rates as $rate_id => $rate ) {
+		$method_id = $rate->get_method_id();
+		if ( 'free_shipping' === $method_id ) {
+			$free_rates[ $rate_id ] = $rate;
+		} elseif ( 'flat_rate' !== $method_id ) {
+			$other_rates[ $rate_id ] = $rate;
+		}
+	}
+
+	return $free_rates ? $free_rates + $other_rates : $rates;
+}
 
 /**
  * 3. Headless frontend átirányítás:
