@@ -147,8 +147,11 @@ export function CartPageContent({ locale }: { locale: string }) {
                         <span className="block text-xs text-muted-foreground">
                           {cartPageTexts.lineTotal}
                         </span>
-                        <span className="font-heading text-base font-bold text-gold tabular-nums">
-                          {formatMoney(item.lineTotal, locale)}
+                        <span
+                          className="font-heading text-base font-bold text-gold tabular-nums"
+                          data-testid="cart-line-total"
+                        >
+                          {formatMoney(item.lineSubtotal, locale)}
                         </span>
                       </div>
 

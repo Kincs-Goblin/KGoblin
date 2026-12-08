@@ -1,10 +1,14 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const port = Number(process.env.E2E_PORT ?? 3100);
+const fixtureMode = process.env.KG_STORE_FIXTURES || "1";
 /** Woo-kiesést szimuláló második szerver (`e2e/outage.spec.ts`). */
 export const outagePort = port + 1;
+const fixtureIsolationPort = port + 2;
 /** A brandet a host választja: a `*.localhost` aldomain a Chromiumban külön DNS nélkül is működik. */
 const baseURL = `http://gamer.localhost:${port}`;
+export const fixtureIsolationURL =
+  fixtureMode === "1" ? `http://gamer.localhost:${fixtureIsolationPort}` : undefined;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -18,8 +22,15 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
-    { name: "mobile", use: { ...devices["Pixel 7"] } },
+    // A két helyi e2e-projekt külön kliensként fusson a közös Next-szerver rate limiterében.
+    {
+      name: "desktop",
+      use: { ...devices["Desktop Chrome"], extraHTTPHeaders: { "x-forwarded-for": "192.0.2.1" } },
+    },
+    {
+      name: "mobile",
+      use: { ...devices["Pixel 7"], extraHTTPHeaders: { "x-forwarded-for": "192.0.2.2" } },
+    },
   ],
   webServer: [
     {
@@ -27,7 +38,7 @@ export default defineConfig({
       port,
       // Alapból determinisztikus Store API-fixture-ök (ADR-0005), de KG_STORE_FIXTURES=0 értékkel élő Docker-Woo ellen is futtatható.
       env: {
-        KG_STORE_FIXTURES: process.env.KG_STORE_FIXTURES || "1",
+        KG_STORE_FIXTURES: fixtureMode,
         NEXT_PUBLIC_APP_ENV: process.env.NEXT_PUBLIC_APP_ENV || "local",
         ...(process.env.WOO_GAMER_URL ? { WOO_GAMER_URL: process.env.WOO_GAMER_URL } : {}),
       },
@@ -43,5 +54,16 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 120_000,
     },
+    ...(fixtureIsolationURL
+      ? [
+          {
+            command: `pnpm exec next start --port ${fixtureIsolationPort}`,
+            port: fixtureIsolationPort,
+            env: { KG_STORE_FIXTURES: "1", NEXT_PUBLIC_APP_ENV: "local", WOO_GAMER_URL: "" },
+            reuseExistingServer: false,
+            timeout: 120_000,
+          },
+        ]
+      : []),
   ],
 });

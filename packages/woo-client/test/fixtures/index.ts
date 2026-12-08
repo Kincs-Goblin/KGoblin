@@ -422,34 +422,6 @@ function buildFixtureCart(state: FixtureCartSessionState): StoreCart {
   const availableRates: StoreShippingRate[] = [];
   if (hasItems) {
     if (isHu) {
-      availableRates.push(
-        {
-          rate_id: "flat_rate:1",
-          name: "Házhozszállítás (GLS)",
-          description: "1–3 munkanap",
-          delivery_time: "1–3 munkanap",
-          price: "1490",
-          taxes: "0",
-          method_id: "flat_rate",
-          instance_id: 1,
-          selected: false,
-          currency_code: "HUF",
-          currency_minor_unit: 0,
-        },
-        {
-          rate_id: "local_pickup:2",
-          name: "Csomagautomata",
-          description: "1–2 munkanap",
-          delivery_time: "1–2 munkanap",
-          price: "990",
-          taxes: "0",
-          method_id: "local_pickup",
-          instance_id: 2,
-          selected: false,
-          currency_code: "HUF",
-          currency_minor_unit: 0,
-        },
-      );
       if (discountedItemsMinor >= FIXTURE_FREE_SHIPPING_THRESHOLD) {
         availableRates.push({
           rate_id: "free_shipping:3",
@@ -464,7 +436,34 @@ function buildFixtureCart(state: FixtureCartSessionState): StoreCart {
           currency_code: "HUF",
           currency_minor_unit: 0,
         });
+      } else {
+        availableRates.push({
+          rate_id: "flat_rate:1",
+          name: "Házhozszállítás (GLS)",
+          description: "1–3 munkanap",
+          delivery_time: "1–3 munkanap",
+          price: "1490",
+          taxes: "0",
+          method_id: "flat_rate",
+          instance_id: 1,
+          selected: false,
+          currency_code: "HUF",
+          currency_minor_unit: 0,
+        });
       }
+      availableRates.push({
+        rate_id: "local_pickup:2",
+        name: "Csomagautomata",
+        description: "1–2 munkanap",
+        delivery_time: "1–2 munkanap",
+        price: "990",
+        taxes: "0",
+        method_id: "local_pickup",
+        instance_id: 2,
+        selected: false,
+        currency_code: "HUF",
+        currency_minor_unit: 0,
+      });
     } else {
       availableRates.push({
         rate_id: "flat_rate:4",
