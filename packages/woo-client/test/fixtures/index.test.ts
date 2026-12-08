@@ -7,6 +7,41 @@ describe("createFixtureStoreClient kosár-életciklus", () => {
     resetFixtureCartSessions();
   });
 
+  it("a szállítási küszöb átlépésekor 0 Ft-os díjat választ, visszalépéskor visszaállítja a futárt", async () => {
+    const client = createFixtureStoreClient({ brandId: "gamer" });
+    const pad = fixtureProducts.find((product) => product.slug.includes("titanweave"));
+    if (!pad) throw new Error("Hiányzik a TitanWeave teszttermék.");
+
+    const below = await client.addCartItem({ id: pad.id, quantity: 2 });
+    const [item] = below.cart.items;
+    if (!item) throw new Error("A teszttermék nem került a kosárba.");
+
+    const above = await client.updateCartItem(
+      { key: item.key, quantity: 3 },
+      { cartToken: below.cartToken, nonce: below.nonce },
+    );
+
+    expect(above.cart.shipping_rates[0]?.shipping_rates).toMatchObject([
+      { method_id: "free_shipping", selected: true },
+      { method_id: "local_pickup", selected: false },
+    ]);
+    expect(above.cart.totals).toMatchObject({
+      total_shipping: "0",
+      total_price: above.cart.totals.total_items,
+    });
+
+    const backBelow = await client.updateCartItem(
+      { key: item.key, quantity: 2 },
+      { cartToken: above.cartToken, nonce: above.nonce },
+    );
+
+    expect(backBelow.cart.shipping_rates[0]?.shipping_rates).toMatchObject([
+      { method_id: "flat_rate", selected: true },
+      { method_id: "local_pickup", selected: false },
+    ]);
+    expect(backBelow.cart.totals.total_shipping).toBe(below.cart.totals.total_shipping);
+  });
+
   it("üres kosárral indul, kezeli a variációt, kupont, szállítást és ürítést", async () => {
     const client = createFixtureStoreClient({ brandId: "gamer" });
 
