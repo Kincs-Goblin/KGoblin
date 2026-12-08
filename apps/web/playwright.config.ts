@@ -22,8 +22,15 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
-    { name: "mobile", use: { ...devices["Pixel 7"] } },
+    // A két helyi e2e-projekt külön kliensként fusson a közös Next-szerver rate limiterében.
+    {
+      name: "desktop",
+      use: { ...devices["Desktop Chrome"], extraHTTPHeaders: { "x-forwarded-for": "192.0.2.1" } },
+    },
+    {
+      name: "mobile",
+      use: { ...devices["Pixel 7"], extraHTTPHeaders: { "x-forwarded-for": "192.0.2.2" } },
+    },
   ],
   webServer: [
     {
