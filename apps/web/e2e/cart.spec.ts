@@ -1,4 +1,11 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
+
+async function expectCartAmounts(main: Locator, lineAmounts: string[], summaryAmounts: string[]) {
+  await expect(main.getByTestId("cart-line-total")).toHaveText(lineAmounts);
+  await expect(
+    main.getByRole("complementary", { name: "Összesítés" }).getByRole("definition"),
+  ).toHaveText(summaryAmounts);
+}
 
 /**
  * KG-12 teljes kosár-folyamat a BFF + httpOnly cookie + fixture Store API fölött:
@@ -87,4 +94,33 @@ test("kosár teljes folyamat: kosárba → mennyiség → kupon → szállítás
     main.getByRole("heading", { level: 1, name: "A kosarad jelenleg üres" }),
   ).toBeVisible();
   await expect(cartButton).toHaveAccessibleName("Kosár, üres");
+});
+
+test("többtermékes kosár: a tételsorok és az összesítés egyeznek kuponnal és törlés után", async ({
+  page,
+}) => {
+  await page.goto("/termekek");
+  await page.getByRole("button", { name: /TitanWeave XXL.* kosárba tétele/ }).click();
+  const cartButton = page.getByRole("banner").getByRole("button", { name: /^Kosár/ });
+  await expect(cartButton).toHaveAccessibleName("Kosár, 1 termék");
+  await page.getByRole("button", { name: /LumiBar Pro.* kosárba tétele/ }).click();
+  await expect(cartButton).toHaveAccessibleName("Kosár, 2 termék");
+
+  await page.goto("/kosar");
+  const main = page.getByRole("main");
+  await main.getByRole("button", { name: /TitanWeave XXL.*eggyel több/ }).click();
+  await expect(cartButton).toHaveAccessibleName("Kosár, 3 termék");
+  await main.getByLabel("Kuponkód megadása").fill("GOBLIN10");
+  await main.getByRole("button", { name: "Alkalmazás" }).click();
+
+  const discountedAmounts = ["34 970 Ft", "−3497 Ft", "Ingyenes", "31 473 Ft"];
+  await expectCartAmounts(main, ["17 980 Ft", "16 990 Ft"], discountedAmounts);
+
+  await page.reload();
+  await expect(cartButton).toHaveAccessibleName("Kosár, 3 termék");
+  await expectCartAmounts(main, ["17 980 Ft", "16 990 Ft"], discountedAmounts);
+
+  await main.getByRole("button", { name: /LumiBar Pro.* eltávolítása/ }).click();
+  await expect(cartButton).toHaveAccessibleName("Kosár, 2 termék");
+  await expectCartAmounts(main, ["17 980 Ft"], ["17 980 Ft", "−1798 Ft", "1490 Ft", "17 672 Ft"]);
 });
