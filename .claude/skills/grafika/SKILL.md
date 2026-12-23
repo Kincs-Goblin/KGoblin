@@ -1,6 +1,6 @@
 ---
 name: grafika
-description: Interaktív, 5 fázisú Printify-optimalizált Print-on-Demand (POD) póló- és pulóvergrafika tervező, nyomdai előkészítő és Printify REST API feltöltő skill Kittl MCP szerverrel. Induláskor első oldali (front-only) grafikákra fókuszál, de támogatja a későbbi kétoldalas bővítést is.
+description: Interaktív, 5 fázisú Printify-optimalizált Print-on-Demand (POD) póló- és pulóvergrafika tervező, nyomdai előkészítő és Printify REST API feltöltő skill Kittl MCP szerverrel, licenc- és IP-szabályokkal, RPG vizuális lexikonnal és kötelező képellenőrzéssel. Induláskor első oldali (front-only) grafikákra fókuszál, de támogatja a későbbi kétoldalas bővítést is.
 ---
 
 # grafika
