@@ -65,12 +65,15 @@ Minden képgenerálási promptnak tartalmaznia kell az alábbi vizuális iránye
 - **Arckifejezés:** Szarkasztikus, kissé félrebillentett szemhéjú „laza / veterán gamer / ravasz kincsvadász” tekintet vagy pimasz vigyor.
 - **Öltözék:** Laza, modern oversized streetwear kapucnis pulóver (`hoodie`) vagy félig nyitott kincsvadász-mellény, ujjatlan kesztyűvel.
 - **Kötelező védjegyek és kiegészítők:**
-  - **Antik arany monokli** az egyik szemén (a márka fő védjegye).
   - **Túlpakolt loot-hátizsák / övtáska**, amiből antik aranyérmék, egy elektromos mana-kék bájitalos üveg és egy gamer kontroller / D20-as dobókocka lóg ki.
+
+- **Választható kiegészítő - antik arany monokli:** alapesetben nincs rajta, csak akkor, ha a brief kéri. A master
+  reference képen rajta van, ezért nélküle a promptba mindig kerüljön be: `no monocle, no glasses, both eyes uncovered`.
+  Ha a brief kéri a monoklit, ezt a tiltást cseréld erre: `an antique gold monocle on one eye`.
 
 ### Master Reference Prompt-kulcsszavak
 ```text
-semi-stylized dark fantasy comic character illustration, expressive hand-drawn inked sketch line art with varied line weight, dramatic hard-edged cel-shaded shadows, muted sage-olive goblin skin with deep charcoal shadows, very long notched pointed ears, messy wavy hair, sarcastic half-lidded eyes, tiny sharp fangs, wearing an oversized streetwear hoodie, an antique gold monocle, and a loot backpack with gold coins and a blue mana potion, bold closed outlines, 100% solid opaque fills, isolated on flat solid background, no soft glow, no gradients
+semi-stylized dark fantasy comic character illustration, expressive hand-drawn inked sketch line art with varied line weight, dramatic hard-edged cel-shaded shadows, muted sage-olive goblin skin with deep charcoal shadows, very long notched pointed ears, messy wavy hair, sarcastic half-lidded eyes, tiny sharp fangs, no monocle, no glasses, both eyes uncovered, wearing an oversized streetwear hoodie and a loot backpack with gold coins and a blue mana potion, bold closed outlines, 100% solid opaque fills, isolated on flat solid background, no soft glow, no gradients
 ```
 
 ### Ikonikus tárgyak / szimbólumok (karakter nélküli darabokhoz)

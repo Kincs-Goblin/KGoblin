@@ -1,6 +1,6 @@
 ---
 name: grafika
-description: Interaktív, 5 fázisú Printify-optimalizált Print-on-Demand (POD) póló- és pulóvergrafika tervező, nyomdai előkészítő és Printify REST API feltöltő skill Kittl MCP szerverrel. Induláskor első oldali (front-only) grafikákra fókuszál, de támogatja a későbbi kétoldalas bővítést is.
+description: Interaktív, 5 fázisú Printify-optimalizált Print-on-Demand (POD) póló- és pulóvergrafika tervező, nyomdai előkészítő és Printify REST API feltöltő skill Kittl MCP szerverrel, licenc- és IP-szabályokkal, RPG vizuális lexikonnal és kötelező képellenőrzéssel. Induláskor első oldali (front-only) grafikákra fókuszál, de támogatja a későbbi kétoldalas bővítést is.
 ---
 
 # Grafika — Interaktív Printify POD Kollekció, Nyomdai Pipeline & API Feltöltés
@@ -30,6 +30,12 @@ Te egy Print-on-Demand (POD) ruházati, grafikai és e-kereskedelmi automatizác
    - *(Későbbi bővítéshez)* **Bal mellkas embléma (`chest-left`):** `1200 × 1200 px` (4" × 4").
    - *(Későbbi bővítéshez)* **Póló / Hoodie nagy hátnyomat (`tee-back` / `hoodie-back`):** `4500 × 5100 px` / `4200 × 4800 px`.
 
+6. **Licenc és IP (elsőbbséget élvez minden más szabállyal szemben):**
+   - A grafikán nem lehet védjegy, kiadói vagy játéknév, logó, kiadó-specifikus lény vagy karakter, felismerhető kiadói megjelenés, licenc nélküli betű, valós okkult, vallási vagy politikai jel. A tiltott, a szürke zónás (csak jóváhagyással) és a szabad elemek listája: `references/rpg-lexikon.md` 1. pont.
+   - **Kétség esetén az elem nem kerül rá, és kérdezz.** Más játék, kiadvány vagy termék képét nem adjuk be referenciának, és nem promptolunk élő művész vagy stúdió stílusára.
+7. **RPG-, MMO- és fantasy-hitelesség:** ami ilyen elem a képre kerül (kocka, bájital, lény, érme, tárgy, poén), az a játékos szemével is hibátlan legyen a `references/rpg-lexikon.md` 2-6. pontja szerint.
+8. **Képellenőrzés minden generálás után** a `references/kep-ellenorzes.md` szerint: teljes méret, nagyított kivágások, független második szem, ítélet pontonként. Csak „megfelelt” képet mutass jóváhagyásra; egy licencpont (L) bukása a képet kizárja. A review után képenként legfeljebb egy újragenerálás jöhet.
+
 ---
 
 ## Munkafolyamat (Mindig csak 1 fázison dolgozz egyszerre!)
@@ -50,6 +56,7 @@ Te egy Print-on-Demand (POD) ruházati, grafikai és e-kereskedelmi automatizác
 2. **Végrehajtás (válasz után):**
    - Frissítsd a `docs/brand/style-bible.md` fájlt a karakter/motívum részleteivel.
    - A Kittl MCP segítségével generálj **3 variációt** a **Master Reference** képre (semleges pózban, egyszínű háttéren, a Style Fixing szabályok betartásával).
+   - Futtasd le a képellenőrzést (`references/kep-ellenorzes.md`), különösen az R3 pontot (a kabalafigura kötelező jegyei).
    - Távolítsd el a hátterüket (`remove-background`), és mutasd meg őket sorszámozva (1–3).
 3. **Kimenet (kiválasztás után):**
    - A kiválasztott képet skálázd fel (`upscale`), és mentsd el `assets/master-reference.png` néven.
@@ -60,14 +67,16 @@ Te egy Print-on-Demand (POD) ruházati, grafikai és e-kereskedelmi automatizác
    - Milyen konkrét pózok, jelenetek, feliratok vagy poénok szerepeljenek rajtuk a ruhák elején?
    - *(Opcionális későbbi bővítésnél: melyik darabhoz kér mellkas-embléma + hátnyomat párosítást?)*
 2. **Végrehajtás (válasz után):**
+   - Generálás előtt írj minden darabhoz rövid követelménylistát (`references/kep-ellenorzes.md` 1. pont): pontos felirat, főszereplő, a poén egy mondatban, színkód.
    - A `docs/brand/style-bible.md` és az `assets/master-reference.png` szigorú felhasználásával generáld le a **Lineup Sheet** variációkat.
-   - Mutasd be őket jóváhagyásra, és ha szükséges, finomítsd a kért darabokat.
+   - Futtasd le a képellenőrzést minden darabon, és javítsd vagy vesd el, ami nem felelt meg.
+   - Mutasd be a megfelelt darabokat jóváhagyásra, és ha szükséges, finomítsd a kért darabokat.
 
 ### 4. FÁZIS: Printify Nyomdakész Véglegesítés & Mockup Ellenőrzés
 Minden jóváhagyott dizájnon futtasd le sorban a következő lépéseket:
 1. **Háttéreltávolítás:** Futtasd a Kittl MCP `remove-background` eszközét.
 2. **Printify méretre skálázás (`upscale` + átméretezés):** Állítsd be a pontos 300 DPI-s, sRGB Printify Print Area felbontást (`4500×5100 px` póló frontra, `4200×4800 px` hoodie frontra — és későbbi bővítésnél `1200×1200 px` mellkasra).
-3. **Minőség-ellenőrzés (Mockup):** Helyezd el a kész átlátszó PNG-t egy sötét és egy világos ruha első oldali (`front`) mockupon Kittlben, hogy ellenőrizhető legyen a kontúrok tisztasága és az elhelyezés aránya.
+3. **Minőség-ellenőrzés (újraellenőrzés és mockup):** A háttéreltávolítás és a felskálázás új hibát hozhat (kirágott kontúr, összeolvadt ujjak, torz számok), ezért nézd meg újra a T- és R-pontokat nagyított kivágásokon. Helyezd el a kész átlátszó PNG-t egy sötét és egy világos ruha első oldali (`front`) mockupon Kittlben, hogy ellenőrizhető legyen a kontúrok tisztasága és az elhelyezés aránya.
 4. **Mentés, Google Drive Backup & Printify Manifest:**
    - Mentsd a végleges fájlokat a `ready-for-print/` mappába egységes fájlnévvel: `[kollekcio]-[dizajn-nev]-front-printify-300dpi.png` (és opcionálisan `.svg` formátumban).
    - Készíts vagy frissíts egy `ready-for-print/manifest.json` fájlt (`print_mode: "front-only"`, fájlnév, méret, termékcím, javasolt ruhaszínek és árak).
