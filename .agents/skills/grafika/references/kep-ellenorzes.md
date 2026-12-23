@@ -69,5 +69,9 @@ Minden pontra: **megfelelt / nem felelt meg / nem ellenőrzött**, egy mondat bi
 
 - A legkisebb hibás elemet javítsd: kivágás, szín, felirat cseréje utómunkában, vagy célzott újragenerálás.
   Egy már elfogadott képet ne generálj újra egy apró hiba miatt.
-- A tokenkeretet (Kittl) ne lépd túl; ha a javítás új generálást kér, előbb kérdezz.
+- **A review után képenként legfeljebb egy újragenerálás.** Az összes hibát gyűjtsd össze, és egyetlen promptban
+  javíttasd, a legolcsóbb megfelelő szerkesztőmodellel. Ami utána is hibás, azt kézi utómunkával, token nélkül javítsd,
+  vagy a hibát megnevezve vidd a felhasználó elé: ő dönt az elfogadásról, az elvetésről vagy egy újabb generálásról.
+- A review a hibákat eszerint sorolja be: újragenerálást igényel, kézzel javítható, vagy elfogadható.
+- A tokenkeretet (Kittl) ne lépd túl.
 - A végső ítéletet és a javításokat írd a manifestbe vagy a kollekció jegyzetébe.

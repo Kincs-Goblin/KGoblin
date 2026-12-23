@@ -34,7 +34,7 @@ Te egy Print-on-Demand (POD) ruházati, grafikai és e-kereskedelmi automatizác
    - A grafikán nem lehet védjegy, kiadói vagy játéknév, logó, kiadó-specifikus lény vagy karakter, felismerhető kiadói megjelenés, licenc nélküli betű, valós okkult, vallási vagy politikai jel. A tiltott, a szürke zónás (csak jóváhagyással) és a szabad elemek listája: `references/rpg-lexikon.md` 1. pont.
    - **Kétség esetén az elem nem kerül rá, és kérdezz.** Más játék, kiadvány vagy termék képét nem adjuk be referenciának, és nem promptolunk élő művész vagy stúdió stílusára.
 7. **RPG-, MMO- és fantasy-hitelesség:** ami ilyen elem a képre kerül (kocka, bájital, lény, érme, tárgy, poén), az a játékos szemével is hibátlan legyen a `references/rpg-lexikon.md` 2-6. pontja szerint.
-8. **Képellenőrzés minden generálás után** a `references/kep-ellenorzes.md` szerint: teljes méret, nagyított kivágások, független második szem, ítélet pontonként. Csak „megfelelt” képet mutass jóváhagyásra; egy licencpont (L) bukása a képet kizárja.
+8. **Képellenőrzés minden generálás után** a `references/kep-ellenorzes.md` szerint: teljes méret, nagyított kivágások, független második szem, ítélet pontonként. Csak „megfelelt” képet mutass jóváhagyásra; egy licencpont (L) bukása a képet kizárja. A review után képenként legfeljebb egy újragenerálás jöhet.
 
 ---
 
