@@ -69,7 +69,7 @@ Minden képgenerálási promptnak tartalmaznia kell az alábbi vizuális iránye
 
 - **Választható kiegészítő - antik arany monokli:** alapesetben nincs rajta, csak akkor, ha a brief kéri. A master
   reference képen rajta van, ezért nélküle a promptba mindig kerüljön be: `no monocle, no glasses, both eyes uncovered`.
-  Monoklival a promptba: `an antique gold monocle on one eye`.
+  Ha a brief kéri a monoklit, ezt a tiltást cseréld erre: `an antique gold monocle on one eye`.
 
 ### Master Reference Prompt-kulcsszavak
 ```text

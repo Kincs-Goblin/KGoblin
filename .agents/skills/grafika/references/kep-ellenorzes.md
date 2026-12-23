@@ -10,7 +10,8 @@ követelményenkénti ítélet bizonyítékkal (`magichourhq/skills` `ai-media-q
 A generálás előtt írd le röviden a kép követelményeit, ezekhez mérünk utána:
 
 - a pontos felirat (betűre), a nyelve;
-- a főszereplő (kabalafigura vagy tárgy) és a kötelező jegyei;
+- a főszereplő (kabalafigura vagy tárgy), a kötelező jegyei, és ami nem lehet rajta (monokli csak akkor, ha a brief
+  kéri);
 - a poén egy mondatban: mit kell a nézőnek megértenie;
 - a színkód (pl. mana = kék bájital), a kollekció hangulata;
 - a technikai keret (méret, háttér, nyomdai szabály a `grafika` skill és a `docs/brand/style-bible.md` szerint).
@@ -54,7 +55,7 @@ Minden pontra: **megfelelt / nem felelt meg / nem ellenőrzött**, egy mondat bi
 | L3 | A felirat betűje licencelt; szürke zónás elemre van jóváhagyás | lexikon 1. |
 | R1 | A kockák formája és számai valósak, a kiemelt lap a poénhoz illik | lexikon 2. |
 | R2 | A színkód helyes (életerő piros, mana kék, méreg zöld) | lexikon 3. |
-| R3 | A lény a brief szerinti, a kabalafigura minden kötelező jegyével | lexikon 4. |
+| R3 | A lény a brief szerinti, a kabalafigura minden kötelező jegyével; kéretlen monokli nincs rajta | lexikon 4. |
 | R4 | A tárgyak korhűek, nincs véletlen modern elem | lexikon 5. |
 | R5 | A cím és a kép ugyanazt mondja, a poén érthető, nem ismétel meglévő dizájnt | lexikon 6. |
 | T1 | A felirat betűre egyezik a briefével, nincs zagyva szöveg sehol a képen | brief |

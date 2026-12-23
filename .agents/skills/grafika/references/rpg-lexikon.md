@@ -38,7 +38,8 @@ kifejezést és lényt grafikára csak jóváhagyással, általános formában t
 
 - alignment-nevek (Lawful Good, Chaotic Neutral, Neutral Evil stb.) és a 3×3-as alignment-rács;
 - D&D-eredetű tárgynevek (Bag of Holding, Bag of Devouring, Deck of Many Things);
-- a mimic: a „fogas kincsesláda” mára általános fantasy-motívum, de kiadói ábrázolást nem másolunk.
+- a mimic: a „fogas kincsesláda” mára általános fantasy-motívum, de kiadói ábrázolást nem másolunk. A meglévő
+  Trust Issues dizájn marad; új grafikára csak jóváhagyással kerül, akkor is, ha a stílus-biblia motívumként említi.
 
 Az SRD-t tényellenőrzésre szabadon használjuk (mit jelent egy fogalom, hogyan néz ki egy általános lény).
 
@@ -105,7 +106,7 @@ Egy kollekción belül a főszereplő ugyanaz a lény, ugyanazokkal a jegyekkel.
 - **Fény:** fáklya, gyertya, lámpás, varázsfény. Elektromos fejlámpa, villanykörte, kijelző nem.
 - **Korhűség:** a fantasy-világ tárgyai középkoriak vagy mágikusak. Modern tárgy (fejlámpa, cargo nadrág, sneaker,
   taktikai kesztyű, bádogbögre, kupakos palack) csak akkor szerepelhet, ha a stílus-biblia kifejezetten előírja: a
-  kabalafigura streetwear-pulóvere ilyen szándékos kivétel, a környezete nem.
+  kabalafigura streetwear-pulóvere és a hátizsákjából kilógó gamer kontroller ilyen szándékos kivétel, a környezete nem.
 
 ## 6. Poénlogika
 
@@ -114,8 +115,8 @@ Egy kollekción belül a főszereplő ugyanaz a lény, ugyanazokkal a jegyekkel.
   jóváhagyás is kell (1. pont).
 - A mém pontos formájában: „dice goblin”, „nat 1”, „OOM”. Más világ mémje (pl. a programozós gumikacsa) nem
   RPG-poén, csak ha a brief kifejezetten kéri.
-- Új téma nem ismételheti a meglévő dizájnokat (Core: Loot Goblin, Over Encumbered, Out of Mana, Recharging Mana,
-  Trust Issues, Pay to Win stb.).
+- Új téma nem ismételheti a meglévő dizájnokat: a `ready-for-print/manifest.json` tételeit (Out of Mana, Loot Goblin
+  Mode, Trust Issues) és a boltban lévő többit (pl. Over Encumbered, Recharging Mana, Pay to Win).
 - Kevert hangulat kerülendő: egy kollekció vagy önironikus játékoshumor, vagy sötét fantasy, nem mindkettő.
 
 ## Források
