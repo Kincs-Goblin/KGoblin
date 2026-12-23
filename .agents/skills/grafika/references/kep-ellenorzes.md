@@ -50,7 +50,7 @@ Minden pontra: **megfelelt / nem felelt meg / nem ellenőrzött**, egy mondat bi
 
 | # | Pont | Forrás |
 |---|---|---|
-| L1 | Nincs védjegy, kiadói név, logó, kiadói lény vagy karakter, felismerhető kiadói megjelenés | lexikon 1. |
+| L1 | Nincs védjegy, kiadói név, logó, kiadói lény vagy karakter, felismerhető kiadói megjelenés; a bakancson nincs három párhuzamos csík | lexikon 1., stílus-biblia 5. |
 | L2 | Nincs okkult, vallási, politikai jel és valós írásrendszer-zagyvaság | lexikon 1. |
 | L3 | A felirat betűje licencelt; szürke zónás elemre van jóváhagyás | lexikon 1. |
 | R1 | A kockák formája és számai valósak, a kiemelt lap a poénhoz illik | lexikon 2. |
