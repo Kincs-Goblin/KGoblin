@@ -70,10 +70,13 @@ Minden képgenerálási promptnak tartalmaznia kell az alábbi vizuális iránye
 - **Választható kiegészítő - antik arany monokli:** alapesetben nincs rajta, csak akkor, ha a brief kéri. A master
   reference képen rajta van, ezért nélküle a promptba mindig kerüljön be: `no monocle, no glasses, both eyes uncovered`.
   Ha a brief kéri a monoklit, ezt a tiltást cseréld erre: `an antique gold monocle on one eye`.
+- **Tilos - párhuzamos csíkok a bakancson:** a három párhuzamos csík az Adidas védjegyére emlékeztet, és a
+  modell a master reference bakancsának zöld betétjeiből könnyen ilyet rajzol. A promptba mindig kerüljön be:
+  `no parallel stripes on the boots`; ha mégis megjelenik, kézi retussal kell eltüntetni.
 
 ### Master Reference Prompt-kulcsszavak
 ```text
-semi-stylized dark fantasy comic character illustration, expressive hand-drawn inked sketch line art with varied line weight, dramatic hard-edged cel-shaded shadows, muted sage-olive goblin skin with deep charcoal shadows, very long notched pointed ears, messy wavy hair, sarcastic half-lidded eyes, tiny sharp fangs, no monocle, no glasses, both eyes uncovered, wearing an oversized streetwear hoodie and a loot backpack with gold coins and a blue mana potion, bold closed outlines, 100% solid opaque fills, isolated on flat solid background, no soft glow, no gradients
+semi-stylized dark fantasy comic character illustration, expressive hand-drawn inked sketch line art with varied line weight, dramatic hard-edged cel-shaded shadows, muted sage-olive goblin skin with deep charcoal shadows, very long notched pointed ears, messy wavy hair, sarcastic half-lidded eyes, tiny sharp fangs, no monocle, no glasses, both eyes uncovered, wearing an oversized streetwear hoodie and a loot backpack with gold coins and a blue mana potion, bold closed outlines, 100% solid opaque fills, isolated on flat solid background, no parallel stripes on the boots, no soft glow, no gradients
 ```
 
 ### Ikonikus tárgyak / szimbólumok (karakter nélküli darabokhoz)
