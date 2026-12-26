@@ -240,8 +240,8 @@ export async function SearchPage({ params, searchParams }: SearchPageProps) {
                       aria-current={active ? "true" : undefined}
                       className={`rounded-md border px-2.5 py-1 text-xs transition-colors ${
                         active
-                          ? "border-gold bg-gold/15 font-semibold text-gold"
-                          : "border-bronze/40 text-muted-foreground hover:border-gold/60 hover:text-foreground"
+                          ? "border-gold bg-gold/15 font-semibold text-heading"
+                          : "border-bronze/40 bg-card/60 text-foreground hover:border-gold/60 hover:text-heading"
                       }`}
                     >
                       {searchPageTexts.sortOptions[key]}

@@ -1,6 +1,6 @@
 # ADR-0004: Base UI a shadcn/ui alá, Motion az animációkhoz
 
-- Állapot: elfogadott
+- Állapot: elfogadott; a csökkentett mozgásra vonatkozó pont felváltva (ADR-0022)
 - Dátum: 2026-11-12
 - Döntéshozók: SMark2256, ricsmond12
 - Ticket: KG-5
@@ -23,7 +23,7 @@
    - Az időtartamok, easingek és rugók a `shared/ui/motion/tokens.ts`-ben vannak; komponensben nem írunk
      egyedi értéket.
    - A `MotionConfig reducedMotion="user"` az app-providerben van, így minden Motion-animáció tiszteletben
-     tartja a csökkentett mozgást.
+     tartja a csökkentett mozgást. *Felváltva (ADR-0022): az animációk a beállítástól függetlenül futnak.*
    - Csak `transform` és `opacity` animálódik; Motion csak kliens-komponensben fut, az oldalak RSC-k
      maradnak.
    - Az egyszerű hover- és fókuszállapot, valamint a shadcn primitívek saját be- és kiúszása CSS-ből megy

@@ -369,7 +369,7 @@ export function OrderConfirmationClient({
         >
           <p>{orderReceivedTexts.returnedErrors[returnedError.code]}</p>
           {returnedError.transactionId && (
-            <p className="mt-1 font-mono text-xs">
+            <p className="mt-1 text-sm tracking-wide tabular-nums">
               {orderReceivedTexts.transactionIdLabel}: {returnedError.transactionId}
             </p>
           )}

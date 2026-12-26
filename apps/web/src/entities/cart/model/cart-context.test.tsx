@@ -190,4 +190,64 @@ describe("CartProvider (BFF)", () => {
       expect(screen.getByTestId("count")).toHaveTextContent("0");
     });
   });
+
+  it("sikeres kosárba tétel után megjegyzi a hozzáadott sort, hibánál nem", async () => {
+    const user = userEvent.setup();
+    let addOk = true;
+    globalThis.fetch = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === "POST") {
+        return addOk
+          ? new Response(JSON.stringify({ ok: true, cart: sampleCart }), {
+              status: 200,
+              headers: { "content-type": "application/json" },
+            })
+          : new Response(
+              JSON.stringify({
+                ok: false,
+                error: { code: "CART.OUT_OF_STOCK", message: "Elfogyott." },
+              }),
+              { status: 409, headers: { "content-type": "application/json" } },
+            );
+      }
+      return new Response(JSON.stringify({ ok: true, cart: EMPTY_CART_DTO }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    }) as typeof fetch;
+
+    function AddHarness() {
+      const { addItem, lastAdded, dismissAdded } = useCart();
+      return (
+        <div>
+          <span data-testid="added">
+            {lastAdded ? `${lastAdded.item.name} ${lastAdded.quantity}` : "-"}
+          </span>
+          <button type="button" onClick={() => void addItem({ id: 24, quantity: 2 })}>
+            hozzáad
+          </button>
+          <button type="button" onClick={dismissAdded}>
+            bezár
+          </button>
+        </div>
+      );
+    }
+
+    render(
+      <CartProvider brandId="gamer">
+        <AddHarness />
+      </CartProvider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "hozzáad" }));
+    await waitFor(() => expect(screen.getByTestId("added")).toHaveTextContent("LumiBar Pro 2"));
+    expect(toast.success).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "bezár" }));
+    expect(screen.getByTestId("added")).toHaveTextContent("-");
+
+    addOk = false;
+    await user.click(screen.getByRole("button", { name: "hozzáad" }));
+    await waitFor(() => expect(globalThis.fetch).toHaveBeenCalledTimes(3));
+    expect(screen.getByTestId("added")).toHaveTextContent("-");
+  });
 });

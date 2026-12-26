@@ -34,4 +34,38 @@
   ],
   "vars": { "KG_STORE_FIXTURES": "1", "NEXT_PUBLIC_APP_ENV": "demo" },
   "observability": { "enabled": true },
+  "env": {
+    // Ideiglenes Tekercs-előnézet (Redesign 2.0, ADR-0021): a `redesign-scroll` ágat egy külön Workers Builds
+    // trigger `--env redesign-scroll`-lal buildeli és deployolja, saját cache-sel, a demótól függetlenül.
+    // A bindingeket a wrangler-környezet nem örökli, ezért itt mind újra szerepel.
+    "redesign-scroll": {
+      "name": "kincsgoblin-redesign-scroll",
+      "services": [
+        { "binding": "WORKER_SELF_REFERENCE", "service": "kincsgoblin-redesign-scroll" },
+      ],
+      "kv_namespaces": [
+        { "binding": "NEXT_INC_CACHE_KV", "id": "e9c2643d5b5447ac976ff3f295bcc32d" },
+      ],
+      "d1_databases": [
+        {
+          "binding": "NEXT_TAG_CACHE_D1",
+          "database_name": "kg-web-redesign-scroll-tags",
+          "database_id": "d9519a5c-b29f-4c2b-b568-8a1937245746",
+        },
+      ],
+      "durable_objects": {
+        "bindings": [{ "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" }],
+      },
+      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DOQueueHandler"] }],
+      "images": { "binding": "IMAGES" },
+      "ratelimits": [
+        {
+          "name": "CART_RATE_LIMITER",
+          "namespace_id": "1003",
+          "simple": { "limit": 60, "period": 60 },
+        },
+      ],
+      "vars": { "KG_STORE_FIXTURES": "1", "NEXT_PUBLIC_APP_ENV": "demo" },
+    },
+  },
 }

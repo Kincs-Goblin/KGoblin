@@ -329,7 +329,7 @@ export function CheckoutForm({
             <p className="font-semibold">{checkoutTexts.returnedErrorBannerTitle}</p>
             <p className="mt-1">{checkoutTexts.returnedErrors[returnedError.code]}</p>
             {returnedError.transactionId && (
-              <p className="mt-1 font-mono text-xs">
+              <p className="mt-1 text-sm tracking-wide tabular-nums">
                 {checkoutTexts.transactionIdLabel}: {returnedError.transactionId}
               </p>
             )}

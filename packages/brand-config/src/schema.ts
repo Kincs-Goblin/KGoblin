@@ -45,6 +45,7 @@ export const colorTokenNames = [
   "surface-wood-dark",
   "surface-stone",
   "glow",
+  "heading",
 ] as const;
 
 export type ColorTokenName = (typeof colorTokenNames)[number];
@@ -57,8 +58,58 @@ const colorTokens = z.object(
 );
 
 /** A fontokat az app tölti be (`next/font`); a brand csak a kulcsot választja. */
-export const fontKeys = ["cinzel", "alegreya-sans", "inter"] as const;
+export const fontKeys = [
+  "cinzel",
+  "cinzel-decorative",
+  "alegreya",
+  "alegreya-sans",
+  "inter",
+] as const;
 export type FontKey = (typeof fontKeys)[number];
+
+/**
+ * A brand saját díszítő grafikái (Kittl-ben készült, a repóban tárolt fájlok, ADR-0020). Csak a
+ * `public/brands/<brand>/` alatti képfájl engedett, hogy a config ne hivatkozhasson külső hostra.
+ */
+const assetPath = z
+  .string()
+  .regex(
+    /^\/brands\/[a-z0-9-]+\/[a-z0-9/_-]+\.(webp|avif|png|svg)$/,
+    "Csak /brands/<brand>/… alatti webp, avif, png vagy svg",
+  );
+
+/** Díszítő animáció adatfájlja (pl. a lebegő tárgyak szikrapontjai), ugyanazzal a helyszabállyal. */
+const assetDataPath = z
+  .string()
+  .regex(/^\/brands\/[a-z0-9-]+\/[a-z0-9/_-]+\.json$/, "Csak /brands/<brand>/… alatti json");
+
+export const themeAssetsSchema = z.object({
+  /** Függőlegesen ismétlődő pergamen-háttér. */
+  parchment: assetPath,
+  /** Vízszintesen ismétlődő tekercs-henger (fejléc, lábléc). */
+  rollPaper: assetPath,
+  /** A két oldalsó oszlop: fejezet, ismétlődő törzs, talp. */
+  pillar: z.object({ cap: assetPath, shaft: assetPath, base: assetPath }),
+  hero: assetPath,
+  divider: assetPath,
+  /** Kis jel a márkanév mellett (fejléc, lábléc); hiányában a tokenekből rajzolt címer. */
+  mark: assetPath.optional(),
+  /**
+   * Lebegő díszítő tárgyak: statikus alapkép, fölötte opcionális szikra-réteg. A `sparks` a szikrapontok
+   * adatfájlja (JSON); a kliens HTML-elemekként, kompozitált CSS-animációval rajzolja ki őket, mert egy
+   * képként betöltött SVG belső animációja minden képkockán a fő szálon festene. A `tone` a kattintáskori
+   * szikrák színe.
+   */
+  relics: z
+    .array(
+      z.object({
+        src: assetPath,
+        sparks: assetDataPath.optional(),
+        tone: z.enum(["ruby", "sapphire"]),
+      }),
+    )
+    .max(16),
+});
 
 export const themeSchema = z.object({
   colors: colorTokens,
@@ -70,7 +121,13 @@ export const themeSchema = z.object({
   fonts: z.object({
     heading: z.enum(fontKeys),
     body: z.enum(fontKeys),
+    /** Opcionális díszítő cím-font (hero, logó); hiányában a `heading`. */
+    display: z.enum(fontKeys).optional(),
   }),
+  /** A böngésző űrlapelemeinek és görgetősávjának színsémája; alapból sötét. */
+  colorScheme: z.enum(["light", "dark"]).default("dark"),
+  /** Opcionális: brand-grafikák. Hiányában a felület tisztán tokenekből épül (a régi viselkedés). */
+  assets: themeAssetsSchema.optional(),
 });
 
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Emailben csak #rrggbb szín használható");
@@ -408,6 +465,7 @@ export const brandSchema = z.object({
 });
 
 export type BrandTheme = z.infer<typeof themeSchema>;
+export type BrandThemeAssets = z.infer<typeof themeAssetsSchema>;
 export type BrandEmail = z.infer<typeof emailSchema>;
 export type EmailPalette = z.infer<typeof emailPaletteSchema>;
 export type BrandPricing = z.infer<typeof pricingSchema>;

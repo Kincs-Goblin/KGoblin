@@ -1,9 +1,15 @@
-export { CartProvider, useCart, type CartMutationResult } from "./model/cart-context";
+export {
+  CartProvider,
+  useCart,
+  type CartAddedNotice,
+  type CartMutationResult,
+} from "./model/cart-context";
 export {
   applyOptimisticQuantity,
   applyOptimisticRemove,
   MAX_QUANTITY_PER_LINE,
 } from "./model/cart-optimistic";
+export { CartItemThumb } from "./ui/cart-item-thumb";
 export {
   createEmptyCartDto,
   EMPTY_CART_DTO,

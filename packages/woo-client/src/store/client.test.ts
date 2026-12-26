@@ -257,10 +257,10 @@ describe("createWooClient(brand) + MSW Store API", () => {
     });
 
     const attributes = await client.getAttributes();
-    expect(attributes).toHaveLength(3);
-    const switchAttr = attributes.find((a) => a.taxonomy === "pa_kapcsolo")!;
-    const terms = await client.getAttributeTerms(switchAttr.id);
-    expect(terms.some((t) => t.slug === "linearis-red")).toBe(true);
+    expect(attributes).toHaveLength(4);
+    const colorAttr = attributes.find((a) => a.taxonomy === "pa_szin")!;
+    const terms = await client.getAttributeTerms(colorAttr.id);
+    expect(terms.some((t) => t.slug === "fekete")).toBe(true);
 
     const cart1 = await client.getCart();
     expect(cart1.cartToken).toBe("msw-cart-token");

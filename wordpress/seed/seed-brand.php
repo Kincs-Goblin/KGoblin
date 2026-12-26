@@ -10,8 +10,10 @@
  * - HPOS (High-Performance Order Storage)
  * - Ingyenes házhozszállítás + BACS és COD fizetési módok (Store API checkout kompatibilisen)
  * - Kötelező jogi és alapoldalak (ÁSZF, Adatkezelési tájékoztató, Kapcsolat, Bolt, Kosár, Pénztár)
- * - Globális termékattribútumok (kapcsoló, szín, platform), címkék (kiemelt, ritkaság) és helyi termékképek
- * - Gamer tematikájú kategóriák és 12 db termék (köztük akciós, változatos/variable, előrendelhető, kevés készletű és kifogyott)
+ * - A POD teszt-katalógus (pod-catalog.json, docs/brand/pod-teszt-katalogus.md): attribútumok (típus, szín, méret,
+ *   matricaméret), címkék (kiemelt, ritkaság), kollekciók mint kategóriák, termékképek a csatolt webes mappából
+ *   (KG_SEED_MEDIA_DIR, alapból /var/www/seed-media), és 27 termék (póló, pulóver, matrica, matricacsomag; köztük
+ *   akciós, hiányzó és elfogyott változat, kevés készletű, előrendelhető és kép nélküli)
  * - WooCommerce webhookok (product.* és kategória action.*_product_cat) a Next.js revalidáláshoz
  *
  * @package KG_Headless
@@ -335,9 +337,26 @@ foreach ( $pages_config as $slug => $page_data ) {
 	echo "Oldal szinkronizálva: {$page_data['title']} (#{$page_id})\n";
 }
 
-// 6. Helyi PNG termékképek generálása és csatolása a WordPress médiatárba (idempotensen)
-function kg_seed_ensure_image( string $asset_key, string $title, string $alt, array $bg_rgb, array $accent_rgb, string $shape = 'diamond' ): int {
-	$existing = get_posts(
+// 6. POD teszt-katalógus: egyetlen forrás a seednek és a woo-client fixture-generátorának
+//    (wordpress/seed/pod-catalog.json, docs/brand/pod-teszt-katalogus.md). A termékképek a webapp statikus
+//    mappájából jönnek (apps/web/public/brands/gamer/products/), amelyet a Compose csak olvashatóan csatol.
+$seed_dir      = rtrim( (string) ( getenv( 'KG_SEED_DIR' ) ?: '/var/www/seed' ), '/' );
+$seed_media    = rtrim( (string) ( getenv( 'KG_SEED_MEDIA_DIR' ) ?: '/var/www/seed-media' ), '/' );
+$catalog_raw   = file_get_contents( $seed_dir . '/pod-catalog.json' );
+$catalog       = is_string( $catalog_raw ) ? json_decode( $catalog_raw, true ) : null;
+if ( ! is_array( $catalog ) ) {
+	fwrite( STDERR, "[KGoblin Seed] HIBA: a {$seed_dir}/pod-catalog.json nem olvasható.\n" );
+	exit( 1 );
+}
+$media_subdir = (string) $catalog['mediaPath'];
+
+/**
+ * Termékkép feltöltése a médiatárba idempotensen (a `_kg_seed_asset` meta alapján). Ha a forrásfájl nincs
+ * csatolva (pl. más Compose-fájl), a termék kép nélkül készül el, a seed nem áll meg.
+ */
+function kg_seed_ensure_media( string $file, string $alt, string $media_dir, string $media_subdir ): int {
+	$asset_key = 'pod/' . $file;
+	$existing  = get_posts(
 		array(
 			'post_type'      => 'attachment',
 			'post_status'    => 'inherit',
@@ -353,88 +372,33 @@ function kg_seed_ensure_image( string $asset_key, string $title, string $alt, ar
 		return $att_id;
 	}
 
-	if ( ! function_exists( 'imagecreatetruecolor' ) ) {
+	$source = $media_dir . '/' . $file;
+	if ( ! is_readable( $source ) ) {
+		echo "Figyelmeztetés: hiányzó termékkép, a termék kép nélkül készül: {$source}\n";
 		return 0;
 	}
 
 	$upload_dir = wp_upload_dir();
-	$seed_dir   = trailingslashit( $upload_dir['basedir'] ) . 'kg-seed';
-	if ( ! file_exists( $seed_dir ) ) {
-		wp_mkdir_p( $seed_dir );
+	$target_dir = trailingslashit( $upload_dir['basedir'] ) . $media_subdir;
+	if ( ! file_exists( $target_dir ) ) {
+		wp_mkdir_p( $target_dir );
 	}
-
-	$filename = sanitize_file_name( $asset_key ) . '.png';
-	$filepath = trailingslashit( $seed_dir ) . $filename;
-
-	$size = 800;
-	$im   = imagecreatetruecolor( $size, $size );
-	imagesavealpha( $im, true );
-
-	// Sötét háttérátmenet
-	for ( $y = 0; $y < $size; $y++ ) {
-		$ratio = $y / $size;
-		$r     = (int) max( 0, min( 255, $bg_rgb[0] * ( 1 - $ratio * 0.35 ) ) );
-		$g     = (int) max( 0, min( 255, $bg_rgb[1] * ( 1 - $ratio * 0.35 ) ) );
-		$b     = (int) max( 0, min( 255, $bg_rgb[2] * ( 1 - $ratio * 0.35 ) ) );
-		$col   = imagecolorallocate( $im, $r, $g, $b );
-		imageline( $im, 0, $y, $size, $y, $col );
+	$filepath = trailingslashit( $target_dir ) . $file;
+	if ( ! copy( $source, $filepath ) ) {
+		echo "Figyelmeztetés: a termékkép nem másolható: {$file}\n";
+		return 0;
 	}
-
-	// Finom keret és belső ragyogás
-	$gold_border = imagecolorallocatealpha( $im, $accent_rgb[0], $accent_rgb[1], $accent_rgb[2], 30 );
-	$glow_soft   = imagecolorallocatealpha( $im, $accent_rgb[0], $accent_rgb[1], $accent_rgb[2], 102 );
-	$accent_fill = imagecolorallocatealpha( $im, $accent_rgb[0], $accent_rgb[1], $accent_rgb[2], 18 );
-	$dark_core   = imagecolorallocatealpha( $im, 20, 16, 14, 24 );
-
-	imagerectangle( $im, 28, 28, $size - 29, $size - 29, $gold_border );
-	imagerectangle( $im, 36, 36, $size - 37, $size - 37, $glow_soft );
-
-	// Központi fénykör
-	for ( $radius = 300; $radius >= 120; $radius -= 28 ) {
-		imagefilledellipse( $im, 400, 400, $radius * 2, $radius * 2, $glow_soft );
-	}
-
-	// Geometrikus alakzat a terméktípus szerint
-	if ( 'hex' === $shape ) {
-		$pts = array();
-		for ( $i = 0; $i < 6; $i++ ) {
-			$angle = deg2rad( 60 * $i - 30 );
-			$pts[] = (int) ( 400 + cos( $angle ) * 195 );
-			$pts[] = (int) ( 400 + sin( $angle ) * 195 );
-		}
-		imagefilledpolygon( $im, $pts, $accent_fill );
-		$inner = array();
-		for ( $i = 0; $i < 6; $i++ ) {
-			$angle   = deg2rad( 60 * $i - 30 );
-			$inner[] = (int) ( 400 + cos( $angle ) * 145 );
-			$inner[] = (int) ( 400 + sin( $angle ) * 145 );
-		}
-		imagefilledpolygon( $im, $inner, $dark_core );
-	} elseif ( 'ring' === $shape ) {
-		imagefilledellipse( $im, 400, 400, 390, 390, $accent_fill );
-		imagefilledellipse( $im, 400, 400, 270, 270, $dark_core );
-		imagefilledellipse( $im, 400, 400, 120, 120, $accent_fill );
-	} else {
-		$pts = array( 400, 180, 610, 400, 400, 620, 190, 400 );
-		imagefilledpolygon( $im, $pts, $accent_fill );
-		$inner = array( 400, 255, 535, 400, 400, 545, 265, 400 );
-		imagefilledpolygon( $im, $inner, $dark_core );
-	}
-
-	imagepng( $im, $filepath );
-	imagedestroy( $im );
 
 	$attachment_id = wp_insert_attachment(
 		array(
-			'guid'           => trailingslashit( $upload_dir['baseurl'] ) . 'kg-seed/' . $filename,
-			'post_mime_type' => 'image/png',
-			'post_title'     => $title,
+			'guid'           => trailingslashit( $upload_dir['baseurl'] ) . $media_subdir . '/' . $file,
+			'post_mime_type' => 'image/webp',
+			'post_title'     => $alt,
 			'post_content'   => '',
 			'post_status'    => 'inherit',
 		),
 		$filepath
 	);
-
 	if ( is_wp_error( $attachment_id ) || ! $attachment_id ) {
 		return 0;
 	}
@@ -447,24 +411,21 @@ function kg_seed_ensure_image( string $asset_key, string $title, string $alt, ar
 	return (int) $attachment_id;
 }
 
-$seed_images = array(
-	'kb-main'      => kg_seed_ensure_image( 'kb-main', 'ApexStrike Pro 75% Billentyűzet', 'ApexStrike Pro 75% mechanikus gamer billentyűzet', array( 42, 33, 28 ), array( 224, 174, 72 ), 'hex' ),
-	'kb-alt'       => kg_seed_ensure_image( 'kb-alt', 'ApexStrike Pro 75% Részlet', 'ApexStrike Pro PBT kupakok és háttérvilágítás', array( 34, 40, 52 ), array( 116, 178, 245 ), 'diamond' ),
-	'mouse-main'   => kg_seed_ensure_image( 'mouse-main', 'PhantomGlide Esport Egér', 'PhantomGlide Ultralight 54g vezeték nélküli gamer egér', array( 30, 38, 48 ), array( 96, 182, 240 ), 'diamond' ),
-	'mouse-alt'    => kg_seed_ensure_image( 'mouse-alt', 'PhantomGlide Talpak', 'PhantomGlide PTFE talpak és PAW3395 szenzor', array( 44, 34, 30 ), array( 232, 180, 82 ), 'ring' ),
-	'headset-main' => kg_seed_ensure_image( 'headset-main', 'NovaPulse Headset', 'NovaPulse 7.1 vezeték nélküli gamer headset', array( 42, 28, 48 ), array( 192, 114, 242 ), 'ring' ),
-	'headset-alt'  => kg_seed_ensure_image( 'headset-alt', 'NovaPulse Mikrofon', 'NovaPulse levehető zajszűrős mikrofon', array( 34, 32, 42 ), array( 224, 174, 72 ), 'hex' ),
-	'mic-main'     => kg_seed_ensure_image( 'mic-main', 'VoxCaster Mikrofon', 'VoxCaster Studio USB/XLR podcast mikrofon', array( 48, 30, 28 ), array( 235, 118, 92 ), 'ring' ),
-	'cam-main'     => kg_seed_ensure_image( 'cam-main', 'ClearStream Webkamera', 'ClearStream 4K60 HDR webkamera Sony STARVIS szenzorral', array( 28, 42, 46 ), array( 94, 204, 184 ), 'hex' ),
-	'pad-main'     => kg_seed_ensure_image( 'pad-main', 'TitanWeave Egérpad', 'TitanWeave XXL Control gamer egérpad', array( 40, 36, 30 ), array( 214, 166, 76 ), 'diamond' ),
-	'arm-main'     => kg_seed_ensure_image( 'arm-main', 'AeroLift Monitorkar', 'AeroLift gázrugós alumínium monitortartó kar', array( 36, 40, 44 ), array( 168, 188, 206 ), 'hex' ),
-	'lamp-main'    => kg_seed_ensure_image( 'lamp-main', 'LumiBar Monitor Lámpa', 'LumiBar Pro aszimmetrikus monitor lámpa koronggal', array( 46, 38, 26 ), array( 245, 198, 92 ), 'ring' ),
-	'var-black'    => kg_seed_ensure_image( 'var-black', 'RunaKard Obszidián', 'RunaKard TKL Pro Obszidián Fekete változat', array( 26, 26, 30 ), array( 218, 86, 86 ), 'hex' ),
-	'var-gold'     => kg_seed_ensure_image( 'var-gold', 'RunaKard Goblin Arany', 'RunaKard TKL Pro Goblin Arany változat', array( 54, 40, 22 ), array( 244, 194, 74 ), 'hex' ),
-	'var-white'    => kg_seed_ensure_image( 'var-white', 'RunaKard Holdfény Fehér', 'RunaKard TKL Pro Holdfény Fehér változat', array( 56, 62, 74 ), array( 152, 212, 250 ), 'hex' ),
-	'ctrl-pre'     => kg_seed_ensure_image( 'ctrl-pre', 'Sárkánypikkely Kontroller', 'Sárkánypikkely vezeték nélküli kontroller limitált kiadás', array( 52, 32, 22 ), array( 245, 146, 62 ), 'diamond' ),
-	'deck-low'     => kg_seed_ensure_image( 'deck-low', 'Mágus Stream Deck', 'Mágus Stream Deck Mini 6 gombos vezérlő', array( 38, 28, 52 ), array( 176, 118, 245 ), 'hex' ),
-);
+// A régi gamer-periféria tesztadat helyére a POD-katalógus lép: a régi termékek kukába kerülnek.
+$legacy_skus = array( 'KB-001', 'MS-002', 'HS-003', 'MC-004', 'CM-005', 'PD-006', 'AR-007', 'LT-008', 'VAR-009', 'PRE-010', 'OOS-011', 'LOW-012' );
+foreach ( $legacy_skus as $legacy_sku ) {
+	$legacy_id = wc_get_product_id_by_sku( $sku_prefix . '-' . $legacy_sku );
+	if ( $legacy_id ) {
+		$legacy_product = wc_get_product( $legacy_id );
+		if ( $legacy_product ) {
+			foreach ( $legacy_product->get_children() as $child_id ) {
+				wp_trash_post( $child_id );
+			}
+			wp_trash_post( $legacy_id );
+			echo "Régi teszttermék kukába: [{$sku_prefix}-{$legacy_sku}] (#{$legacy_id})\n";
+		}
+	}
+}
 
 // 7. Globális WooCommerce attribútumok és kifejezések
 function kg_seed_ensure_attribute( string $slug, string $label, array $terms ): array {
@@ -533,33 +494,25 @@ function kg_seed_ensure_attribute( string $slug, string $label, array $terms ): 
 	);
 }
 
-$attributes_map = array(
-	'kapcsolo' => kg_seed_ensure_attribute(
-		'kapcsolo',
-		'Kapcsoló',
-		array(
-			'linearis-red'  => 'Lineáris Red',
-			'taktilis-brown' => 'Taktilis Brown',
-		)
-	),
-	'szin'     => kg_seed_ensure_attribute(
-		'szin',
-		'Szín',
-		array(
-			'obszidian-fekete' => 'Obszidián Fekete',
-			'goblin-arany'     => 'Goblin Arany',
-			'holdfeny-feher'   => 'Holdfény Fehér',
-		)
-	),
-	'platform' => kg_seed_ensure_attribute(
-		'platform',
-		'Platform',
-		array(
-			'pc-mac'      => 'PC / Mac',
-			'ps5-konzol'  => 'PS5 / Konzol',
-		)
-	),
-);
+$attributes_map = array();
+foreach ( $catalog['attributes'] as $attr_slug => $attr_def ) {
+	$attributes_map[ $attr_slug ] = kg_seed_ensure_attribute( $attr_slug, (string) $attr_def['name'], $attr_def['terms'] );
+}
+
+// A régi, csak a periféria-termékekhez használt attribútumok és szín-kifejezések törlése.
+foreach ( array( 'kapcsolo', 'platform' ) as $legacy_attr ) {
+	$legacy_attr_id = wc_attribute_taxonomy_id_by_name( wc_attribute_taxonomy_name( $legacy_attr ) );
+	if ( $legacy_attr_id ) {
+		wc_delete_attribute( $legacy_attr_id );
+		echo "Régi attribútum törölve: pa_{$legacy_attr}\n";
+	}
+}
+foreach ( array( 'obszidian-fekete', 'goblin-arany', 'holdfeny-feher' ) as $legacy_term ) {
+	$legacy_term_obj = get_term_by( 'slug', $legacy_term, $attributes_map['szin']['taxonomy'] );
+	if ( $legacy_term_obj ) {
+		wp_delete_term( (int) $legacy_term_obj->term_id, $attributes_map['szin']['taxonomy'] );
+	}
+}
 
 delete_transient( 'wc_attribute_taxonomies' );
 
@@ -586,25 +539,14 @@ foreach ( $tags_data as $tag_slug => $tag_name ) {
 	}
 }
 
-// 9. Gamer tematikájú termékkategóriák
-$categories_data = array(
-	'gamer-periferiak'         => array(
-		'name'        => 'Gamer Perifériák',
-		'description' => 'Mechanikus billentyűzetek, ultrakönnyű esport egerek és stúdiószintű gamer headsetek.',
-	),
-	'streaming-es-audio'       => array(
-		'name'        => 'Streaming és Audio',
-		'description' => 'USB/XLR kondenzátor mikrofonok, stream deck vezérlők és webkamerák tartalomgyártóknak.',
-	),
-	'ergonomia-es-kiegeszitok' => array(
-		'name'        => 'Ergonómia és Asztali Kiegészítők',
-		'description' => 'Prémium XXL egérpadok, monitorállványok, csuklótámaszok és RGB háttérvilágítás.',
-	),
-	'gyujtoi-kiadasok'         => array(
-		'name'        => 'Gyűjtői Kiadások',
-		'description' => 'Testreszabható kiemelt billentyűzet-változatok és limitált szériás kontrollerek.',
-	),
-);
+// 9. Kollekciók: a katalógus kollekciói a termékkategóriák
+$categories_data = array();
+foreach ( $catalog['collections'] as $collection ) {
+	$categories_data[ $collection['slug'] ] = array(
+		'name'        => $collection['name'],
+		'description' => $collection['description'],
+	);
+}
 
 $category_ids = array();
 foreach ( $categories_data as $slug => $cat_info ) {
@@ -636,509 +578,294 @@ foreach ( $categories_data as $slug => $cat_info ) {
 	}
 }
 
-function kg_seed_assign_simple_attributes( \WC_Product $product, array $attr_specs, array $attributes_map ): void {
-	$wc_attrs = array();
-	$position = 0;
-	foreach ( $attr_specs as $attr_key => $term_slugs ) {
-		if ( ! isset( $attributes_map[ $attr_key ] ) ) {
-			continue;
-		}
-		$meta     = $attributes_map[ $attr_key ];
-		$taxonomy = $meta['taxonomy'];
-		$options  = array();
-		foreach ( $term_slugs as $slug ) {
-			if ( isset( $meta['terms'][ $slug ] ) ) {
-				$options[] = $meta['terms'][ $slug ];
-			}
-		}
-		if ( empty( $options ) ) {
-			continue;
-		}
-		$attr = new \WC_Product_Attribute();
-		$attr->set_id( $meta['id'] );
-		$attr->set_name( $taxonomy );
-		$attr->set_options( $options );
-		$attr->set_position( $position++ );
-		$attr->set_visible( true );
-		$attr->set_variation( false );
-		$wc_attrs[] = $attr;
+// A régi periféria-kategóriák törlése (a termékeik már a kukában vannak).
+foreach ( array( 'gamer-periferiak', 'streaming-es-audio', 'ergonomia-es-kiegeszitok', 'gyujtoi-kiadasok' ) as $legacy_cat ) {
+	$legacy_cat_term = get_term_by( 'slug', $legacy_cat, 'product_cat' );
+	if ( $legacy_cat_term ) {
+		wp_delete_term( (int) $legacy_cat_term->term_id, 'product_cat' );
+		echo "Régi kategória törölve: {$legacy_cat}\n";
 	}
-	$product->set_attributes( $wc_attrs );
 }
 
-// 10. Egyszerű teszttermékek (a meglévő 8 SKU megtartásával + 3 új készletállapot/szállítási idő teszttermék)
-$products_data = array(
-	array(
-		'sku'               => $sku_prefix . '-KB-001',
-		'name'              => 'ApexStrike Pro 75% Hot-Swap Mechanikus Gamer Billentyűzet (Lineáris Red)',
-		'regular_price'     => 44990,
-		'sale_price'        => 36990,
-		'prior_lowest_30'   => 34990,
-		'stock'             => 25,
-		'stock_status'      => 'instock',
-		'cat'               => 'gamer-periferiak',
-		'featured'          => true,
-		'menu_order'        => 1,
-		'tags'              => array( 'kiemelt', 'ritkasag-epikus' ),
-		'attrs'             => array( 'kapcsolo' => array( 'linearis-red' ), 'platform' => array( 'pc-mac' ) ),
-		'images'            => array( 'kb-main', 'kb-alt' ),
-		'delivery_time'     => '1–2 munkanap',
-		'short_description' => 'Gasket-mount alumínium házas 75%-os mechanikus billentyűzet előre kent kapcsolókkal és PBT kupakokkal.',
-		'description'       => 'Az ApexStrike Pro 75% kifejezetten kompetitív játékosoknak készült: 1000 Hz lekérdezési frekvencia, 5-tűs hot-swap NYÁK, hangelnyelő szilikon rétegek és teljes QMK/VIA programozhatóság.',
-	),
-	array(
-		'sku'               => $sku_prefix . '-MS-002',
-		'name'              => 'PhantomGlide Ultralight 54g Vezeték Nélküli Esport Egér (PAW3395)',
-		'regular_price'     => 32990,
-		'sale_price'        => 27990,
-		'prior_lowest_30'   => 32990,
-		'stock'             => 40,
-		'stock_status'      => 'instock',
-		'cat'               => 'gamer-periferiak',
-		'featured'          => true,
-		'menu_order'        => 2,
-		'tags'              => array( 'kiemelt', 'ritkasag-ritka' ),
-		'attrs'             => array( 'szin' => array( 'obszidian-fekete' ), 'platform' => array( 'pc-mac' ) ),
-		'images'            => array( 'mouse-main', 'mouse-alt' ),
-		'delivery_time'     => '1–2 munkanap',
-		'short_description' => 'Pehelykönnyű, lyukmentes szimmetrikus esport egér 26 000 DPI-s PixArt PAW3395 szenzorral.',
-		'description'       => 'Lag-mentes 2.4 GHz-es vezeték nélküli kapcsolat, akár 80 órás akkumulátor-üzemidő, 100% PTFE talpak és optikai főkapcsolók a dupla kattintás elkerüléséért.',
-	),
-	array(
-		'sku'               => $sku_prefix . '-HS-003',
-		'name'              => 'NovaPulse 7.1 Wireless Gamer Headset Levehető Zajszűrős Mikrofonnal',
-		'regular_price'     => 38990,
-		'sale_price'        => null,
-		'prior_lowest_30'   => 38990,
-		'stock'             => 18,
-		'stock_status'      => 'instock',
-		'cat'               => 'gamer-periferiak',
-		'featured'          => false,
-		'menu_order'        => 3,
-		'tags'              => array( 'ritkasag-epikus' ),
-		'attrs'             => array( 'platform' => array( 'pc-mac', 'ps5-konzol' ) ),
-		'images'            => array( 'headset-main', 'headset-alt' ),
-		'delivery_time'     => '1–3 munkanap',
-		'short_description' => '50 mm-es neodímium hangszórók, memóriahabos hűsítő fülpárnák és PC/PS5/Switch kompatibilitás.',
-		'description'       => 'Kristálytiszta térbeli lépéshangok és kényelmes, egész napos viselet. USB-C dongle alacsony késleltetéssel és Bluetooth 5.3 kettős csatlakozással.',
-	),
-	array(
-		'sku'               => $sku_prefix . '-MC-004',
-		'name'              => 'VoxCaster Studio USB/XLR Dinamikus Podcast és Streaming Mikrofon',
-		'regular_price'     => 49990,
-		'sale_price'        => 39990,
-		'prior_lowest_30'   => 37990,
-		'stock'             => 12,
-		'stock_status'      => 'instock',
-		'cat'               => 'streaming-es-audio',
-		'featured'          => true,
-		'menu_order'        => 4,
-		'tags'              => array( 'kiemelt', 'ritkasag-epikus' ),
-		'attrs'             => array( 'platform' => array( 'pc-mac' ) ),
-		'images'            => array( 'mic-main' ),
-		'delivery_time'     => '1–3 munkanap',
-		'short_description' => 'Kardioid karakterisztikájú dinamikus mikrofon beépített pop-filterrel és rezgéscsillapító kengyellel.',
-		'description'       => 'Kizárja a mechanikus billentyűzet kattogását és a szobai visszhangot. Plug-and-play USB-C mód kezdőknek, és professzionális XLR kimenet audio interfészhez.',
-	),
-	array(
-		'sku'               => $sku_prefix . '-CM-005',
-		'name'              => 'ClearStream 4K60 HDR Webkamera Sony STARVIS Szenzorral',
-		'regular_price'     => 54990,
-		'sale_price'        => null,
-		'prior_lowest_30'   => 54990,
-		'stock'             => 15,
-		'stock_status'      => 'instock',
-		'cat'               => 'streaming-es-audio',
-		'featured'          => false,
-		'menu_order'        => 5,
-		'tags'              => array( 'ritkasag-legendas' ),
-		'attrs'             => array( 'platform' => array( 'pc-mac' ) ),
-		'images'            => array( 'cam-main' ),
-		'delivery_time'     => '2–4 munkanap',
-		'short_description' => 'Valódi 4K felbontás vagy 1080p 60 FPS gyenge fényviszonyok mellett is, beépített lencsefedéllel.',
-		'description'       => 'Villámgyors PDAF autofókusz, f/1.8 rekeszértékű üveglencse a természetes háttérelmosásért, és mágneses adatvédelmi kupak.',
-	),
-	array(
-		'sku'               => $sku_prefix . '-PD-006',
-		'name'              => 'TitanWeave XXL Control Gamer Egérpad (900×400×4 mm, Varrt Szélű)',
-		'regular_price'     => 11990,
-		'sale_price'        => 8990,
-		'prior_lowest_30'   => 8990,
-		'stock'             => 60,
-		'stock_status'      => 'instock',
-		'cat'               => 'ergonomia-es-kiegeszitok',
-		'featured'          => false,
-		'menu_order'        => 6,
-		'tags'              => array( 'ritkasag-gyakori' ),
-		'attrs'             => array( 'szin' => array( 'obszidian-fekete' ) ),
-		'images'            => array( 'pad-main' ),
-		'delivery_time'     => '1–2 munkanap',
-		'short_description' => 'Vízlepergető mikroszövésű felület precíz célzáshoz és csúszásmentes natúrgumi alap.',
-		'description'       => 'Süllyesztett, dörzsölődésmentes szegélyvarrás és 4 mm vastag rezgéscsillapító alap, amely egyszerre ad helyet a billentyűzetnek és a széles egérmozdulatoknak.',
-	),
-	array(
-		'sku'               => $sku_prefix . '-AR-007',
-		'name'              => 'AeroLift Gázrugós Alumínium Monitortartó Kar (17"–34" Ultrawide, 12 kg-ig)',
-		'regular_price'     => 26990,
-		'sale_price'        => null,
-		'prior_lowest_30'   => 26990,
-		'stock'             => 22,
-		'stock_status'      => 'instock',
-		'cat'               => 'ergonomia-es-kiegeszitok',
-		'featured'          => false,
-		'menu_order'        => 7,
-		'tags'              => array( 'ritkasag-ritka' ),
-		'attrs'             => array( 'szin' => array( 'obszidian-fekete' ) ),
-		'images'            => array( 'arm-main' ),
-		'delivery_time'     => '1–3 munkanap',
-		'short_description' => 'Teljes 360°-os forgathatóság, rejtett kábelvezető csatorna és VESA 75×75 / 100×100 gyorscsatlakozó.',
-		'description'       => 'Szabadítsd fel az asztalodat és állítsd szemmagasságba a monitorodat! Bilincses és átmenő furatos rögzítőelemekkel a csomagban.',
-	),
-	array(
-		'sku'               => $sku_prefix . '-LT-008',
-		'name'              => 'LumiBar Pro Aszimmetrikus Monitor Lámpa Vezeték Nélküli Vezérlőkoronggal',
-		'regular_price'     => 21990,
-		'sale_price'        => 16990,
-		'prior_lowest_30'   => 15990,
-		'stock'             => 30,
-		'stock_status'      => 'instock',
-		'cat'               => 'ergonomia-es-kiegeszitok',
-		'featured'          => false,
-		'menu_order'        => 8,
-		'tags'              => array( 'ritkasag-ritka' ),
-		'attrs'             => array( 'szin' => array( 'goblin-arany' ) ),
-		'images'            => array( 'lamp-main' ),
-		'delivery_time'     => '1–2 munkanap',
-		'short_description' => 'Tükröződésmentes asztali megvilágítás (CRI > 95) állítható színhőmérséklettel (2700K–6500K).',
-		'description'       => 'Az aszimmetrikus optikai kialakítás csak az íróasztalt világítja meg, a monitor képernyőjén nem okoz becsillanást. Éjszakai játékhoz és munkához elengedhetetlen.',
-	),
-	array(
-		'sku'               => $sku_prefix . '-PRE-010',
-		'name'              => 'Sárkánypikkely Vezeték Nélküli Kontroller – Limitált Széria',
-		'regular_price'     => 59990,
-		'sale_price'        => null,
-		'prior_lowest_30'   => 59990,
-		'stock'             => null,
-		'stock_status'      => 'onbackorder',
-		'manage_stock'      => false,
-		'cat'               => 'gyujtoi-kiadasok',
-		'featured'          => true,
-		'menu_order'        => 10,
-		'tags'              => array( 'kiemelt', 'ritkasag-legendas' ),
-		'attrs'             => array( 'platform' => array( 'ps5-konzol', 'pc-mac' ), 'szin' => array( 'goblin-arany' ) ),
-		'images'            => array( 'ctrl-pre' ),
-		'delivery_time'     => 'Előrendelhető – várható érkezés: 5–7 munkanap',
-		'short_description' => 'Hall-effektusos analóg karokkal és gravírozott pikkelymintás markolattal szerelt gyűjtői kontroller.',
-		'description'       => 'Driftmentes mágneses szenzorok, 4 programozható hátlap-billentyű és aranyozott ravaszstopok. Az első szállítmány előrendeléssel foglalható.',
-	),
-	array(
-		'sku'               => $sku_prefix . '-LOW-012',
-		'name'              => 'Mágus Stream Deck Mini 6 Gombos Vezérlőpult',
-		'regular_price'     => 28990,
-		'sale_price'        => null,
-		'prior_lowest_30'   => 28990,
-		'stock'             => 2,
-		'stock_status'      => 'instock',
-		'cat'               => 'streaming-es-audio',
-		'featured'          => false,
-		'menu_order'        => 11,
-		'tags'              => array( 'ritkasag-ritka' ),
-		'attrs'             => array( 'platform' => array( 'pc-mac' ) ),
-		'images'            => array( 'deck-low' ),
-		'supplier_delivery' => 'Beszállítói raktárból: 2–4 munkanap',
-		'short_description' => '6 programozható LCD-gomb az OBS jelenetek, hanghatások és makrók azonnali indításához.',
-		'description'       => 'Kompakt asztali vezérlő élő közvetítésekhez és produktív munkafolyamatokhoz. Csak néhány darab maradt az aktuális készletből.',
-	),
-	array(
-		'sku'               => $sku_prefix . '-OOS-011',
-		'name'              => 'Goblin Árnyék Kékfényszűrő Szemüveg (Kifutott Kiadás)',
-		'regular_price'     => 14990,
-		'sale_price'        => null,
-		'prior_lowest_30'   => 14990,
-		'stock'             => 0,
-		'stock_status'      => 'outofstock',
-		'cat'               => 'ergonomia-es-kiegeszitok',
-		'featured'          => false,
-		'menu_order'        => 12,
-		'tags'              => array( 'ritkasag-gyakori' ),
-		'attrs'             => array(),
-		'images'            => array(), // Szándékosan kép nélküli: placeholder teszteléséhez (KG-47)
-		'delivery_time'     => '',
-		'short_description' => 'Pehelykönnyű TR90 keret kékfény-szűrő lencsével éjszakai maratonokhoz.',
-		'description'       => 'Kifutott szezonális széria; jelenleg nem rendelhető.',
-	),
-);
-
+// 10. POD-termékek a katalógusból: grafikánként póló, kapucnis pulóver és matrica (változatos termékek), plusz
+//     kollekciónként egy egyszerű matricacsomag. A tesztállapotok (akció, hiányzó és elfogyott változat, kevés
+//     készlet, előrendelés) a katalógus `overrides` mezőjéből jönnek, ugyanúgy, mint a fixture-ben.
 $now         = time();
 $day_seconds = defined( 'DAY_IN_SECONDS' ) ? (int) DAY_IN_SECONDS : 86400;
 
-foreach ( $products_data as $item ) {
-	$existing_id = wc_get_product_id_by_sku( $item['sku'] );
-	$product     = $existing_id ? wc_get_product( $existing_id ) : new \WC_Product_Simple();
-
-	$product->set_name( $item['name'] );
-	$product->set_sku( $item['sku'] );
-	$product->set_status( 'publish' );
-	$product->set_catalog_visibility( 'visible' );
-	$product->set_featured( ! empty( $item['featured'] ) );
-	$product->set_menu_order( (int) ( $item['menu_order'] ?? 0 ) );
-	$product->set_description( $item['description'] );
-	$product->set_short_description( $item['short_description'] );
-	$product->set_regular_price( (string) $item['regular_price'] );
-
-	$is_sale = null !== $item['sale_price'] && $item['sale_price'] < $item['regular_price'];
-	if ( $is_sale ) {
-		$product->set_sale_price( (string) $item['sale_price'] );
-		$product->set_price( (string) $item['sale_price'] );
-	} else {
-		$product->set_sale_price( '' );
-		$product->set_price( (string) $item['regular_price'] );
-	}
-
-	$manage_stock = $item['manage_stock'] ?? true;
-	$product->set_manage_stock( (bool) $manage_stock );
-	$product->set_stock_quantity( $manage_stock ? (int) $item['stock'] : null );
-	$product->set_stock_status( $item['stock_status'] );
-	$product->set_backorders( 'onbackorder' === $item['stock_status'] ? 'notify' : 'no' );
-
-	if ( isset( $category_ids[ $item['cat'] ] ) ) {
-		$product->set_category_ids( array( $category_ids[ $item['cat'] ] ) );
-	}
-
-	$assigned_tag_ids = array();
-	foreach ( $item['tags'] ?? array() as $tag_slug ) {
-		if ( isset( $tag_ids[ $tag_slug ] ) ) {
-			$assigned_tag_ids[] = $tag_ids[ $tag_slug ];
-		}
-	}
-	$product->set_tag_ids( $assigned_tag_ids );
-
-	kg_seed_assign_simple_attributes( $product, $item['attrs'] ?? array(), $attributes_map );
-
-	// Képek beállítása
-	$img_keys = $item['images'] ?? array();
-	$img_ids  = array();
-	foreach ( $img_keys as $k ) {
-		if ( isset( $seed_images[ $k ] ) && $seed_images[ $k ] > 0 ) {
-			$img_ids[] = $seed_images[ $k ];
-		}
-	}
-	if ( ! empty( $img_ids ) ) {
-		$product->set_image_id( $img_ids[0] );
-		$product->set_gallery_image_ids( array_slice( $img_ids, 1 ) );
-	} else {
-		$product->set_image_id( 0 );
-		$product->set_gallery_image_ids( array() );
-	}
-
-	// Szállítási idő metaadatok
-	if ( ! empty( $item['delivery_time'] ) ) {
-		$product->update_meta_data( \KG_Headless\Product_Extensions::META_DELIVERY_TIME, $item['delivery_time'] );
-	} else {
-		$product->delete_meta_data( \KG_Headless\Product_Extensions::META_DELIVERY_TIME );
-	}
-	if ( ! empty( $item['supplier_delivery'] ) ) {
-		$product->update_meta_data( \KG_Headless\Product_Extensions::META_SUPPLIER_DELIVERY_TIME, $item['supplier_delivery'] );
-	} else {
-		$product->delete_meta_data( \KG_Headless\Product_Extensions::META_SUPPLIER_DELIVERY_TIME );
-	}
-
-	// Idempotens, valósághű múltbeli ártörténet az Omnibus számításhoz
-	$sale_start_ts = $is_sale ? ( $now - ( 2 * $day_seconds ) ) : 0;
-	$seed_history  = array(
+/**
+ * Omnibus-ártörténet: 25 napja a normál ár, 12 napja a 30 napos legalacsonyabb ár, akciónál 2 napja indult akció.
+ */
+function kg_seed_price_history( \WC_Product $product, int $regular, int $lowest_30, bool $is_sale, int $now, int $day_seconds ): void {
+	$product->update_meta_data(
+		\KG_Headless\Omnibus::META_HISTORY,
 		array(
-			'timestamp' => $now - ( 25 * $day_seconds ),
-			'price'     => (int) $item['regular_price'],
-			'is_sale'   => false,
-		),
-		array(
-			'timestamp' => $now - ( 12 * $day_seconds ),
-			'price'     => (int) $item['prior_lowest_30'],
-			'is_sale'   => (int) $item['prior_lowest_30'] < (int) $item['regular_price'],
-		),
-	);
-
-	$product->update_meta_data( \KG_Headless\Omnibus::META_HISTORY, $seed_history );
-	$product->update_meta_data( \KG_Headless\Omnibus::META_SALE_START_TS, (string) $sale_start_ts );
-	$product->delete_meta_data( \KG_Headless\Omnibus::META_LOWEST_30_DAYS );
-
-	$saved_id        = $product->save();
-	$saved_product   = wc_get_product( $saved_id );
-	$computed_lowest = $saved_product ? $saved_product->get_meta( \KG_Headless\Omnibus::META_LOWEST_30_DAYS, true ) : '';
-
-	echo sprintf(
-		"Termék kész: [%s] %s (#%d) | Normál: %d Ft | Akciós: %s | Omnibus: %s Ft\n",
-		$item['sku'],
-		$item['name'],
-		$saved_id,
-		$item['regular_price'],
-		$is_sale ? $item['sale_price'] . ' Ft' : '-',
-		$computed_lowest
-	);
-}
-
-// 11. Változatos (Variable) teszttermék variációkkal és hiányzó/kifogyott kombinációval (KG-44)
-$var_sku         = $sku_prefix . '-VAR-009';
-$var_existing_id = wc_get_product_id_by_sku( $var_sku );
-$var_product     = ( $var_existing_id && wc_get_product( $var_existing_id ) instanceof \WC_Product_Variable )
-	? wc_get_product( $var_existing_id )
-	: new \WC_Product_Variable();
-
-$var_product->set_name( 'RunaKard TKL Pro Vezeték Nélküli Billentyűzet' );
-$var_product->set_sku( $var_sku );
-$var_product->set_status( 'publish' );
-$var_product->set_catalog_visibility( 'visible' );
-$var_product->set_featured( true );
-$var_product->set_menu_order( 9 );
-$var_product->set_short_description( 'Testreszabható prémium TKL billentyűzet cserélhető kapcsolókkal és három választható házzal.' );
-$var_product->set_description( 'Válaszd ki a kedvenc kapcsolódat és színváltozatodat! Minden variáció saját raktárkészlettel, egyedi árazással és azonnali kosárba helyezéssel érhető el.' );
-$var_product->set_category_ids( array( $category_ids['gyujtoi-kiadasok'] ) );
-$var_product->set_tag_ids( array_filter( array( $tag_ids['kiemelt'] ?? 0, $tag_ids['ritkasag-epikus'] ?? 0 ) ) );
-
-if ( ! empty( $seed_images['var-black'] ) ) {
-	$var_product->set_image_id( $seed_images['var-black'] );
-	$var_product->set_gallery_image_ids( array_values( array_filter( array( $seed_images['var-gold'] ?? 0, $seed_images['var-white'] ?? 0 ) ) ) );
-}
-
-$var_attrs    = array();
-$kap_meta     = $attributes_map['kapcsolo'];
-$szin_meta    = $attributes_map['szin'];
-$plat_meta    = $attributes_map['platform'];
-
-$attr_kap = new \WC_Product_Attribute();
-$attr_kap->set_id( $kap_meta['id'] );
-$attr_kap->set_name( $kap_meta['taxonomy'] );
-$attr_kap->set_options( array( $kap_meta['terms']['linearis-red'], $kap_meta['terms']['taktilis-brown'] ) );
-$attr_kap->set_position( 0 );
-$attr_kap->set_visible( true );
-$attr_kap->set_variation( true );
-$var_attrs[] = $attr_kap;
-
-$attr_szin = new \WC_Product_Attribute();
-$attr_szin->set_id( $szin_meta['id'] );
-$attr_szin->set_name( $szin_meta['taxonomy'] );
-$attr_szin->set_options( array( $szin_meta['terms']['obszidian-fekete'], $szin_meta['terms']['goblin-arany'], $szin_meta['terms']['holdfeny-feher'] ) );
-$attr_szin->set_position( 1 );
-$attr_szin->set_visible( true );
-$attr_szin->set_variation( true );
-$var_attrs[] = $attr_szin;
-
-$attr_plat = new \WC_Product_Attribute();
-$attr_plat->set_id( $plat_meta['id'] );
-$attr_plat->set_name( $plat_meta['taxonomy'] );
-$attr_plat->set_options( array( $plat_meta['terms']['pc-mac'] ) );
-$attr_plat->set_position( 2 );
-$attr_plat->set_visible( true );
-$attr_plat->set_variation( false );
-$var_attrs[] = $attr_plat;
-
-$var_product->set_attributes( $var_attrs );
-$var_product_id = $var_product->save();
-
-$variations_spec = array(
-	array(
-		'sku'             => $var_sku . '-RED-BLK',
-		'kapcsolo'        => 'linearis-red',
-		'szin'            => 'obszidian-fekete',
-		'regular_price'   => 42990,
-		'sale_price'      => null,
-		'prior_lowest_30' => 42990,
-		'stock'           => 14,
-		'stock_status'    => 'instock',
-		'image'           => 'var-black',
-		'delivery_time'   => '1–2 munkanap',
-	),
-	array(
-		'sku'             => $var_sku . '-BRN-GLD',
-		'kapcsolo'        => 'taktilis-brown',
-		'szin'            => 'goblin-arany',
-		'regular_price'   => 46990,
-		'sale_price'      => 39990,
-		'prior_lowest_30' => 41990,
-		'stock'           => 2,
-		'stock_status'    => 'instock',
-		'image'           => 'var-gold',
-		'delivery_time'   => '1–3 munkanap',
-	),
-	array(
-		'sku'             => $var_sku . '-RED-WHT',
-		'kapcsolo'        => 'linearis-red',
-		'szin'            => 'holdfeny-feher',
-		'regular_price'   => 44990,
-		'sale_price'      => null,
-		'prior_lowest_30' => 44990,
-		'stock'           => 0,
-		'stock_status'    => 'outofstock',
-		'image'           => 'var-white',
-		'delivery_time'   => '',
-	),
-);
-
-foreach ( $variations_spec as $vspec ) {
-	$vid       = wc_get_product_id_by_sku( $vspec['sku'] );
-	$variation = ( $vid && wc_get_product( $vid ) instanceof \WC_Product_Variation )
-		? wc_get_product( $vid )
-		: new \WC_Product_Variation();
-
-	$variation->set_parent_id( $var_product_id );
-	$variation->set_sku( $vspec['sku'] );
-	$variation->set_status( 'publish' );
-	$variation->set_attributes(
-		array(
-			$kap_meta['taxonomy']  => $vspec['kapcsolo'],
-			$szin_meta['taxonomy'] => $vspec['szin'],
+			array(
+				'timestamp' => $now - ( 25 * $day_seconds ),
+				'price'     => $regular,
+				'is_sale'   => false,
+			),
+			array(
+				'timestamp' => $now - ( 12 * $day_seconds ),
+				'price'     => $lowest_30,
+				'is_sale'   => $lowest_30 < $regular,
+			),
 		)
 	);
-	$variation->set_regular_price( (string) $vspec['regular_price'] );
-
-	$v_is_sale = null !== $vspec['sale_price'] && $vspec['sale_price'] < $vspec['regular_price'];
-	if ( $v_is_sale ) {
-		$variation->set_sale_price( (string) $vspec['sale_price'] );
-		$variation->set_price( (string) $vspec['sale_price'] );
-	} else {
-		$variation->set_sale_price( '' );
-		$variation->set_price( (string) $vspec['regular_price'] );
-	}
-
-	$variation->set_manage_stock( true );
-	$variation->set_stock_quantity( (int) $vspec['stock'] );
-	$variation->set_stock_status( $vspec['stock_status'] );
-
-	if ( ! empty( $seed_images[ $vspec['image'] ] ) ) {
-		$variation->set_image_id( $seed_images[ $vspec['image'] ] );
-	}
-	if ( '' !== $vspec['delivery_time'] ) {
-		$variation->update_meta_data( \KG_Headless\Product_Extensions::META_DELIVERY_TIME, $vspec['delivery_time'] );
-	} else {
-		$variation->delete_meta_data( \KG_Headless\Product_Extensions::META_DELIVERY_TIME );
-	}
-
-	$v_sale_start = $v_is_sale ? ( $now - ( 2 * $day_seconds ) ) : 0;
-	$v_history    = array(
-		array(
-			'timestamp' => $now - ( 25 * $day_seconds ),
-			'price'     => (int) $vspec['regular_price'],
-			'is_sale'   => false,
-		),
-		array(
-			'timestamp' => $now - ( 12 * $day_seconds ),
-			'price'     => (int) $vspec['prior_lowest_30'],
-			'is_sale'   => (int) $vspec['prior_lowest_30'] < (int) $vspec['regular_price'],
-		),
-	);
-	$variation->update_meta_data( \KG_Headless\Omnibus::META_HISTORY, $v_history );
-	$variation->update_meta_data( \KG_Headless\Omnibus::META_SALE_START_TS, (string) $v_sale_start );
-	$variation->delete_meta_data( \KG_Headless\Omnibus::META_LOWEST_30_DAYS );
-
-	$saved_vid = $variation->save();
-	echo "Variáció kész: [{$vspec['sku']}] (#{$saved_vid})\n";
+	$product->update_meta_data( \KG_Headless\Omnibus::META_SALE_START_TS, (string) ( $is_sale ? $now - ( 2 * $day_seconds ) : 0 ) );
+	$product->delete_meta_data( \KG_Headless\Omnibus::META_LOWEST_30_DAYS );
 }
 
-\WC_Product_Variable::sync( $var_product_id );
-wc_delete_product_transients( $var_product_id );
-echo "Változatos termék szinkronizálva: [{$var_sku}] (#{$var_product_id})\n";
+function kg_seed_set_prices( \WC_Product $product, int $regular, ?int $sale ): bool {
+	$product->set_regular_price( (string) $regular );
+	$is_sale = null !== $sale && $sale < $regular;
+	$product->set_sale_price( $is_sale ? (string) $sale : '' );
+	$product->set_price( (string) ( $is_sale ? $sale : $regular ) );
+	return $is_sale;
+}
 
-// 12. WooCommerce webhookok automatikus beállítása a Next.js revalidáláshoz (KG-46)
+function kg_seed_paragraphs( array $lines, array $vars ): string {
+	$out = array();
+	foreach ( $lines as $line ) {
+		$out[] = '<p>' . strtr( (string) $line, $vars ) . '</p>';
+	}
+	return implode( "\n", $out );
+}
+
+function kg_seed_attribute( array $meta, array $term_slugs, int $position, bool $variation ): \WC_Product_Attribute {
+	$options = array();
+	foreach ( $term_slugs as $slug ) {
+		if ( isset( $meta['terms'][ $slug ] ) ) {
+			$options[] = $meta['terms'][ $slug ];
+		}
+	}
+	$attr = new \WC_Product_Attribute();
+	$attr->set_id( $meta['id'] );
+	$attr->set_name( $meta['taxonomy'] );
+	$attr->set_options( $options );
+	$attr->set_position( $position );
+	$attr->set_visible( true );
+	$attr->set_variation( $variation );
+	return $attr;
+}
+
+/** A termék közös mezői: név, leírások, kategória, címkék, képek, szállítási idő. */
+function kg_seed_fill_product( \WC_Product $product, array $spec, array $category_ids, array $tag_ids ): void {
+	$product->set_name( $spec['name'] );
+	$product->set_sku( $spec['sku'] );
+	$product->set_slug( $spec['slug'] );
+	$product->set_status( 'publish' );
+	$product->set_catalog_visibility( 'visible' );
+	$product->set_featured( $spec['featured'] );
+	$product->set_short_description( $spec['short'] );
+	$product->set_description( $spec['description'] );
+	$product->set_category_ids( isset( $category_ids[ $spec['collection'] ] ) ? array( $category_ids[ $spec['collection'] ] ) : array() );
+
+	$assigned = array();
+	foreach ( array_merge( $spec['featured'] ? array( 'kiemelt' ) : array(), array( 'ritkasag-' . $spec['rarity'] ) ) as $tag_slug ) {
+		if ( isset( $tag_ids[ $tag_slug ] ) ) {
+			$assigned[] = $tag_ids[ $tag_slug ];
+		}
+	}
+	$product->set_tag_ids( $assigned );
+
+	$images = array_values( array_filter( $spec['images'] ) );
+	$product->set_image_id( $images[0] ?? 0 );
+	$product->set_gallery_image_ids( array_slice( $images, 1 ) );
+	$product->update_meta_data( \KG_Headless\Product_Extensions::META_DELIVERY_TIME, $spec['delivery'] );
+}
+
+/** Régi slug (`_wp_old_slug`), hogy a kg-headless 301-gyel átirányítsa. */
+function kg_seed_old_slugs( int $product_id, array $old_slugs ): void {
+	$existing = get_post_meta( $product_id, '_wp_old_slug', false );
+	foreach ( $old_slugs as $old ) {
+		if ( ! in_array( $old, $existing, true ) ) {
+			add_post_meta( $product_id, '_wp_old_slug', $old );
+		}
+	}
+}
+
+$attr_names = array();
+foreach ( $catalog['attributes'] as $attr_slug => $attr_def ) {
+	$attr_names[ $attr_slug ] = $attr_def['terms'];
+}
+
+$product_count = 0;
+foreach ( $catalog['designs'] as $design ) {
+	foreach ( array( 'polo', 'pulover', 'matrica' ) as $type_slug ) {
+		$type      = $catalog['types'][ $type_slug ];
+		$over      = $design['overrides'][ $type_slug ] ?? array();
+		$sku       = $sku_prefix . '-' . $design['code'] . '-' . $type['code'];
+		$delivery  = (string) ( $over['deliveryTime'] ?? $type['deliveryTime'] );
+		$vars      = array(
+			'{title}' => $design['title'],
+			'{story}' => $design['story'],
+		);
+		$is_sticker = 'matrica' === $type_slug;
+		$no_image   = ! empty( $over['noImage'] );
+
+		// Változat-kombinációk: ruhán szín × méret, matricán méret.
+		$combos = array();
+		if ( $is_sticker ) {
+			foreach ( $type['sizes'] as $size => $price ) {
+				$combos[] = array(
+					'attrs'   => array( $attributes_map['matricameret']['taxonomy'] => $size ),
+					'key'     => $size,
+					'regular' => (int) $price,
+					'sku'     => $sku . '-' . $type['sizeCodes'][ $size ],
+					'file'    => $design['slug'] . '-matrica.webp',
+					'alt'     => $design['title'] . ' matrica',
+				);
+			}
+		} else {
+			foreach ( $type['colors'] as $color ) {
+				foreach ( $type['sizes'] as $size ) {
+					$combos[] = array(
+						'attrs'   => array(
+							$attributes_map['szin']['taxonomy']  => $color,
+							$attributes_map['meret']['taxonomy'] => $size,
+						),
+						'key'     => $color . '|' . $size,
+						'regular' => (int) $type['price'],
+						'sku'     => $sku . '-' . $catalog['colorCodes'][ $color ] . '-' . $attr_names['meret'][ $size ],
+						'file'    => $design['slug'] . '-' . $type_slug . '-' . $color . '.webp',
+						'alt'     => $design['title'] . ' ' . $type['nameSuffix'] . ', ' . strtolower( $attr_names['szin'][ $color ] ),
+					);
+				}
+			}
+		}
+
+		$missing      = array_map( fn( $pair ) => implode( '|', $pair ), $over['missing'] ?? array() );
+		$out_of_stock = array_map( fn( $pair ) => implode( '|', $pair ), $over['outOfStock'] ?? array() );
+
+		$image_ids = array();
+		foreach ( $combos as $i => $combo ) {
+			$combos[ $i ]['image'] = $no_image ? 0 : kg_seed_ensure_media( $combo['file'], $combo['alt'], $seed_media, $media_subdir );
+			if ( $combos[ $i ]['image'] && ! in_array( $combos[ $i ]['image'], $image_ids, true ) ) {
+				$image_ids[] = $combos[ $i ]['image'];
+			}
+		}
+
+		$existing_id = wc_get_product_id_by_sku( $sku );
+		$product     = ( $existing_id && wc_get_product( $existing_id ) instanceof \WC_Product_Variable )
+			? wc_get_product( $existing_id )
+			: new \WC_Product_Variable();
+
+		kg_seed_fill_product(
+			$product,
+			array(
+				'name'        => $design['title'] . ' ' . $type['nameSuffix'],
+				'sku'         => $sku,
+				'slug'        => $design['slug'] . '-' . $type_slug,
+				'featured'    => in_array( $type_slug, $design['featured'], true ),
+				'short'       => '<p>' . strtr( (string) $type['shortDescription'], $vars ) . '</p>',
+				'description' => kg_seed_paragraphs( $type['description'], $vars ),
+				'collection'  => $design['collection'],
+				'rarity'      => $design['rarity'],
+				'images'      => $image_ids,
+				'delivery'    => $delivery,
+			),
+			$category_ids,
+			$tag_ids
+		);
+
+		$product_attrs = array( kg_seed_attribute( $attributes_map['tipus'], array( $type_slug ), 0, false ) );
+		if ( $is_sticker ) {
+			$product_attrs[] = kg_seed_attribute( $attributes_map['matricameret'], array_keys( $type['sizes'] ), 1, true );
+		} else {
+			$product_attrs[] = kg_seed_attribute( $attributes_map['szin'], $type['colors'], 1, true );
+			$product_attrs[] = kg_seed_attribute( $attributes_map['meret'], $type['sizes'], 2, true );
+		}
+		$product->set_attributes( $product_attrs );
+		$product_id = $product->save();
+		kg_seed_old_slugs( $product_id, $over['oldSlugs'] ?? array() );
+
+		foreach ( $combos as $combo ) {
+			$vid = wc_get_product_id_by_sku( $combo['sku'] );
+			if ( in_array( $combo['key'], $missing, true ) ) {
+				// Szándékosan nem létező kombináció: egy korábbi futás változatát is törli.
+				if ( $vid ) {
+					wp_delete_post( $vid, true );
+				}
+				continue;
+			}
+			$variation = ( $vid && wc_get_product( $vid ) instanceof \WC_Product_Variation )
+				? wc_get_product( $vid )
+				: new \WC_Product_Variation();
+
+			$sale     = $over['sale'] ?? ( $over['saleSizes'][ $combo['key'] ] ?? null );
+			$sold_out = ! empty( $over['soldOut'] ) || in_array( $combo['key'], $out_of_stock, true );
+			$low      = $over['lowStock'][ $combo['key'] ] ?? null;
+
+			$variation->set_parent_id( $product_id );
+			$variation->set_sku( $combo['sku'] );
+			$variation->set_status( 'publish' );
+			$variation->set_attributes( $combo['attrs'] );
+			$is_sale = kg_seed_set_prices( $variation, $combo['regular'], $sale ? (int) $sale['price'] : null );
+
+			$variation->set_manage_stock( true );
+			if ( $sold_out ) {
+				$variation->set_stock_quantity( 0 );
+				$variation->set_backorders( 'no' );
+				$variation->set_stock_status( 'outofstock' );
+			} elseif ( ! empty( $over['backorder'] ) ) {
+				$variation->set_stock_quantity( 0 );
+				$variation->set_backorders( 'notify' );
+				$variation->set_stock_status( 'onbackorder' );
+			} else {
+				$variation->set_stock_quantity( null !== $low ? (int) $low : (int) $type['stock'] );
+				$variation->set_backorders( 'no' );
+				$variation->set_stock_status( 'instock' );
+			}
+			$variation->set_image_id( $combo['image'] );
+			kg_seed_price_history( $variation, $combo['regular'], $sale ? (int) $sale['lowest30'] : $combo['regular'], $is_sale, $now, $day_seconds );
+			$variation->save();
+		}
+
+		\WC_Product_Variable::sync( $product_id );
+		wc_delete_product_transients( $product_id );
+		++$product_count;
+		echo "POD-termék kész: [{$sku}] {$design['title']} {$type['nameSuffix']} (#{$product_id})\n";
+	}
+}
+
+foreach ( $catalog['packs'] as $pack ) {
+	$sku         = $sku_prefix . '-' . $pack['code'];
+	$existing_id = wc_get_product_id_by_sku( $sku );
+	$product     = $existing_id ? wc_get_product( $existing_id ) : new \WC_Product_Simple();
+	$image       = kg_seed_ensure_media( $pack['slug'] . '.webp', $pack['name'], $seed_media, $media_subdir );
+
+	kg_seed_fill_product(
+		$product,
+		array(
+			'name'        => $pack['name'],
+			'sku'         => $sku,
+			'slug'        => $pack['slug'],
+			'featured'    => (bool) $pack['featured'],
+			'short'       => '<p>' . $pack['shortDescription'] . '</p>',
+			'description' => kg_seed_paragraphs( $pack['description'], array() ),
+			'collection'  => $pack['collection'],
+			'rarity'      => $pack['rarity'],
+			'images'      => array( $image ),
+			'delivery'    => (string) $catalog['types']['matrica']['deliveryTime'],
+		),
+		$category_ids,
+		$tag_ids
+	);
+	$sale    = $pack['sale'] ?? null;
+	$is_sale = kg_seed_set_prices( $product, (int) $pack['price'], $sale ? (int) $sale['price'] : null );
+	$product->set_manage_stock( true );
+	$product->set_stock_quantity( (int) $pack['stock'] );
+	$product->set_backorders( 'no' );
+	$product->set_stock_status( 'instock' );
+	$product->set_attributes( array( kg_seed_attribute( $attributes_map['tipus'], array( 'matrica' ), 0, false ) ) );
+	kg_seed_price_history( $product, (int) $pack['price'], $sale ? (int) $sale['lowest30'] : (int) $pack['price'], $is_sale, $now, $day_seconds );
+	$product_id = $product->save();
+	++$product_count;
+	echo "Matricacsomag kész: [{$sku}] {$pack['name']} (#{$product_id})\n";
+}
+
+// 11. WooCommerce webhookok automatikus beállítása a Next.js revalidáláshoz (KG-46)
 $webhook_secret = trim( (string) ( getenv( 'KG_WEBHOOK_SECRET' ) ?: 'kg_local_' . $brand . '_webhook_secret' ) );
 $custom_wh_url  = trim( (string) ( getenv( 'KG_WEBHOOK_DELIVERY_URL' ) ?: '' ) );
 if ( '' !== $custom_wh_url ) {
@@ -1201,8 +928,9 @@ foreach ( $webhook_topics as $topic => $label ) {
 	echo "Webhook kész: [{$topic}] (#{$saved_wh_id}) -> {$delivery_url}\n";
 }
 
-// 13. Permalink struktúra beállítása (Store API és REST v3 végpontokhoz)
+// 12. Permalink struktúra beállítása (Store API és REST v3 végpontokhoz)
 update_option( 'permalink_structure', '/%postname%/' );
 flush_rewrite_rules();
 
-echo "=== [KGoblin Seed KÉSZ] Brand ({$brand}) 4 kategóriával, 12 termékkel (változatos/akciós/előrendelhető) és aktív webhookokkal kész! ===\n";
+echo "=== [KGoblin Seed KÉSZ] Brand ({$brand}) " . count( $catalog['collections'] ) . " kollekcióval, {$product_count} POD-termékkel és aktív webhookokkal kész! ===\n";
+

@@ -28,10 +28,13 @@ import {
   type UpdateShippingAddressPayload,
 } from "../api/cart-client";
 import { applyOptimisticQuantity, applyOptimisticRemove } from "./cart-optimistic";
-import { EMPTY_CART_DTO, type CartDto } from "./types";
+import { EMPTY_CART_DTO, type CartDto, type CartItemDto } from "./types";
 
 export type CartMutationResult =
   { ok: true; cart: CartDto } | { ok: false; code: ErrorCode; message: string };
+
+/** Az utoljára kosárba tett tétel a „Kosárba tettük” panelhez; az `at` minden hozzáadásnál új. */
+export type CartAddedNotice = { item: CartItemDto; quantity: number; at: number };
 
 type CartContextValue = {
   cart: CartDto;
@@ -39,6 +42,8 @@ type CartContextValue = {
   loading: boolean;
   mutating: boolean;
   pendingKeys: ReadonlySet<string>;
+  lastAdded: CartAddedNotice | null;
+  dismissAdded: () => void;
   refreshCart: () => Promise<void>;
   addItem: (payload: AddCartItemPayload) => Promise<CartMutationResult>;
   updateItemQuantity: (key: string, quantity: number) => Promise<CartMutationResult>;
@@ -60,6 +65,11 @@ function getAdoptableErrorCart(result: CartApiResponse): CartDto | undefined {
   return !result.ok && result.code === "CART.SESSION_INVALID" ? result.cart : undefined;
 }
 
+/** A hozzáadott kosársor a szerver válaszában: a tétel (vagy variáció) azonosítója szerinti utolsó sor. */
+function findAddedLine(cart: CartDto, payload: AddCartItemPayload): CartItemDto | undefined {
+  return cart.items.findLast((item) => item.productId === payload.id);
+}
+
 /**
  * Kosár-kontextus a Next BFF (`/api/cart*`) fölött. A `Cart-Token` kizárólag szerveroldali
  * `httpOnly` cookie-ban él; a kliens nem tárol tokent és nem számol pénzösszeget.
@@ -75,6 +85,7 @@ export function CartProvider({
   const [loading, setLoading] = useState(true);
   const [mutatingCount, setMutatingCount] = useState(0);
   const [pendingKeys, setPendingKeys] = useState<ReadonlySet<string>>(() => new Set());
+  const [lastAdded, setLastAdded] = useState<CartAddedNotice | null>(null);
   const cartRef = useRef<CartDto>(EMPTY_CART_DTO);
   const mutationEpochRef = useRef(0);
   const mutationQueueRef = useRef<Promise<unknown>>(Promise.resolve());
@@ -188,10 +199,18 @@ export function CartProvider({
   );
 
   const addItem = useCallback(
-    (payload: AddCartItemPayload) =>
-      runMutation(() => apiAddCartItem(payload), { silentToast: true }),
+    async (payload: AddCartItemPayload) => {
+      const result = await runMutation(() => apiAddCartItem(payload), { silentToast: true });
+      if (result.ok) {
+        const item = findAddedLine(result.cart, payload);
+        if (item) setLastAdded({ item, quantity: payload.quantity ?? 1, at: Date.now() });
+      }
+      return result;
+    },
     [runMutation],
   );
+
+  const dismissAdded = useCallback(() => setLastAdded(null), []);
 
   const updateItemQuantity = useCallback(
     (key: string, quantity: number) =>
@@ -241,6 +260,8 @@ export function CartProvider({
       loading,
       mutating: mutatingCount > 0,
       pendingKeys,
+      lastAdded,
+      dismissAdded,
       refreshCart,
       addItem,
       updateItemQuantity,
@@ -256,6 +277,8 @@ export function CartProvider({
       loading,
       mutatingCount,
       pendingKeys,
+      lastAdded,
+      dismissAdded,
       refreshCart,
       addItem,
       updateItemQuantity,

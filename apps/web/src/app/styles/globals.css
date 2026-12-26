@@ -2,6 +2,12 @@
 @import "tw-animate-css";
 
 /*
+ * A `dark:` variáns a brand színsémáját követi (BrandThemeStyle `data-color-scheme`), nem az operációs
+ * rendszerét: világos brandnél a rendszer sötét módja nem festheti sötétre az űrlapelemeket.
+ */
+@custom-variant dark (&:where(:root:has(style[data-color-scheme="dark"]) *));
+
+/*
  * A színek, a radius és az árnyékok a brand-configból jönnek CSS-változóként (BrandThemeStyle).
  * Itt csak semleges tartalékértékek vannak egy rétegben, hogy a brand nélküli oldal (ismeretlen host)
  * is olvasható legyen; a rétegen kívüli brand-stílus mindig felülírja őket.
@@ -39,11 +45,13 @@
     --surface-wood-dark: var(--background);
     --surface-stone: var(--muted);
     --glow: oklch(1 0 0 / 0.3);
+    --heading: var(--foreground);
     --radius: 0.5rem;
     --shadow-card: 0 10px 30px -12px oklch(0 0 0 / 0.6);
     --shadow-glow: 0 0 20px oklch(1 0 0 / 0.3);
     --font-heading: ui-serif, Georgia, serif;
     --font-body: ui-sans-serif, system-ui, sans-serif;
+    --font-display: var(--font-heading);
     color-scheme: dark;
   }
 }
@@ -80,6 +88,7 @@
   --color-surface-wood-dark: var(--surface-wood-dark);
   --color-surface-stone: var(--surface-stone);
   --color-glow: var(--glow);
+  --color-heading: var(--heading);
 
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
@@ -91,7 +100,12 @@
   --shadow-glow: var(--shadow-glow);
 
   --font-heading: var(--font-heading);
+  --font-display: var(--font-display);
   --font-sans: var(--font-body);
+
+  /* A legkisebb szövegméret 13px: a könyvbetűk (pl. Alegreya) kis x-magassága mellett a 12px nehezen olvasható. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: calc(1.125 / 0.8125);
 }
 
 @layer base {
@@ -122,48 +136,1576 @@
 }
 
 @layer components {
-  /* Kovácsoltarany-keret: a kártyák, panelek és a fejléc közös kerete. */
+  /*
+   * Tintás tárgylap-keret: kívül vastagabb tintavonal, belül vékony antik arany vonal, a lap anyaga a
+   * kártyaszín (ha van, pergamen-textúrával). A kártyák, panelek és űrlapdobozok közös kerete.
+   */
   .frame-gold {
-    border: 2px solid transparent;
+    border: 2px solid var(--border);
     background:
-      linear-gradient(var(--card), var(--card)) padding-box,
-      linear-gradient(
-          145deg,
-          var(--gold),
-          var(--bronze) 35%,
-          oklch(from var(--gold) calc(l + 0.08) c h) 55%,
-          var(--bronze) 80%,
-          var(--gold)
-        )
-        border-box;
-    box-shadow: var(--shadow-card);
+      linear-gradient(oklch(from var(--card) l c h / 0.82), oklch(from var(--card) l c h / 0.82)),
+      var(--asset-parchment, none) center / 260% auto,
+      var(--card);
+    box-shadow:
+      inset 0 0 0 4px oklch(from var(--card) l c h / 0.6),
+      inset 0 0 0 5px oklch(from var(--bronze) l c h / 0.75),
+      var(--shadow-card);
   }
 
-  /* Kőlap-felület (pl. hero, lábléc). */
+  /* Kőlap-felület (pl. lábléc, képhelyettesítő). */
   .surface-stone {
     background-color: var(--surface-stone);
     background-image:
-      radial-gradient(circle at 20% 20%, oklch(1 0 0 / 0.05), transparent 40%),
-      radial-gradient(circle at 80% 70%, oklch(0 0 0 / 0.25), transparent 50%);
+      radial-gradient(circle at 20% 20%, oklch(1 0 0 / 0.08), transparent 40%),
+      radial-gradient(
+        circle at 80% 70%,
+        oklch(from var(--foreground) l c h / 0.08),
+        transparent 50%
+      );
   }
 
-  /* Fapanel-felület. */
+  /* Fapanel-felület: a brand felület-tokenje, ha van, pergamen-anyaggal; finom erezet. */
   .surface-wood {
-    background-color: var(--surface-wood);
-    background-image:
-      repeating-linear-gradient(90deg, oklch(0 0 0 / 0.12) 0 1px, transparent 1px 9px),
-      linear-gradient(180deg, oklch(1 0 0 / 0.04), oklch(0 0 0 / 0.2));
+    background:
+      repeating-linear-gradient(
+        90deg,
+        oklch(from var(--foreground) l c h / 0.035) 0 1px,
+        transparent 1px 9px
+      ),
+      linear-gradient(
+        oklch(from var(--surface-wood) l c h / 0.78),
+        oklch(from var(--surface-wood) l c h / 0.78)
+      ),
+      var(--asset-parchment, none) center / 240% auto,
+      var(--surface-wood);
   }
 
-  /* Gravírozott aranyszöveg címekhez. */
+  /* Címek: a brand címtintája, enyhe dombornyomással (világos lapon fény alul, sötéten árnyék). */
   .text-engraved {
-    color: var(--gold);
-    text-shadow:
-      0 1px 0 oklch(0 0 0 / 0.6),
-      0 0 18px oklch(from var(--gold) l c h / 0.35);
+    color: var(--heading);
+    text-shadow: 0 1px 0 oklch(from var(--background) calc(l + 0.06) c h / 0.7);
   }
 }
 
 .cn-toast {
   font-family: var(--font-body);
+}
+
+/* Mobilon tömörebb toast, hogy a képernyő alján kevés helyet foglaljon (a Sonner saját szabályánál erősebb). */
+@media (max-width: 600px) {
+  [data-sonner-toaster] .cn-toast[data-styled="true"] {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+}
+
+/*
+ * Redesign 2.0 „Tekercs” váz (docs/brand/redesign-scroll-terv.md): a lap egy pergamenoszlop két rögzített,
+ * faragott faoszlop között; a fejléc és a lap alja a feltekert tekercs. A grafikák a brand `theme.assets`
+ * mezőjéből jönnek CSS-változóként; ha egy brandnek nincs grafikája, a váz tisztán tokenekből rajzolódik.
+ */
+@layer components {
+  .kg-scroll-page {
+    --kg-pillar: clamp(104px, 7vw, 150px);
+    --kg-col: 100%;
+    --kg-roll-ext: 0px;
+    /* Belső szegély a pergamenen: itt lebegnek a díszítő tárgyak, nem a tartalom fölött. */
+    --kg-gutter: 0px;
+    min-height: 100dvh;
+    background:
+      radial-gradient(ellipse 50% 35% at 50% 0%, oklch(0.45 0.12 50 / 0.35), transparent 70%),
+      radial-gradient(ellipse 60% 45% at 50% 100%, oklch(0.3 0.1 290 / 0.3), transparent 70%),
+      oklch(0.14 0.02 50);
+    overflow-x: clip;
+  }
+
+  /*
+   * A lap mögött a dokumentum egésze sötét (túlgörgetés, a lap alja alatti sáv), nem a body faerezete;
+   * a body háttere a vászonra is átterjed.
+   */
+  body:has(.kg-scroll-page) {
+    background: oklch(0.14 0.02 50);
+  }
+
+  @media (min-width: 1280px) {
+    .kg-scroll-page {
+      --kg-col: min(1720px, calc(100vw - 2 * var(--kg-pillar) - 40px));
+      --kg-roll-ext: calc(var(--kg-pillar) - 36px);
+      --kg-gutter: clamp(64px, 6vw, 110px);
+    }
+  }
+
+  /* Faragott oszlop: fejezet, ismétlődő törzs, talp. A 112% levágja a kép sötét külső keretét. */
+  .kg-pillar {
+    display: none;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    z-index: 45;
+    width: var(--kg-pillar);
+    pointer-events: none;
+    background:
+      var(--asset-pillar-cap) top center / 112% auto no-repeat,
+      var(--asset-pillar-base) bottom center / 112% auto no-repeat,
+      var(--asset-pillar-shaft) top center / 112% auto repeat-y;
+    filter: drop-shadow(0 0 10px oklch(0 0 0 / 0.45)) brightness(0.92);
+  }
+
+  .kg-pillar-l {
+    left: calc(50% - var(--kg-col) / 2 - var(--kg-pillar) + 16px);
+  }
+
+  .kg-pillar-r {
+    right: calc(50% - var(--kg-col) / 2 - var(--kg-pillar) + 16px);
+  }
+
+  @media (min-width: 1280px) {
+    .kg-pillar {
+      display: block;
+    }
+  }
+
+  /* A pergamenoszlop: a tartalom ezen gördül. */
+  .kg-sheet {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: var(--kg-col);
+    min-height: 100dvh;
+    margin-inline: auto;
+    padding-inline: var(--kg-gutter);
+    background:
+      linear-gradient(oklch(1 0.02 85 / 0.06), oklch(1 0.02 85 / 0.06)),
+      var(--asset-parchment, none) top center / 100% auto repeat-y,
+      var(--background);
+  }
+
+  /* Tekercs-henger: a fejléc háttere és a lap alja; a végei az oszlopok mögé futnak. */
+  .kg-roll {
+    margin-inline: calc(-1 * (var(--kg-roll-ext) + var(--kg-gutter)));
+    background:
+      var(--asset-roll, none) center / auto 100% repeat-x,
+      var(--surface-wood);
+  }
+
+  .kg-roll-bottom {
+    height: clamp(56px, 5vw, 88px);
+    transform: scaleY(-1);
+    filter: drop-shadow(0 -8px 10px oklch(0 0 0 / 0.35));
+  }
+
+  .kg-roll-inner {
+    padding-inline: calc(var(--kg-roll-ext) + var(--kg-gutter));
+  }
+
+  /*
+   * Ragadós fejléc (widgets/header): görgetésre összehúzódik, lefelé görgetve elbújik. Összehúzáskor a
+   * fejléc felfelé csúszik (a tekercs teteje kifut a képből), a tekercs tartalma pedig a fele ennyivel
+   * lejjebb, így a látható sáv közepén marad. Csak `transform` mozog, a magasság nem változik, így nincs
+   * layout, és a lap tartalma sem ugrik meg.
+   */
+  .kg-header {
+    --kg-bar-full: clamp(84px, 6.6vw, 112px);
+    --kg-bar-shift: calc(var(--kg-bar-full) - 68px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .kg-header[data-compact] {
+    transform: translateY(calc(-1 * var(--kg-bar-shift)));
+  }
+
+  .kg-header[data-hidden] {
+    transform: translateY(-110%);
+    transition-duration: 0.7s;
+  }
+
+  .kg-roll-bar {
+    position: relative;
+    height: var(--kg-bar-full);
+  }
+
+  .kg-roll-bar > .kg-roll-inner {
+    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .kg-header[data-compact] .kg-roll-bar > .kg-roll-inner {
+    transform: translateY(calc(var(--kg-bar-shift) / 2));
+  }
+
+  .kg-progress {
+    position: absolute;
+    right: calc(var(--kg-roll-ext) + var(--kg-gutter) + 16px);
+    bottom: 14%;
+    left: calc(var(--kg-roll-ext) + var(--kg-gutter) + 16px);
+    height: 2px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: oklch(0.3 0.06 50 / 0.18);
+  }
+
+  .kg-progress > i {
+    display: block;
+    height: 100%;
+    transform: scaleX(0);
+    transform-origin: left;
+    background: linear-gradient(90deg, var(--mana), var(--bronze), var(--primary));
+  }
+
+  /* Márkanév a tekercsen: díszítő cím-font, dombornyomott bordó tinta, mellette lebegő rubin. */
+  .kg-brand {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: clamp(19px, 2vw, 28px);
+    line-height: 1;
+    color: var(--heading);
+    text-shadow:
+      0 1px 0 oklch(0.95 0.06 85 / 0.65),
+      0 -1px 0 oklch(0.25 0.06 40 / 0.25);
+    white-space: nowrap;
+  }
+
+  .kg-brand-mark {
+    width: 22px;
+    height: auto;
+    filter: drop-shadow(0 0 8px oklch(0.62 0.22 30 / 0.7));
+    animation: kg-float 5s ease-in-out infinite;
+  }
+
+  /* Kategória-sor a tekercs alatt: tinta a pergamenen, aláhúzás hoverre, az aktív pont rubin pecsét. */
+  .kg-menu {
+    position: relative;
+    margin-inline: calc(-1 * var(--kg-gutter));
+    padding-inline: var(--kg-gutter);
+    background:
+      linear-gradient(oklch(1 0.02 85 / 0.4), oklch(1 0.02 85 / 0.4)),
+      var(--asset-parchment, none) center 30% / 100% auto,
+      var(--background);
+    box-shadow: 0 10px 14px -12px oklch(0.25 0.05 50 / 0.45);
+  }
+
+  .kg-menu::after {
+    content: "";
+    position: absolute;
+    right: 3%;
+    bottom: 0;
+    left: 3%;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      oklch(from var(--border) l c h / 0.75),
+      transparent
+    );
+  }
+
+  .kg-menu-link {
+    position: relative;
+    display: block;
+    padding: 8px 10px;
+    border-radius: 3px;
+    font-family: var(--font-heading);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--foreground);
+    text-shadow: 0 1px 0 oklch(0.98 0.03 85 / 0.6);
+    transition: color 0.2s;
+  }
+
+  .kg-menu-link::after {
+    content: "";
+    position: absolute;
+    right: 10px;
+    bottom: 3px;
+    left: 10px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--primary), transparent);
+    transform: scaleX(0);
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .kg-menu-link:hover,
+  .kg-menu-link:focus-visible {
+    color: var(--primary);
+    outline: none;
+  }
+
+  .kg-menu-link:hover::after,
+  .kg-menu-link:focus-visible::after {
+    transform: scaleX(1);
+  }
+
+  .kg-menu-link:focus-visible {
+    box-shadow: 0 0 0 2px var(--ring);
+  }
+
+  .kg-menu-link[aria-current="page"] {
+    color: var(--primary-foreground);
+    background: linear-gradient(oklch(from var(--primary) calc(l + 0.1) c h), var(--primary));
+    box-shadow:
+      inset 0 1px 0 oklch(1 0 0 / 0.25),
+      0 0 0 1px var(--bronze),
+      0 0 14px oklch(from var(--primary) l c h / 0.45);
+    text-shadow: 0 1px 0 oklch(0 0 0 / 0.35);
+  }
+
+  .kg-menu-link[aria-current="page"]::after {
+    display: none;
+  }
+
+  /* Lábléc a pergamenen: felül és a jogi sor fölött kifutó tintavonal. */
+  .kg-footer,
+  .kg-footer-rights {
+    position: relative;
+  }
+
+  .kg-footer::before,
+  .kg-footer-rights::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 6%;
+    left: 6%;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      oklch(from var(--border) l c h / 0.7),
+      transparent
+    );
+  }
+
+  .kg-footer::before {
+    height: 2px;
+  }
+
+  .kg-swash {
+    display: block;
+    width: clamp(150px, 14vw, 230px);
+    height: auto;
+    margin-top: 2px;
+    overflow: visible;
+    color: var(--primary);
+  }
+
+  /* Szakaszelválasztó arany filigrán. */
+  .kg-divider {
+    height: clamp(56px, 6vw, 84px);
+    background: var(--asset-divider, none) center / contain no-repeat;
+    filter: drop-shadow(0 2px 2px oklch(0.3 0.06 50 / 0.35));
+  }
+
+  /* Hero: festett kép, rá írt cím, mögötte forgó rúnakör. */
+  .kg-hero {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    align-items: end;
+    min-height: clamp(380px, 44vw, 640px);
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: oklch(0.18 0.03 50);
+    box-shadow:
+      0 0 0 3px oklch(0.2 0.04 45),
+      0 0 0 5px var(--bronze),
+      0 30px 60px -24px oklch(0 0 0 / 0.75);
+  }
+
+  .kg-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      linear-gradient(
+        90deg,
+        oklch(0.1 0.02 50 / 0.85) 0%,
+        oklch(0.1 0.02 50 / 0.5) 40%,
+        transparent 72%
+      ),
+      linear-gradient(0deg, oklch(0.1 0.02 50 / 0.7), transparent 50%);
+  }
+
+  /* Keskeny kijelzőn a szöveg a kép teljes szélességén fut, ezért a sötétítés egyenletes. */
+  @media (max-width: 639px) {
+    .kg-hero::before {
+      background: linear-gradient(0deg, oklch(0.1 0.02 50 / 0.85), oklch(0.1 0.02 50 / 0.6));
+    }
+  }
+
+  .kg-hero-img {
+    z-index: -2;
+    object-fit: cover;
+    object-position: 50% 60%;
+    animation: kg-hero-zoom 1.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* Arkán rúnakör (shared/ui/ornament): egymásra rakott, egyenként forgó SVG-rétegek. */
+  .kg-sigil {
+    position: relative;
+    display: block;
+    aspect-ratio: 1;
+  }
+
+  .kg-hero-sigil {
+    position: absolute;
+    top: 50%;
+    right: -5%;
+    z-index: -1;
+    display: none;
+    width: min(44%, 600px);
+    translate: 0 -50%;
+    color: oklch(0.86 0.1 85);
+    opacity: 0.5;
+    mix-blend-mode: screen;
+    pointer-events: none;
+  }
+
+  @media (min-width: 900px) {
+    .kg-hero-sigil {
+      display: block;
+    }
+  }
+
+  .kg-hero-title {
+    font-family: var(--font-display);
+    font-weight: 900;
+    line-height: 1.03;
+    color: oklch(0.9 0.09 85);
+    text-shadow:
+      0 3px 0 oklch(0.2 0.05 45),
+      0 0 34px oklch(0.75 0.15 70 / 0.42);
+  }
+
+  .kg-word {
+    display: inline-block;
+    animation: kg-word-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(0.45s + var(--i, 0) * 0.09s);
+  }
+
+  .kg-rise {
+    animation: kg-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: var(--delay, 0.9s);
+  }
+
+  .kg-sigil-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .kg-sigil-spin {
+    transform-origin: 50% 50%;
+    animation: kg-spin calc(var(--t, 60s) * 1.6) linear infinite;
+  }
+
+  .kg-sigil-spin[data-reverse] {
+    animation-direction: reverse;
+  }
+
+  /* A háromszög középről körbeforduló legyezőként jelenik meg és tűnik el (kompozitált `clip-path`). */
+  .kg-sigil-sweep {
+    animation: kg-sigil-sweep 14s linear infinite;
+  }
+
+  /* A csúcs margóval igazodik a helyére, hogy a pulzálás (`transform`) az egyetlen transzformáció legyen. */
+  .kg-sigil-node {
+    position: absolute;
+    width: 3%;
+    height: 4.5%;
+    margin-top: -2.25%;
+    margin-left: -1.5%;
+    overflow: visible;
+    filter: drop-shadow(0 0 3px currentColor);
+    animation: kg-node-pulse 15.2s ease-in-out var(--d, 0s) infinite;
+  }
+
+  /* Lebegő tárgyak (shared/ui/motion/floating-relics): a pergamen belső margójában. */
+  .kg-relics {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    /* A parallax-eltolás ne nyújtsa meg a dokumentumot a tekercs alá (oldalra mobilon kilóghat). */
+    overflow-x: visible;
+    overflow-y: clip;
+    pointer-events: none;
+  }
+
+  .kg-relic {
+    position: absolute;
+    top: var(--relic-top);
+    width: var(--relic-size);
+    will-change: transform;
+  }
+
+  .kg-relic[data-side="l"] {
+    left: calc(var(--kg-gutter) / 2 + 8px);
+    translate: -50% 0;
+  }
+
+  .kg-relic[data-side="r"] {
+    right: calc(var(--kg-gutter) / 2 + 8px);
+    translate: 50% 0;
+  }
+
+  @media (min-width: 1280px) {
+    .kg-relic {
+      max-width: calc(var(--kg-gutter) + 16px);
+    }
+  }
+
+  /*
+   * Keskeny kijelzőn (floating-relics `compact`): legfeljebb négy, kisebb tárgy, egyenletesen elosztva (a JS
+   * adja a `--compact-top`-ot), és jobban kilógnak a képernyő szélén, hogy ne takarják a kártyák szélét.
+   */
+  @media (max-width: 1279px) {
+    .kg-relic {
+      top: var(--compact-top, var(--relic-top));
+      width: clamp(60px, 15vw, 84px);
+    }
+
+    .kg-relic[data-side="l"] {
+      left: 0;
+      translate: -60% 0;
+    }
+
+    .kg-relic[data-side="r"] {
+      right: 0;
+      translate: 60% 0;
+    }
+
+    .kg-relic:not([data-compact]),
+    .kg-relic[data-compact-hidden] {
+      display: none;
+    }
+  }
+
+  .kg-relic-roll {
+    transition:
+      transform 1s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.7s ease-out;
+  }
+
+  .kg-relic[data-pending] .kg-relic-roll {
+    opacity: 0;
+    transform: translateX(var(--from, 120px)) rotate(var(--spin, 60deg)) scale(0.7);
+  }
+
+  .kg-relic-fx {
+    position: relative;
+    display: block;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .kg-relic-fx {
+      pointer-events: auto;
+      cursor: pointer;
+    }
+
+    .kg-relic-fx:hover {
+      transform: scale(1.12);
+    }
+  }
+
+  .kg-relic-bob {
+    display: block;
+    animation: kg-bob var(--dur, 10s) ease-in-out var(--delay, 0s) infinite alternate;
+  }
+
+  /*
+   * A ringatás a két képréteg közös burkolóján fut (csak transform). Az árnyékszűrő az alapképen statikus,
+   * így egyszer raszterizálódik; a szikra-réteg külön kép, szűrő nélkül, hogy a szikrák mozgása ne
+   * számoltassa újra az alapkép árnyékát.
+   */
+  .kg-relic-sway {
+    position: relative;
+    display: block;
+    animation: kg-sway calc(var(--dur, 10s) * 1.4) ease-in-out var(--delay, 0s) infinite alternate;
+  }
+
+  .kg-relic-img {
+    display: block;
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(0 0 22px var(--relic-glow)) drop-shadow(0 14px 16px oklch(0 0 0 / 0.45));
+  }
+
+  /*
+   * Szikrapontok a tárgyon (FloatingRelics): HTML-elemek, pontonként egyetlen kompozitált animációval
+   * (`transform` és `opacity`). Két szabály miatt:
+   * - egy elemen csak egy transzformációs tulajdonság élhet (a középre igazítás ezért margóval megy),
+   *   különben a Chrome a fő szálon animál;
+   * - minden iterációhatár fő szálas képkockát kér, amely az oldal összes animált elemének stílusát
+   *   újraszámolja. Ezért egy hosszú iterációban fut több pislákolás és egy teljes sodródási pálya, és a
+   *   képernyőn kívüli tárgyak szikráinak nincs animációjuk (`data-offscreen`): a szüneteltetett animáció is
+   *   minden fő szálas képkockán újraszámolódna (pl. kártya-hover közben).
+   * A bal/felső margó %-a a szélességhez mér.
+   */
+  .kg-relic-sparks {
+    position: absolute;
+    inset: 0;
+    mix-blend-mode: screen;
+    pointer-events: none;
+  }
+
+  .kg-spark {
+    position: absolute;
+    width: var(--size);
+    aspect-ratio: 1;
+    margin-top: calc(var(--size) / -2);
+    margin-left: calc(var(--size) / -2);
+    border-radius: 50%;
+    background: radial-gradient(
+      circle closest-side,
+      oklch(from var(--halo) l c h / 0.9),
+      oklch(from var(--halo) l c h / 0)
+    );
+    animation: kg-spark calc((var(--tx) + var(--ty)) * 2) ease-in-out var(--d) infinite;
+  }
+
+  .kg-relic[data-offscreen] .kg-spark {
+    animation: none;
+  }
+
+  .kg-spark > i {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    border-radius: 50%;
+  }
+
+  /* Hoverre erősebb derengés: előre megrajzolt fénykör, csak az átlátszósága változik. */
+  .kg-relic-sway::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 150%;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--relic-glow) 0%, transparent 62%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+
+  .kg-relic[data-tone="ruby"] {
+    --relic-glow: oklch(0.65 0.22 30 / 0.6);
+    --relic-ring: oklch(0.82 0.13 50);
+  }
+
+  .kg-relic[data-tone="sapphire"] {
+    --relic-glow: oklch(0.65 0.16 255 / 0.6);
+    --relic-ring: oklch(0.8 0.1 255);
+  }
+
+  .kg-relic-fx:hover .kg-relic-sway::before {
+    opacity: 1;
+  }
+
+  .kg-relic-fx::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 120%;
+    aspect-ratio: 1;
+    margin-top: -60%;
+    margin-left: -60%;
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      circle,
+      oklch(1 0 0 / 0.95) 0 12%,
+      var(--relic-glow) 30%,
+      transparent 62%
+    );
+    mix-blend-mode: screen;
+  }
+
+  .kg-relic-fx[data-zap] {
+    animation: kg-zap 1.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .kg-relic-fx[data-zap]::after {
+    animation: kg-flash 1.3s ease-out;
+  }
+
+  .kg-relic-fx[data-zap] > .kg-relic-bob {
+    animation-play-state: paused;
+  }
+
+  .kg-relic-ring {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 100%;
+    aspect-ratio: 1;
+    margin-top: -50%;
+    margin-left: -50%;
+    border: 3px solid var(--relic-ring);
+    border-radius: 50%;
+    box-shadow:
+      0 0 18px var(--relic-ring),
+      inset 0 0 12px var(--relic-ring);
+    pointer-events: none;
+    animation: kg-ring 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  /*
+   * Tárgylap (entities/product ProductCard): pergamenlap tintakerettel és belső arany vonallal, a kép a
+   * lapba olvad, bal felül ritkaság-pecsét. Egérrel a lap a kurzor felé billen, fényfolt követi (a
+   * CardMotion közvetlenül a `transform`-ot írja); a legendás lap keretén fény fut körbe. Minden mozgás
+   * `transform` vagy `opacity`, hogy a kompozitoron fusson, festés nélkül. A billenés és az emelés a
+   * burkolón fut, így a lap, az árnyéka és a legendás fény együtt mozog.
+   */
+  .kg-item-wrap {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    transform: perspective(900px) translateY(0);
+    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Billenés közben a CardMotion képkockánként írja a transformot, simítva; átmenet nem kell. */
+  .kg-item-wrap[data-tilting] {
+    transition: none;
+  }
+
+  /*
+   * A hovert a mozdulatlan külső keret (`.kg-item-hit`) adja, nem a billenő lap: a megdöntött, felemelt lap
+   * széle kicsúszna a kurzor alól, és a hover ki-be kapcsolgatna (újrainduló átmenetek, újrafestés).
+   */
+  .kg-item-hit {
+    height: 100%;
+  }
+
+  .kg-item-hit:hover > .kg-item-wrap:not([data-tilting]),
+  .kg-item-wrap:focus-within {
+    transform: perspective(900px) translateY(-6px);
+  }
+
+  /*
+   * Egérrel használt eszközön a lap és a fényfolt állandó saját réteg: a billenés és a fényfolt mozgása
+   * így nem festi újra a lapot, és nincs rétegváltás minden hovernél.
+   */
+  @media (hover: hover) and (pointer: fine) {
+    .kg-item-wrap,
+    .kg-item-glare > i {
+      will-change: transform;
+    }
+  }
+
+  .kg-item {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: 12px 12px 16px;
+    border: 2px solid var(--border);
+    border-radius: 4px;
+    outline: 1px solid var(--bronze);
+    outline-offset: -7px;
+    background:
+      linear-gradient(oklch(1 0.03 85 / 0.55), oklch(1 0.03 85 / 0.55)),
+      var(--asset-parchment, none) center / 220% auto,
+      var(--card);
+    box-shadow: 0 14px 30px -18px oklch(0.25 0.05 50 / 0.8);
+  }
+
+  .kg-item:focus-within {
+    outline-color: var(--ring);
+  }
+
+  /* A felemelt lap mélyebb árnyéka előre megrajzolva; hoverre csak az átlátszósága változik. */
+  .kg-item-shadow {
+    position: absolute;
+    inset: 0;
+    border-radius: 4px;
+    box-shadow: 0 28px 40px -20px oklch(0.25 0.05 50 / 0.85);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s;
+  }
+
+  .kg-item-hit:hover .kg-item-shadow,
+  .kg-item-wrap:focus-within > .kg-item-shadow {
+    opacity: 1;
+  }
+
+  /* Fényfolt: a lapra vágott réteg, benne a kurzorral együtt mozgó (transform) fénykör. */
+  .kg-item-glare {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .kg-item-hit:hover .kg-item-glare {
+    opacity: 1;
+  }
+
+  .kg-item-glare > i {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 180%;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    background: radial-gradient(circle closest-side, oklch(0.98 0.04 85 / 0.55), transparent);
+    mix-blend-mode: soft-light;
+  }
+
+  /* A legendás lap ragyogását a lüktető `.kg-item-aura` adja; maga a lap csak a szokásos árnyékot viseli. */
+  .kg-item[data-rarity="legendary"] {
+    box-shadow: 0 14px 30px -18px oklch(0.25 0.05 50 / 0.8);
+  }
+
+  /* Lüktető arany derengés a legendás lap körül: előre megrajzolt árnyék, csak az átlátszósága animál. */
+  .kg-item-aura {
+    position: absolute;
+    inset: -5px;
+    border-radius: 8px;
+    pointer-events: none;
+    box-shadow:
+      0 0 20px 3px oklch(0.82 0.15 80 / 0.7),
+      0 0 52px 10px oklch(0.78 0.15 72 / 0.32);
+    animation: kg-aura 2.6s ease-in-out infinite alternate;
+  }
+
+  /*
+   * A fényívek fényudvara: ugyanaz a forgó kúpos réteg erősen elmosva, szélesebb kivágásban, így a körbefutó
+   * fény a keret körül is világít. Kompozitált forgatás.
+   */
+  .kg-item-orbit[data-glow] {
+    inset: -16px;
+    border-radius: 18px;
+  }
+
+  .kg-item-orbit[data-glow] > i {
+    filter: blur(9px);
+    opacity: 0.6;
+  }
+
+  /*
+   * Körbefutó fény a legendás kereten: a lap mögött egy kúpos színátmenetű négyzet forog (transform), a
+   * lap átlátszatlan háttere takarja a közepét, így csak a 4px-es keretsáv látszik. Maszk nincs, mert az
+   * minden képkockán újrafestést kérne.
+   */
+  .kg-item-orbit {
+    position: absolute;
+    inset: -5px;
+    overflow: hidden;
+    border-radius: 8px;
+    pointer-events: none;
+  }
+
+  .kg-item-orbit > i {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 260%;
+    aspect-ratio: 1;
+    margin-top: -130%;
+    margin-left: -130%;
+    /* Két, egymással szemben futó fényív. */
+    background: conic-gradient(
+      transparent 0 16%,
+      oklch(0.86 0.15 82) 25%,
+      oklch(1 0.03 95) 29%,
+      oklch(0.78 0.16 70) 35%,
+      transparent 44% 66%,
+      oklch(0.86 0.15 82) 75%,
+      oklch(1 0.03 95) 79%,
+      oklch(0.78 0.16 70) 85%,
+      transparent 94%
+    );
+    filter: blur(1.5px);
+    animation: kg-spin 5s linear infinite;
+  }
+
+  .kg-item-art {
+    position: relative;
+    aspect-ratio: 1 / 1.02;
+    margin: -2px -2px 8px;
+    overflow: hidden;
+    border-radius: 2px;
+  }
+
+  .kg-item-art img {
+    transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .kg-item-hit:hover .kg-item-art img {
+    transform: scale(1.05) translateY(-4px);
+  }
+
+  /* „Kosárba tettük” panel (widgets/cart-drawer): a tárgylap anyaga, lebegő árnyékkal. */
+  .kg-added {
+    padding: 14px 16px 16px;
+    border: 2px solid var(--border);
+    border-radius: 4px;
+    outline: 1px solid var(--bronze);
+    outline-offset: -7px;
+    background:
+      linear-gradient(oklch(1 0.03 85 / 0.7), oklch(1 0.03 85 / 0.7)),
+      var(--asset-parchment, none) center / 220% auto,
+      var(--card);
+    box-shadow: 0 18px 40px -12px oklch(0.2 0.05 50 / 0.55);
+  }
+
+  /* Ritkaság-pecsét: sötét viaszlap arany szegéllyel, előtte izzó rombusz a ritkaság színében. */
+  .kg-seal {
+    --seal: oklch(from var(--rarity) 0.76 calc(c * 1.1) h);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    width: fit-content;
+    padding: 4px 10px 4px 8px;
+    border: 1px solid var(--bronze);
+    border-radius: 3px;
+    background: oklch(0.2 0.03 50 / 0.85);
+    font-family: var(--font-heading);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--seal);
+  }
+
+  .kg-seal::before {
+    content: "";
+    width: 9px;
+    height: 9px;
+    flex-shrink: 0;
+    transform: rotate(45deg);
+    background: var(--seal);
+    box-shadow: 0 0 8px var(--seal);
+  }
+
+  /*
+   * Termékoldal (pages/product): a tárgylap nagy változata. A panel a koncepció „block” doboza (vékony
+   * tintavonal, áttetsző pergamen); a változatgomb a menü kiválasztott pontját követi (rubin lap arany
+   * szegéllyel); a galéria vezérlője sötét, arany szegélyű kör, mint a bento-csempék nyila; a
+   * tulajdonságlista a koncepció táblázata, félkövér bordó kulcsokkal.
+   */
+  .kg-panel {
+    border: 1px solid oklch(from var(--border) l c h / 0.45);
+    border-radius: 6px;
+    background: oklch(1 0.03 85 / 0.38);
+  }
+
+  .kg-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 13px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: oklch(1 0.03 85 / 0.5);
+    font-family: var(--font-heading);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--muted-foreground);
+    transition:
+      color 0.2s,
+      background-color 0.2s;
+  }
+
+  .kg-chip:not([aria-pressed="true"]):hover:not(:disabled) {
+    color: var(--primary);
+    background-color: oklch(1 0.03 85 / 0.85);
+  }
+
+  .kg-chip[aria-pressed="true"] {
+    border-color: transparent;
+    color: var(--primary-foreground);
+    background: linear-gradient(oklch(from var(--primary) calc(l + 0.1) c h), var(--primary));
+    box-shadow:
+      inset 0 1px 0 oklch(1 0 0 / 0.25),
+      0 0 0 1px var(--bronze),
+      0 0 14px oklch(from var(--primary) l c h / 0.45);
+  }
+
+  /* Nem elérhető változat: áthúzva és szaggatott kerettel jelölt, de a felirata olvasható marad. */
+  .kg-chip:disabled {
+    cursor: not-allowed;
+    border-style: dashed;
+    background-color: transparent;
+    text-decoration: line-through;
+  }
+
+  .kg-chip:focus-visible,
+  .kg-orb-btn:focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  .kg-orb-btn {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid oklch(0.87 0.1 85 / 0.5);
+    border-radius: 50%;
+    background: oklch(0.2 0.03 50 / 0.6);
+    color: oklch(0.87 0.1 85);
+    transition: background-color 0.3s;
+  }
+
+  .kg-orb-btn:hover {
+    background-color: var(--primary);
+  }
+
+  .kg-ledger {
+    overflow: hidden;
+    border: 1.5px solid var(--border);
+    border-radius: 6px;
+    background: oklch(1 0.03 85 / 0.5);
+  }
+
+  .kg-ledger > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 11px 16px;
+    border-bottom: 1px solid oklch(from var(--border) l c h / 0.28);
+  }
+
+  .kg-ledger > div:last-child {
+    border-bottom: 0;
+  }
+
+  .kg-ledger dt {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    color: var(--heading);
+  }
+
+  .kg-embers {
+    position: fixed;
+    inset: 0;
+    z-index: 44;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  /*
+   * Felszálló parázs (shared/ui/motion/embers): parazsanként egyetlen elem egyetlen kompozitált
+   * animációval (felszállás, közben hat ringás és pislákolás). Minden fő szálas képkocka az összes
+   * animált elem stílusát újraszámolja, ezért a darabszám számít.
+   */
+  .kg-ember {
+    position: absolute;
+    top: 100%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    opacity: 0;
+    background: radial-gradient(
+      circle closest-side,
+      var(--ember-core) 0 22%,
+      var(--ember-halo) 30%,
+      transparent
+    );
+    animation: kg-ember var(--rise) linear var(--delay) infinite;
+  }
+
+  .kg-ember[data-tone="fire"] {
+    --ember-core: oklch(0.9 0.09 75);
+    --ember-halo: oklch(0.75 0.16 55 / 0.18);
+  }
+
+  .kg-ember[data-tone="mana"] {
+    --ember-core: oklch(0.91 0.05 255);
+    --ember-halo: oklch(0.72 0.13 260 / 0.18);
+  }
+}
+
+/* Egy iteráció: egy teljes sodródási pálya négy pislákolással (lásd `.kg-spark`). */
+@keyframes kg-spark {
+  0%,
+  100% {
+    opacity: 0.6;
+    transform: translate(calc(var(--dx) * -1), 0) scale(0.85);
+  }
+
+  12.5%,
+  62.5% {
+    opacity: 1;
+    transform: translate(calc(var(--dx) * -0.5), calc(var(--dy) * -0.5)) scale(1.1);
+  }
+
+  25% {
+    opacity: 0.6;
+    transform: translate(0, calc(var(--dy) * -1)) scale(0.85);
+  }
+
+  37.5%,
+  87.5% {
+    opacity: 1;
+    transform: translate(calc(var(--dx) * 0.6), calc(var(--dy) * -0.6)) scale(1.1);
+  }
+
+  50% {
+    opacity: 0.6;
+    transform: translate(var(--dx), calc(var(--dy) * -0.4)) scale(0.85);
+  }
+
+  75% {
+    opacity: 0.6;
+    transform: translate(0, calc(var(--dy) * -0.8)) scale(0.85);
+  }
+}
+
+/*
+ * Felszállás a képernyő aljáról a tetejéig, közben hat teljes (szinuszos) ringás és pislákolás
+ * (lásd `.kg-ember`).
+ */
+@keyframes kg-ember {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+
+  2.083% {
+    opacity: calc(var(--life) * 0.6);
+    transform: translate(calc(var(--sway) * 0.707), calc((100vh + 40px) * -0.0208));
+  }
+
+  4.167% {
+    opacity: calc(var(--life) * 0.6);
+    transform: translate(calc(var(--sway) * 1), calc((100vh + 40px) * -0.0417));
+  }
+
+  6.25% {
+    opacity: calc(var(--life) * 0.75);
+    transform: translate(calc(var(--sway) * 0.707), calc((100vh + 40px) * -0.0625));
+  }
+
+  8.333% {
+    opacity: var(--life);
+    transform: translate(0, calc((100vh + 40px) * -0.0833));
+  }
+
+  10.417% {
+    opacity: calc(var(--life) * 0.75);
+    transform: translate(calc(var(--sway) * -0.707), calc((100vh + 40px) * -0.1042));
+  }
+
+  12.5% {
+    opacity: var(--life);
+    transform: translate(calc(var(--sway) * -1), calc((100vh + 40px) * -0.125));
+  }
+
+  14.583% {
+    opacity: calc(var(--life) * 0.75);
+    transform: translate(calc(var(--sway) * -0.707), calc((100vh + 40px) * -0.1458));
+  }
+
+  16.667% {
+    opacity: var(--life);
+    transform: translate(0, calc((100vh + 40px) * -0.1667));
+  }
+
+  18.75% {
+    opacity: calc(var(--life) * 0.75);
+    transform: translate(calc(var(--sway) * 0.707), calc((100vh + 40px) * -0.1875));
+  }
+
+  20.833% {
+    opacity: var(--life);
+    transform: translate(calc(var(--sway) * 1), calc((100vh + 40px) * -0.2083));
+  }
+
+  22.917% {
+    opacity: calc(var(--life) * 0.75);
+    transform: translate(calc(var(--sway) * 0.707), calc((100vh + 40px) * -0.2292));
+  }
+
+  25% {
+    opacity: var(--life);
+    transform: translate(0, calc((100vh + 40px) * -0.25));
+  }
+
+  27.083% {
+    opacity: calc(var(--life) * 0.75);
+    transform: translate(calc(var(--sway) * -0.707), calc((100vh + 40px) * -0.2708));
+  }
+
+  29.167% {
+    opacity: var(--life);
+    transform: translate(calc(var(--sway) * -1), calc((100vh + 40px) * -0.2917));
+  }
+
+  31.25% {
+    opacity: calc(var(--life) * 0.75);
+    transform: translate(calc(var(--sway) * -0.707), calc((100vh + 40px) * -0.3125));
+  }
+
+  33.333% {
+    opacity: var(--life);
+    transform: translate(0, calc((100vh + 40px) * -0.3333));
+  }
+
+  35.417% {
+    opacity: calc(var(--life) * 0.75);
+    transform: translate(calc(var(--sway) * 0.707), calc((100vh + 40px) * -0.3542));
+  }
+
+  37.5% {
+    opacity: var(--life);
+    transform: translate(calc(var(--sway) * 1), calc((100vh + 40px) * -0.375));
+  }
+
+  39.583% {
+    opacity: calc(var(--life) * 0.75);
+    transform: translate(calc(var(--sway) * 0.707), calc((100vh + 40px) * -0.3958));
+  }
+
+  41.667% {
+    opacity: var(--life);
+    transform: translate(0, calc((100vh + 40px) * -0.4167));
+  }
+
+  43.75% {
+    opacity: calc(var(--life) * 0.75);
+    transform: translate(calc(var(--sway) * -0.707), calc((100vh + 40px) * -0.4375));
+  }
+
+  45.833% {
+    opacity: var(--life);
+    transform: translate(calc(var(--sway) * -1), calc((100vh + 40px) * -0.4583));
+  }
+
+  47.917% {
+    opacity: calc(var(--life) * 0.75);
+    transform: translate(calc(var(--sway) * -0.707), calc((100vh + 40px) * -0.4792));
+  }
+
+  50% {
+    opacity: var(--life);
+    transform: translate(0, calc((100vh + 40px) * -0.5));
+  }
+
+  52.083% {
+    opacity: calc(var(--life) * 0.75);
+    transform: translate(calc(var(--sway) * 0.707), calc((100vh + 40px) * -0.5208));
+  }
+
+  54.167% {
+    opacity: var(--life);
+    transform: translate(calc(var(--sway) * 1), calc((100vh + 40px) * -0.5417));
+  }
+
+  56.25% {
+    opacity: calc(var(--life) * 0.75);
+    transform: translate(calc(var(--sway) * 0.707), calc((100vh + 40px) * -0.5625));
+  }
+
+  58.333% {
+    opacity: var(--life);
+    transform: translate(0, calc((100vh + 40px) * -0.5833));
+  }
+
+  60.417% {
+    opacity: calc(var(--life) * 0.75);
+    transform: translate(calc(var(--sway) * -0.707), calc((100vh + 40px) * -0.6042));
+  }
+
+  62.5% {
+    opacity: var(--life);
+    transform: translate(calc(var(--sway) * -1), calc((100vh + 40px) * -0.625));
+  }
+
+  64.583% {
+    opacity: calc(var(--life) * 0.75);
+    transform: translate(calc(var(--sway) * -0.707), calc((100vh + 40px) * -0.6458));
+  }
+
+  66.667% {
+    opacity: var(--life);
+    transform: translate(0, calc((100vh + 40px) * -0.6667));
+  }
+
+  68.75% {
+    opacity: calc(var(--life) * 0.75);
+    transform: translate(calc(var(--sway) * 0.707), calc((100vh + 40px) * -0.6875));
+  }
+
+  70.833% {
+    opacity: var(--life);
+    transform: translate(calc(var(--sway) * 1), calc((100vh + 40px) * -0.7083));
+  }
+
+  72.917% {
+    opacity: calc(var(--life) * 0.75);
+    transform: translate(calc(var(--sway) * 0.707), calc((100vh + 40px) * -0.7292));
+  }
+
+  75% {
+    opacity: var(--life);
+    transform: translate(0, calc((100vh + 40px) * -0.75));
+  }
+
+  77.083% {
+    opacity: calc(var(--life) * 0.75);
+    transform: translate(calc(var(--sway) * -0.707), calc((100vh + 40px) * -0.7708));
+  }
+
+  79.167% {
+    opacity: var(--life);
+    transform: translate(calc(var(--sway) * -1), calc((100vh + 40px) * -0.7917));
+  }
+
+  81.25% {
+    opacity: calc(var(--life) * 0.75);
+    transform: translate(calc(var(--sway) * -0.707), calc((100vh + 40px) * -0.8125));
+  }
+
+  83.333% {
+    opacity: var(--life);
+    transform: translate(0, calc((100vh + 40px) * -0.8333));
+  }
+
+  85.417% {
+    opacity: calc(var(--life) * 0.75);
+    transform: translate(calc(var(--sway) * 0.707), calc((100vh + 40px) * -0.8542));
+  }
+
+  87.5% {
+    opacity: var(--life);
+    transform: translate(calc(var(--sway) * 1), calc((100vh + 40px) * -0.875));
+  }
+
+  89.583% {
+    opacity: calc(var(--life) * 0.75);
+    transform: translate(calc(var(--sway) * 0.707), calc((100vh + 40px) * -0.8958));
+  }
+
+  91.667% {
+    opacity: var(--life);
+    transform: translate(0, calc((100vh + 40px) * -0.9167));
+  }
+
+  93.75% {
+    opacity: calc(var(--life) * 0.75);
+    transform: translate(calc(var(--sway) * -0.707), calc((100vh + 40px) * -0.9375));
+  }
+
+  95.833% {
+    opacity: calc(var(--life) * 0.6);
+    transform: translate(calc(var(--sway) * -1), calc((100vh + 40px) * -0.9583));
+  }
+
+  97.917% {
+    opacity: calc(var(--life) * 0.6);
+    transform: translate(calc(var(--sway) * -0.707), calc((100vh + 40px) * -0.9792));
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(0, calc((100vh + 40px) * -1));
+  }
+}
+
+@keyframes kg-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-5deg);
+  }
+
+  50% {
+    transform: translateY(-4px) rotate(5deg);
+  }
+}
+
+@keyframes kg-hero-zoom {
+  from {
+    transform: scale(1.12);
+    filter: brightness(0.4);
+  }
+}
+
+@keyframes kg-word-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5em) rotate(4deg);
+    filter: blur(6px);
+  }
+}
+
+@keyframes kg-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+@keyframes kg-aura {
+  from {
+    opacity: 0.35;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes kg-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/*
+ * Körbeforduló legyező: a középpontból induló sokszög vezető csúcsa a réteg szélén körbefut (kirajzolás),
+ * kitart, majd a kezdő csúcs fut körbe (eltűnés). A csúcsszám minden kulcskockán azonos, így interpolálható.
+ */
+@keyframes kg-sigil-sweep {
+  0%,
+  100% {
+    clip-path: polygon(50% 50%, 50% 0%, 50% 0%, 50% 0%, 50% 0%, 50% 0%, 50% 0%);
+  }
+
+  4.375% {
+    clip-path: polygon(50% 50%, 50% 0%, 100% 0%, 100% 0%, 100% 0%, 100% 0%, 100% 0%);
+  }
+
+  13.125% {
+    clip-path: polygon(50% 50%, 50% 0%, 100% 0%, 100% 100%, 100% 100%, 100% 100%, 100% 100%);
+  }
+
+  21.875% {
+    clip-path: polygon(50% 50%, 50% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 100%, 0% 100%);
+  }
+
+  30.625% {
+    clip-path: polygon(50% 50%, 50% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 0%, 0% 0%);
+  }
+
+  35%,
+  70% {
+    clip-path: polygon(50% 50%, 50% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 0%, 50% 0%);
+  }
+
+  73.75% {
+    clip-path: polygon(50% 50%, 100% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 0%, 50% 0%);
+  }
+
+  81.25% {
+    clip-path: polygon(50% 50%, 100% 100%, 100% 100%, 100% 100%, 0% 100%, 0% 0%, 50% 0%);
+  }
+
+  88.75% {
+    clip-path: polygon(50% 50%, 0% 100%, 0% 100%, 0% 100%, 0% 100%, 0% 0%, 50% 0%);
+  }
+
+  96.25% {
+    clip-path: polygon(50% 50%, 0% 0%, 0% 0%, 0% 0%, 0% 0%, 0% 0%, 50% 0%);
+  }
+}
+
+/* Négy pulzálás egy iterációban, hogy ritka legyen az iterációhatár (lásd `.kg-spark`). */
+@keyframes kg-node-pulse {
+  0%,
+  25%,
+  50%,
+  75%,
+  100% {
+    opacity: 0.5;
+    transform: scale(0.8);
+  }
+
+  12.5%,
+  37.5%,
+  62.5%,
+  87.5% {
+    opacity: 1;
+    transform: scale(1.4);
+  }
+}
+
+@keyframes kg-bob {
+  from {
+    transform: translateY(6px);
+  }
+
+  to {
+    transform: translateY(-26px);
+  }
+}
+
+@keyframes kg-sway {
+  from {
+    transform: translateX(-9px) rotate(var(--r0, -6deg));
+  }
+
+  to {
+    transform: translateX(9px) rotate(var(--r1, 6deg));
+  }
+}
+
+@keyframes kg-zap {
+  0% {
+    transform: scale(1.12);
+  }
+
+  18% {
+    transform: scale(1.38) rotate(14deg);
+  }
+
+  45% {
+    transform: scale(0.94) rotate(-6deg);
+  }
+
+  100% {
+    transform: scale(1.12) rotate(0);
+  }
+}
+
+@keyframes kg-flash {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+
+  15% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+@keyframes kg-ring {
+  from {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(2.4);
+  }
 }

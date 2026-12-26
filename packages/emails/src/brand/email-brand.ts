@@ -35,6 +35,8 @@ export interface EmailBrand {
  */
 const fontStacks: Record<FontKey, string> = {
   cinzel: "Cinzel, Georgia, 'Times New Roman', serif",
+  "cinzel-decorative": "'Cinzel Decorative', Cinzel, Georgia, 'Times New Roman', serif",
+  alegreya: "Alegreya, Georgia, 'Times New Roman', serif",
   "alegreya-sans": "'Alegreya Sans', 'Segoe UI', Helvetica, Arial, sans-serif",
   inter: "Inter, 'Segoe UI', Helvetica, Arial, sans-serif",
 };

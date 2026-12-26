@@ -8,8 +8,8 @@ test("katalógus attribútum-, készlet-, árszűrés, rendezés és lapozás", 
 }, testInfo) => {
   await page.goto("/termekek");
   const main = page.getByRole("main");
-  await expect(main.getByText("12 termék", { exact: true })).toBeVisible();
-  await expect(main.getByText("1. / 2 oldal")).toBeVisible();
+  await expect(main.getByText("27 termék", { exact: true })).toBeVisible();
+  await expect(main.getByText("1. / 3 oldal")).toBeVisible();
 
   if (takeShots) {
     await page.screenshot({
@@ -24,28 +24,29 @@ test("katalógus attribútum-, készlet-, árszűrés, rendezés és lapozás", 
     .getByRole("link", { name: "2" })
     .click();
   await expect(page).toHaveURL(/oldal=2/);
-  await expect(main.getByText("2. / 2 oldal")).toBeVisible();
+  await expect(main.getByText("2. / 3 oldal")).toBeVisible();
 
   // Csak raktáron gyors szűrő (visszaállítja az oldalszámot 1-re)
   await main.getByRole("link", { name: "Csak raktáron" }).click();
   await expect(page).toHaveURL(/raktaron=1/);
   await expect(page).not.toHaveURL(/oldal=2/);
-  await expect(main.getByText("10 termék", { exact: true })).toBeVisible();
+  // Az elfogyott No Autosave matrica és az előrendelhető Pay to Win pulóver kiesik.
+  await expect(main.getByText("25 termék", { exact: true })).toBeVisible();
 
   // Attribútumszűrés: desktopon oldalsáv, mobilon Sheet drawer
   if (testInfo.project.name === "mobile") {
     await page.getByRole("button", { name: /Szűrők/ }).click();
     const sheet = page.getByRole("dialog");
     await expect(sheet).toBeVisible();
-    await sheet.getByRole("link", { name: /Goblin Arany/ }).click();
+    await sheet.getByRole("link", { name: /Törtfehér/ }).click();
   } else {
     await page
       .getByRole("complementary", { name: /Szűrés/ })
-      .getByRole("link", { name: /Goblin Arany/ })
+      .getByRole("link", { name: /Törtfehér/ })
       .click();
   }
 
-  await expect(page).toHaveURL(/attr_pa_szin=goblin-arany/);
+  await expect(page).toHaveURL(/attr_pa_szin=tortfeher/);
 
   if (takeShots) {
     await page.screenshot({
@@ -68,16 +69,19 @@ test("katalógus attribútum-, készlet-, árszűrés, rendezés és lapozás", 
 test("variáns választás, készlet- és szállítási infó, képgaléria és kosár", async ({
   page,
 }, testInfo) => {
-  await page.goto("/termek/runakard-tkl-pro-vezetek-nelkuli-billentyuzet");
-  await expect(page.getByText(/KG-GMR-VAR-009-RED-BLK/)).toBeVisible();
-  await expect(page.getByText(/1–2 munkanap/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Goblin Arany" })).toBeDisabled();
+  // Nem létező kombináció: a Loot Goblin póló törtfehérben nem készül 2XL-ben.
+  await page.goto("/termek/loot-goblin-polo");
+  await expect(page.getByText(/KG-GMR-LOOT-TEE-BLK-S/)).toBeVisible();
+  await expect(page.getByText(/5–8 munkanap/)).toBeVisible();
+  await page.getByRole("button", { name: "Törtfehér" }).click();
+  await expect(page.getByText(/KG-GMR-LOOT-TEE-NAT-S/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "2XL", exact: true })).toBeDisabled();
 
-  // Váltás Taktilis Brown variánsra -> Goblin Arany aktív, kevés készlet + akció + Omnibus
-  await page.getByRole("button", { name: "Taktilis Brown" }).click();
-  await expect(page.getByText(/KG-GMR-VAR-009-BRN-GLD/)).toBeVisible();
+  // Kevés készlet: a Trust Issues pulóver fekete XL-ből már csak 2 db van.
+  await page.goto("/termek/trust-issues-pulover");
+  await page.getByRole("button", { name: "XL", exact: true }).click();
+  await expect(page.getByText(/KG-GMR-TRUST-HOOD-BLK-XL/)).toBeVisible();
   await expect(page.getByText("Már csak 2 db")).toBeVisible();
-  await expect(page.getByText(/Az elmúlt 30 nap legalacsonyabb ára:/)).toBeVisible();
 
   if (takeShots) {
     await page.screenshot({
@@ -104,5 +108,11 @@ test("variáns választás, készlet- és szállítási infó, képgaléria és 
     .click();
   const drawer = page.getByRole("dialog", { name: "Zsákmányod" });
   await expect(drawer).toBeVisible();
-  await expect(drawer.getByText("Taktilis Brown, Goblin Arany")).toBeVisible();
+  await expect(drawer.getByText("Fekete, XL")).toBeVisible();
+});
+
+test("akciós változatos termék: akciós ár és 30 napos legalacsonyabb ár", async ({ page }) => {
+  await page.goto("/termek/out-of-mana-polo");
+  await expect(page.getByText(/KG-GMR-MANA-TEE-BLK-S/)).toBeVisible();
+  await expect(page.getByText(/Az elmúlt 30 nap legalacsonyabb ára:/)).toBeVisible();
 });

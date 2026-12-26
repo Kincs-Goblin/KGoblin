@@ -33,12 +33,12 @@ test("két külön fixture-folyamaton mindkét látogató csak a saját kosarát
   const secondShopper = await browser.newContext();
   try {
     const secondPage = await secondShopper.newPage();
-    await addItem(page, baseURL, /TitanWeave XXL.* kosárba tétele/);
-    await addItem(secondPage, fixtureIsolationURL, /LumiBar Pro.* kosárba tétele/);
+    await addItem(page, baseURL, /Mimik-kincstár matricacsomag.* kosárba tétele/);
+    await addItem(secondPage, fixtureIsolationURL, /Respawn-pont matricacsomag.* kosárba tétele/);
 
     // A böngésző ugyanazt a hosthoz tartozó cookie-t küldi a másik porton futó folyamatnak.
-    await expectOwnCart(page, fixtureIsolationURL, "TitanWeave XXL");
-    await expectOwnCart(secondPage, baseURL, "LumiBar Pro");
+    await expectOwnCart(page, fixtureIsolationURL, "Mimik-kincstár matricacsomag");
+    await expectOwnCart(secondPage, baseURL, "Respawn-pont matricacsomag");
   } finally {
     await secondShopper.close();
   }

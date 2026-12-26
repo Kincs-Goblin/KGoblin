@@ -2,7 +2,6 @@
 
 import { MapPinIcon, TruckIcon } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
-import { toast } from "sonner";
 
 import { useCart } from "@/entities/cart";
 import { formatMoney } from "@/shared/lib/format";
@@ -49,9 +48,7 @@ export function ShippingSelector({ locale }: { locale?: string } = {}) {
     const result = await updateShippingAddress({ country, postcode: trimmed });
     setCalculating(false);
 
-    if (result.ok) {
-      toast.success(selectShippingTexts.postcodeUpdated);
-    } else {
+    if (!result.ok) {
       setAddressError(result.message);
     }
   }

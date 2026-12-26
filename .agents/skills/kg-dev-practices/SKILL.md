@@ -41,6 +41,21 @@ a git a `kg-git-workflow`-ban vannak; itt nincsenek megismételve.
     talál; használj `getByRole`-t, vagy szűkíts;
   - `position: sticky` nem működik olyan ős alatt, amin `transform` van;
   - hydration mismatch: dátum, véletlen szám, `window` a szerveren renderelt részben.
+- **Animáció és teljesítmény** (Chrome-trace-szel kimérve, 2026-12-05; a díszítő mozgás folyamatosan fut,
+  ADR-0022):
+  - csak `transform`, `opacity`, `clip-path` animálódjon; SVG-attribútum (`stroke-dashoffset`, `pathLength`),
+    árnyék, szűrő-sugár és `@property`-szög animálása minden képkockán fest;
+  - egy animált elemen egyszerre csak egy transzformációs tulajdonság éljen: a statikus `translate: -50% -50%`
+    mellett animált `transform`/`scale` már a fő szálon fut; középre igazítás margóval;
+  - ha *bármi* fő szálas képkockát kér (folyamatos rAF-hurok, egy nem kompozitált animáció), a Blink minden
+    képkockán az **összes** animált elem stílusát újraszámolja: ezért nincs folytonos rAF-hurok (csak amíg
+    valami mozog), és a sok darabos animációk hosszú iterációval futnak (minden iterációhatár fő szálas
+    képkockát kér), a képernyőn kívüliek szünetelnek;
+  - képként (`<img>`) betöltött SVG belső animációja sosem kompozitált;
+  - CSS-változót öröklődő stílusba képkockánként ne írj (a teljes részfa újraszámolódik), a `transform`-ot
+    közvetlenül az elemre írd;
+  - mérés: a fejetlen és a valódi Chrome itt ugyanazt mutatta; a `UpdateLayoutTree` `elementCount` és
+    másodpercenkénti darabszám a jó mutató, mobilon `Emulation.setCPUThrottlingRate` 4×-essel.
 
 ## 3. Környezet és konfiguráció
 

@@ -27,6 +27,7 @@ export function proxy(request: NextRequest) {
 
 // A kizárás perjelre vagy pontos fájlnévre illeszkedik, így pl. a `/apiary` slug is brand-rewrite-ot kap.
 // A `/robots.txt`, `/sitemap.xml` és `/sitemap/*.xml` kérések a brand útvonalára íródnak át.
+// A `/brands/` a `public/brands/<brand>/` statikus brand-grafikái (ADR-0020), nem brand-oldal.
 export const config = {
-  matcher: ["/((?!api/|_next/static/|_next/image|favicon\\.ico$).*)"],
+  matcher: ["/((?!api/|_next/static/|_next/image|brands/|favicon\\.ico$).*)"],
 };

@@ -1,64 +1,130 @@
 {
   "1": [
     {
-      "id": 19,
-      "name": "Lineáris Red",
-      "slug": "linearis-red",
-      "description": "",
-      "parent": 0,
-      "count": 2
-    },
-    {
-      "id": 20,
-      "name": "Taktilis Brown",
-      "slug": "taktilis-brown",
-      "description": "",
-      "parent": 0,
-      "count": 1
-    }
-  ],
-  "2": [
-    {
-      "id": 22,
-      "name": "Goblin Arany",
-      "slug": "goblin-arany",
-      "description": "",
-      "parent": 0,
-      "count": 3
-    },
-    {
-      "id": 23,
-      "name": "Holdfény Fehér",
-      "slug": "holdfeny-feher",
-      "description": "",
-      "parent": 0,
-      "count": 1
-    },
-    {
-      "id": 21,
-      "name": "Obszidián Fekete",
-      "slug": "obszidian-fekete",
-      "description": "",
-      "parent": 0,
-      "count": 4
-    }
-  ],
-  "3": [
-    {
-      "id": 24,
-      "name": "PC / Mac",
-      "slug": "pc-mac",
+      "id": 310,
+      "name": "Póló",
+      "slug": "polo",
       "description": "",
       "parent": 0,
       "count": 8
     },
     {
-      "id": 25,
-      "name": "PS5 / Konzol",
-      "slug": "ps5-konzol",
+      "id": 311,
+      "name": "Kapucnis pulóver",
+      "slug": "pulover",
       "description": "",
       "parent": 0,
-      "count": 2
+      "count": 8
+    },
+    {
+      "id": 312,
+      "name": "Matrica",
+      "slug": "matrica",
+      "description": "",
+      "parent": 0,
+      "count": 11
+    }
+  ],
+  "2": [
+    {
+      "id": 320,
+      "name": "Fekete",
+      "slug": "fekete",
+      "description": "",
+      "parent": 0,
+      "count": 16
+    },
+    {
+      "id": 321,
+      "name": "Szénszürke",
+      "slug": "szenszurke",
+      "description": "",
+      "parent": 0,
+      "count": 16
+    },
+    {
+      "id": 322,
+      "name": "Törtfehér",
+      "slug": "tortfeher",
+      "description": "",
+      "parent": 0,
+      "count": 8
+    },
+    {
+      "id": 323,
+      "name": "Fehér",
+      "slug": "feher",
+      "description": "",
+      "parent": 0,
+      "count": 8
+    }
+  ],
+  "3": [
+    {
+      "id": 330,
+      "name": "S",
+      "slug": "s",
+      "description": "",
+      "parent": 0,
+      "count": 16
+    },
+    {
+      "id": 331,
+      "name": "M",
+      "slug": "m",
+      "description": "",
+      "parent": 0,
+      "count": 16
+    },
+    {
+      "id": 332,
+      "name": "L",
+      "slug": "l",
+      "description": "",
+      "parent": 0,
+      "count": 16
+    },
+    {
+      "id": 333,
+      "name": "XL",
+      "slug": "xl",
+      "description": "",
+      "parent": 0,
+      "count": 16
+    },
+    {
+      "id": 334,
+      "name": "2XL",
+      "slug": "2xl",
+      "description": "",
+      "parent": 0,
+      "count": 16
+    }
+  ],
+  "4": [
+    {
+      "id": 340,
+      "name": "7,5 cm",
+      "slug": "7-5-cm",
+      "description": "",
+      "parent": 0,
+      "count": 8
+    },
+    {
+      "id": 341,
+      "name": "10 cm",
+      "slug": "10-cm",
+      "description": "",
+      "parent": 0,
+      "count": 8
+    },
+    {
+      "id": 342,
+      "name": "15 cm",
+      "slug": "15-cm",
+      "description": "",
+      "parent": 0,
+      "count": 8
     }
   ]
 }

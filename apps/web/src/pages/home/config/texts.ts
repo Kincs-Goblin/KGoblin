@@ -1,6 +1,7 @@
 import type { Rarity } from "@/entities/product";
 
 export const homeTexts = {
+  heroSecondaryCta: "Kategóriák",
   featuredHeading: "Friss zsákmány",
   featuredMore: "Mind a kincstárban",
   categoriesHeading: "Kincseskamrák",

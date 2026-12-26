@@ -124,7 +124,14 @@ export function buildProductJsonLd({
     name: product.name,
     description: product.description || brand.texts.defaultDescription,
     url,
-    ...(product.images.length > 0 ? { image: [...product.images] } : {}),
+    // A saját domainről kiszolgált (relatív) kép is abszolút URL-t kap, ahogy a schema.org elvárja.
+    ...(product.images.length > 0
+      ? {
+          image: product.images.map((src) =>
+            src.startsWith("/") ? buildCanonicalUrl(brand, src) : src,
+          ),
+        }
+      : {}),
     ...(product.sku ? { sku: product.sku } : {}),
     ...gtinFields,
     brand: {

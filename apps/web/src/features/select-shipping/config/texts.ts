@@ -6,7 +6,6 @@ export const selectShippingTexts = {
   calculate: "Szállítás kalkulálása",
   calculating: "Kalkuláció...",
   postcodeError: "Kérjük, adj meg érvényes irányítószámot (pl. 1053).",
-  postcodeUpdated: "Szállítási díjak frissítve a megadott irányítószám alapján.",
   freeShippingRemaining: (remainingFormatted: string) =>
     `Még ${remainingFormatted} az ingyenes szállításig`,
   freeShippingUnlocked: "Elérted az ingyenes szállítást!",
