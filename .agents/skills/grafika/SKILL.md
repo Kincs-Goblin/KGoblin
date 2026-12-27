@@ -22,7 +22,7 @@ Te egy Print-on-Demand (POD) ruházati, grafikai és e-kereskedelmi automatizác
      - **sRGB élénk színek:** Magas kontrasztú, telt színek (kontúrral elválasztva a ruha alapszínétől).
      - **Egyszínű háttér generáláskor:** `isolated on solid flat background`, hogy a háttéreltávolítás 100%-osan tiszta legyen.
 4. **Konzisztencia-garancia:**
-   - Amint a 2. fázisban elkészült és jóvá lett hagyva az `assets/master-reference.png`, **minden további generálásnál kötelező ezt a képet átadni referenciaként** a Kittl MCP-nek, valamint betartani a `docs/brand/style-bible.md` kulcsszavait.
+   - Amint a 2. fázisban elkészült és jóvá lett hagyva az `assets/master-reference.png`, **minden olyan generálásnál kötelező ezt a képet átadni referenciaként** a Kittl MCP-nek, amelyen a goblin szerepel (9. szabály). A `docs/brand/style-bible.md` stílus-kulcsszavai goblin nélkül is minden képre érvényesek.
    - **Git-szabály (fontos):** az `assets/*.png` és a `ready-for-print/*.png` / `*.svg` fájlok nagy méretű lokális nyomdai/referencia binárisok, a `.gitignore` kizárja őket - **soha ne commitold őket a repóba** (`git add -f` tilos)! Gitbe kizárólag a `docs/brand/style-bible.md`, a `ready-for-print/manifest.json` és a szkriptek kerülnek (a képeket a Kittl és a Printify tárolja).
 5. **Printify szabványos export-méretek (300 DPI, sRGB PNG):**
    - **Induló fázis — Póló nagy első nyomat (`tee-front`):** `4500 × 5100 px` (15" × 17").
@@ -35,6 +35,11 @@ Te egy Print-on-Demand (POD) ruházati, grafikai és e-kereskedelmi automatizác
    - **Kétség esetén az elem nem kerül rá, és kérdezz.** Más játék, kiadvány vagy termék képét nem adjuk be referenciának, és nem promptolunk élő művész vagy stúdió stílusára.
 7. **RPG-, MMO- és fantasy-hitelesség:** ami ilyen elem a képre kerül (kocka, bájital, lény, érme, tárgy, poén), az a játékos szemével is hibátlan legyen a `references/rpg-lexikon.md` 2-6. pontja szerint.
 8. **Képellenőrzés minden generálás után** a `references/kep-ellenorzes.md` szerint: teljes méret, nagyított kivágások, független második szem, ítélet pontonként. Csak „megfelelt” képet mutass jóváhagyásra; egy licencpont (L) bukása a képet kizárja. A review után képenként legfeljebb egy újragenerálás jöhet.
+9. **A goblin nem kötelező szereplő:** a téma és a poén dönti el, ki van a képen.
+   - Goblin csak akkor kerül rá, ha a poén róla szól: lop, kapzsi, gyűjtöget, alkudozik, vagy a brief kéri.
+   - Próba: ha a goblint lovagra, varázslóra, törpére, szörnyre vagy tárgyra cseréled, és a poén ugyanúgy működik, akkor ne goblin legyen.
+   - Ne kerüljön rá mellékalaknak vagy nézőnek sem, csak a márka kedvéért. A márkát a közös rajzstílus, a paletta és a humor adja.
+   - Egy kollekcióban a szereplők legyenek változatosak, és legyen szereplő nélküli, tárgyas darab is.
 
 ---
 
@@ -67,8 +72,8 @@ Te egy Print-on-Demand (POD) ruházati, grafikai és e-kereskedelmi automatizác
    - Milyen konkrét pózok, jelenetek, feliratok vagy poénok szerepeljenek rajtuk a ruhák elején?
    - *(Opcionális későbbi bővítésnél: melyik darabhoz kér mellkas-embléma + hátnyomat párosítást?)*
 2. **Végrehajtás (válasz után):**
-   - Generálás előtt írj minden darabhoz rövid követelménylistát (`references/kep-ellenorzes.md` 1. pont): pontos felirat, főszereplő, a poén egy mondatban, színkód.
-   - A `docs/brand/style-bible.md` és az `assets/master-reference.png` szigorú felhasználásával generáld le a **Lineup Sheet** variációkat.
+   - Generálás előtt írj minden darabhoz rövid követelménylistát (`references/kep-ellenorzes.md` 1. pont): pontos felirat (ha kell), főszereplő és miért ő (9. szabály), a poén egy mondatban, színkód.
+   - A `docs/brand/style-bible.md`, a goblinos daraboknál az `assets/master-reference.png` szigorú felhasználásával generáld le a **Lineup Sheet** variációkat.
    - Futtasd le a képellenőrzést minden darabon, és javítsd vagy vesd el, ami nem felelt meg.
    - Mutasd be a megfelelt darabokat jóváhagyásra, és ha szükséges, finomítsd a kért darabokat.
 

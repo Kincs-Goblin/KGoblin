@@ -58,7 +58,7 @@ Minden képgenerálási promptnak tartalmaznia kell az alábbi vizuális iránye
 ## 5. Karakter / Motívum Biblia (KincsGoblin Univerzum)
 
 ### Központi kabalafigura: a KincsGoblin
-- **Szerep a kollekcióban:** A kollekció egyik felén maga a karakter jelenik meg humoros gamer szituációkban (pl. „Out of Mana” raid után kidőlt goblin), a másik felén pedig a világához tartozó ikonikus gamer tárgyak szerepelnek ugyanabban az egységes rajzstílusban.
+- **Szerep a kollekcióban:** A goblin nem kötelező szereplő. Csak azokon a darabokon jelenik meg, ahol a poén róla szól (lop, kapzsi, gyűjtöget, alkudozik); máshol a témához illő szereplő (lovag, varázsló, törpe, sárkány, szörny) vagy egy ikonikus tárgy a főszereplő. A közös rajzstílus, a paletta és a humor minden darabon egységes. A lenti jegyek akkor kötelezőek, ha a goblin a képen van.
 - **Típus és arányok:** Felnőttesebb, fél-stilizált dark-fantasy képregény- és streetwear illusztráció (`semi-stylized dark fantasy comic proportions`), nem gyerekes vagy groteszk karikatúra.
 - **Vonalvezetés és árnyékolás:** Kézzel rajzolt hatású, organikus, enyhén vázlatos tusvonalak változó vonalvastagsággal (vastag külső kontúrok, finomabb dinamikus vonalkázás a hajban, fülekben és ruharedőkben), kemény élű kétlépcsős cel-shaded árnyékolás (`hard-edged graphic cel-shading`), puha átmenetek nélkül.
 - **Arcjegyek és bőr:** Nagyon hosszú, oldalra és felfelé nyúló, enyhén csipkézett hegyes fülek; dús, kócos-hullámos hajtincsek; karakteres orr; hangsúlyos szemöldök; apró hegyes szemfogak. Bőr: tompa olívazöld / zsályazöld tónus, mély antracitszürke és tusfekete árnyékmezőkkel.
