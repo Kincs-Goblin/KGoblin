@@ -39,7 +39,7 @@ A teljes, státuszos döntésnapló a `kg-stack` skillben van; ütközésnél az
 - **Auth:** Woo customer + vendég checkout, saját `kg-headless` JWT auth (15p access + rotált refresh,
   ADR-0016; tervezett: `KG-15`), tokenek httpOnly cookie-ban.
 - **Keresés:** Meilisearch (saját Docker a VPS-en, Cloudflare Tunnel mögött; ADR-0012). **Képek:** Woo médiatár +
-  Cloudflare CDN és Images binding (ADR-0009, ADR-0013). **POD backup:** Google Drive API v3 (`scripts/backup-pod-assets.ts`, ADR-0019). **Email:** Resend + React Email.
+  Cloudflare CDN és Images binding (ADR-0009, ADR-0013). **POD backup:** Google Drive API v3 (`scripts/backup-pod-assets.ts`, ADR-0019). **Nyomdai grafika:** Python-szkriptek (`scripts/grafika/`, ADR-0023). **Email:** Resend + React Email.
 - **Mérés:** Sentry, PostHog, Meta Conversions API, Google Merchant Center feed.
 - **Monorepo:** pnpm + Turborepo. **WordPress hosting:** saját VPS + Docker Compose, Cloudflare (DNS, WAF,
   Tunnel) mögött (ADR-0008); a `demo` környezethez brandenként külön demo-Woo sandbox módban (ADR-0014).
@@ -69,6 +69,7 @@ Stack-változást csendben, „mellékesen” bevezetni tilos. Részletek: `kg-s
 | `wordpress/plugins/kg-headless/` | saját headless WooCommerce bővítmény (Store API checkout validáció, Omnibus, redirect) |
 | `wordpress/seed/` | brandenként paraméterezhető WP-CLI tesztadat-seed (`seed-brand.php`) és PHP unit-tesztek |
 | `wordpress/docker/` | lokális többbrandes Docker setup (`setup.ps1`, `setup.sh`, `init-multi-db.sh`) és Store API tesztek |
+| `scripts/grafika/` | nyomdai grafika: felirat, DTG-fájl és ellenőrzés, d20-rajz (Python) |
 | `docs/` | terv, ADR-ek, folyamatleírások |
 | `.agents/skills/` | a skillek forrása (Antigravity innen olvas) |
 | `.agents/workflows/` | Antigravity slash-workflow-k, a skillekre mutatnak |
