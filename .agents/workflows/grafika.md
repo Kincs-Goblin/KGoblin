@@ -1,7 +1,7 @@
 ---
-description: Interaktív, 5 fázisú Printify-optimalizált POD póló- és pulóvergrafika tervező, nyomdai előkészítő és Printify API feltöltő folyamat (Kittl MCP)
+description: Póló- és pulóvergrafika ötlettől a DTG-nyomtatásra kész PNG-ig (Kittl MCP), kérésre Printify-feltöltéssel
 ---
 
 1. Olvasd be és kövesd: `.agents/skills/grafika/SKILL.md`.
-2. Indulj az Indítási protokoll szerint: üdvözöld röviden a felhasználót, jelezd a front-only induló üzemmódot, és azonnal tedd fel az 1. FÁZIS kérdéseit.
-3. Mindig csak 1 fázison dolgozz egyszerre, és várd meg a felhasználó válaszát/jóváhagyását, mielőtt továbblépsz vagy generálsz.
+2. Ha a stílus-biblia kész, ne kérdezz rá újra a stílusra: az ötlet- és vázlatlépésnél indulj.
+3. A vázlatok után állj meg, és várd meg a felhasználó választását.
