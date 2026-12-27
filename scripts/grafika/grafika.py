@@ -78,6 +78,10 @@ def cut_figure(rgb):
 
 def letter_line(text, width):
     font = ImageFont.truetype(str(FONT), 1000)
+    blank = font.getmask("\uffff").getbbox(), bytes(font.getmask("\uffff"))
+    missing = [c for c in text if not c.isspace() and (font.getmask(c).getbbox(), bytes(font.getmask(c))) == blank]
+    if missing:
+        sys.exit(f"A házi betűben nincs ilyen karakter: {' '.join(missing)}. A feliratot át kell fogalmazni.")
     x0, y0, x1, y1 = font.getbbox(text)
     font = ImageFont.truetype(str(FONT), int(1000 * width / (x1 - x0)))
     x0, y0, x1, y1 = font.getbbox(text)
@@ -243,6 +247,8 @@ def sheet(out, files):
 
 def parse_line(text):
     part = [p.strip() for p in text.split(";")]
+    if not part[0]:
+        sys.exit("Üres a felirat egyik sora.")
     colour = part[1] if len(part) > 1 else "krem"
     if colour not in COLOURS:
         sys.exit(f"Ismeretlen szín: {colour}. Választható: {', '.join(COLOURS)}")
@@ -276,7 +282,7 @@ def main():
         save(knock_out_black(arr), dark)
         results = [check(a.ki), check(dark)]
         results[0]["kitakart_betu_szazalek"] = round(100 * covered, 1)
-        if covered > 0.03:
+        if covered > 0.005:
             results[0]["rendben"] = False
             results[0]["hibak"].append("a rajz kitakarja a feliratot")
     print(json.dumps(results, ensure_ascii=False, indent=2))

@@ -28,7 +28,8 @@ területet keresni és távolságtérképet számolni nem, márpedig a kivágás
 - Könnyebb: minden kép ugyanazon az úton lesz nyomdai fájl, a méret, a DPI, a színprofil, az átlátszóság és a kitakart betű
   géppel ellenőrzött.
 - Nehezebb: aki grafikát készít, annak Python kell, és a szkriptet karban kell tartani. A CI nem futtatja őket.
-- Frissült: `kg-stack` döntésnapló, `AGENTS.md`, `grafika` skill, `docs/brand/style-bible.md`.
+- Frissült: `kg-stack` döntésnapló, `AGENTS.md`, `grafika` skill és referenciái.
+- A Caprasimóban nincs Ő és Ű, ezért magyar felirathoz korlátozottan használható; a szkript ilyenkor megáll.
 - A vonalvastagság, a színek világosítása és a fekete kihagyása próbanyomat után pontosítandó.
 
 ## Mérlegelt alternatívák

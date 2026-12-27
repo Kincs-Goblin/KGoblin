@@ -8,7 +8,8 @@ pip install -r scripts/grafika/requirements.txt   # Python 3.12+
 
 ## Nyomdai fájl
 
-Bemenet: felskálázott kép felirat nélkül, egyszínű világosszürke háttéren. Kimenet: `4500 × 5100 px`, 300 DPI, átlátszó PNG, és
+Bemenet: felskálázott kép felirat nélkül, egyszínű világosszürke háttéren, a képgenerátor által rajzolt krém külső kontúrral. A
+szkript ebből a kontúrból ismeri fel a figurák közti réseket; nélküle a rés szürkén benne marad, és ezt az ellenőrzés nem látja. Kimenet: `4500 × 5100 px`, 300 DPI, átlátszó PNG, és
 mellette a `-fekete-ruhara` változat, amelyből a fekete ki van hagyva.
 
 ```bash
@@ -21,7 +22,8 @@ python scripts/grafika/grafika.py nyomda kep.png ki.png --sor "WE HAD TO;krem;0.
 - `--sor` nélkül felirat nélküli darab készül.
 
 A parancs a végén ellenőriz: méret, DPI, színprofil, félátlátszó képpont, üres szél, leszakadt folt, kitakart betű. Hiba esetén a
-kilépési kód 1. A rajz minőségét, a kezet, az arcot és a poént nem méri, azt szemmel kell nézni.
+kilépési kód 1. A rajz minőségét, a kezet, az arcot, a poént és a rajzon belül maradt háttérfoltot nem
+méri, azt szemmel kell nézni. A betűben nincs Ő és Ű; ilyen feliratnál a szkript megáll.
 
 ```bash
 python scripts/grafika/grafika.py ellenoriz ki.png          # csak ellenőrzés
