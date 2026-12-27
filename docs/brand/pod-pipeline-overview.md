@@ -17,7 +17,7 @@ flowchart LR
 - **Stílus:** Semi-stylized dark fantasy comic streetwear, kézzel rajzolt tusvonalak változó vonalvastagsággal, kemény élű kétlépcsős cel-shading.
 - **DTG / DTF szabály:** 100% tömör (`opaque`) kitöltés, nincs félátlátszó füst, glow vagy gradiens; sötét textilen törtfehér külső sticker-kontúr választja le a grafikát.
 - **sRGB színpaletta:** Smaragd/zsályazöld (`#1F6E4A`), Antik arany (`#D4A024`), Elektromos mana-kék (`#1E90FF`), Rubinvörös (`#B81D3A`), Mély antracit/tusfekete (`#141619`).
-- **Kittl workspace:** az induló drop a `Mark's Team`-ben készült, az új grafikák a közös `KincsGoblin's Team`-ben (`enhanced` háttéreltávolítás + `upscale`).
+- **Kittl workspace:** az induló drop a `Mark's Team`-ben készült, az új grafikák a közös `KincsGoblin's Team`-ben.
 
 ## 3. Termék- és üzleti modell (OPT OnDemand CZ)
 

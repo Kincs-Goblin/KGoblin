@@ -69,7 +69,7 @@ egy lehet, ha a szereplőt az teszi felismerhetővé.
 - **SZIGORÚAN TILOS:** félátlátszó füst, köd, ragyogás (`soft outer glow`), elmosódott árnyék (`drop shadow`), vignette vagy félig áttetsző színátmenet (mert sötét textilen fehér alapozó-hibát okoz).
   Két tömör szín közti átmenet nyomtatható lenne, de a rajzstílusunk kemény élű, ezért azt sem használjuk.
 - **Leadott fájl:** egy álló PNG, `4500 × 5100 px` (15" × 17"), 300 DPI, sRGB-profillal, minden képpont vagy teljesen átlátszó, vagy
-  teljesen tömör, körben legalább 60 px üres széllel. Mellkas-embléma: `1200 × 1200 px`.
+  teljesen tömör, körben legalább 60 px üres széllel.
 - **Termékenkénti nyomatméret:** a gyártó sablonja szerint a csapat kicsinyíti ebből a fájlból. A most használt termékek méretei:
   `docs/brand/pod-pipeline-overview.md` 3. pont. Felnagyítani tilos.
 
@@ -119,6 +119,7 @@ semi-stylized dark fantasy comic character illustration, expressive hand-drawn i
 
 - **Házi betű: Caprasimo** (Google Fonts, SIL Open Font License 1.1): https://fonts.google.com/specimen/Caprasimo. Ez adja a kövér,
   lekerekített talpú, régies hangulatot, amelyet a korábbi feliratokon a képgenerátor rajzolt. Egy darabon ez az egyetlen betű.
+- **A Caprasimóban nincs Ő és Ű.** Ilyen szót ne tegyél a feliratra; ha a poén csak azzal működik, a betűről a felhasználó dönt.
 - Csupa nagybetű, valódi aposztróf (`’`). Legfeljebb 5 szó, legfeljebb 2-3 sor.
 - **Méret:** a nagybetűk nyomtatva legalább 12 mm magasak, a felirat a grafika magasságának legfeljebb harmada.
 - **Szín:** krém vagy arany. Két sornál a csattanó a nagyobb és a krém.

@@ -64,7 +64,7 @@ Minden pontra: **megfelelt / nem felelt meg / nem ellenőrzött**, egy mondat bi
 | T0 | A világos matricakontúr csak a teljes grafika külső szélén fut; a szereplők, tárgyak és betűk körül belül nincs | `grafika` 10. |
 | T1 | A felirat betűre egyezik a briefével, nincs zagyva szöveg sehol a képen | brief |
 | T2 | Kezek, arc, anatómia rendben; nincs torzult vagy összeolvadt részlet | brief |
-| T3 | Nyomdai fájl: méret, 300 DPI, sRGB-profil, nincs félátlátszó képpont, üres szél, nincs benn maradt háttérfolt vagy zárt krém folt; ezt géppel mérd | stílus-biblia 4. |
+| T3 | Nyomdai fájl: méret, 300 DPI, sRGB-profil, nincs félátlátszó képpont, üres szél (géppel mérhető); nincs a rajzon belül maradt szürke háttérfolt vagy krém folt (szemmel) | stílus-biblia 4. |
 | T4 | A felirat a házi betűvel szedett, egy betű sincs kitakarva; a poén helye világos és elég nagy | stílus-biblia 4., 6. |
 
 - Ide csak olyan kép kerül, amely az `otlet-es-kritika.md` K1-K7 pontjain átment; a hibátlanság önmagában nem elég.
@@ -84,7 +84,9 @@ Minden pontra: **megfelelt / nem felelt meg / nem ellenőrzött**, egy mondat bi
 ## 6. A kör jegyzete
 
 Minden kör saját almappát kap a Drive napi beérkezőjében (`1-beerkezo/<dátum>/<kör-neve>/`), benne a képekkel és egyetlen `kor.json`
-fájllal. A következő session ebből tudja, mi készült és mi a döntés. Darabonként ennyi kell:
+fájllal. A következő session ebből tudja, mi készült és mi a döntés. A napi beérkező a munkaterület; a jóváhagyott, termékbe kerülő
+fájlok a kollekció mappájába kerülnek (`docs/brand/pod-pipeline-overview.md` 4.). Fájlnév: `<dizájn-nev>.png`, a fekete ruhás
+változat `<dizájn-nev>-fekete-ruhara.png`, javítás új fájlként `-v2`. Darabonként ennyi kell:
 
 ```json
 {
