@@ -96,6 +96,7 @@ kerül (ADR-0006).
 | `kg-full-stop` | „full stop”: felügyelet nélkül merge-elhető PR-ig |
 | `kg-babysit-pr` | PR CI-jának és review-jának követése |
 | `kg-council` | többmodelles review-zsűri pontozással |
+| `grafika` | póló- és pulóvergrafika ötlettől a DTG-re kész PNG-ig (Kittl), kérésre Printify-feltöltés |
 
 ## Hogyan dolgozz
 

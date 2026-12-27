@@ -139,7 +139,8 @@ Ha egy szereplő több darabon visszatér, mindenhol ugyanaz a lény, ugyanazokk
 
 ## 6. Poénlogika
 
-- A cím és a kép ugyanazt mondja: „Gold Digger” aranyat ás, nem kristályt; „Mana Low” kék és szinte üres bájital.
+- A felirat és a kép tárgya egyezzen: „Gold Digger” aranyat ás, nem kristályt; „Mana Low” kék és szinte üres bájital. A poén viszont a
+  kettő közti feszültségből jön: a felirat ne írja le, ami úgyis látszik (`otlet-es-kritika.md` 1.).
 - Az alignment-poénhoz cselekedet kell (pl. a goblin kicsinyesen elcsen valamit a csapattól). Ehhez szürke zónás
   jóváhagyás is kell (1. pont).
 - A mém pontos formájában: „dice goblin”, „nat 1”, „OOM”. Más világ mémje (pl. a programozós gumikacsa) nem

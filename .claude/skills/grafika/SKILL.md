@@ -1,6 +1,6 @@
 ---
 name: grafika
-description: Interaktív, 5 fázisú Printify-optimalizált Print-on-Demand (POD) póló- és pulóvergrafika tervező, nyomdai előkészítő és Printify REST API feltöltő skill Kittl MCP szerverrel, licenc- és IP-szabályokkal, RPG vizuális lexikonnal és kötelező képellenőrzéssel. Induláskor első oldali (front-only) grafikákra fókuszál, de támogatja a későbbi kétoldalas bővítést is.
+description: Póló- és pulóvergrafika tervezése a KincsGoblinnak ötlettől a DTG-nyomtatásra kész, átlátszó hátterű PNG-ig, Kittl MCP-vel - ötletszűrés, három vázlat, választás, kritika, képellenőrzés, valódi betűvel szedett felirat, nyomdai fájl, mentés a közös Drive-ra. Licenc- és IP-szabályok, RPG vizuális lexikon. Használd, ha új póló- vagy pulóvergrafikát, ötletet, vázlatot vagy variációt kérnek, meglévő grafikát kell javítani, megítélni vagy nyomdára előkészíteni, vagy a Printify-feltöltés a feladat. Triggerek - „csinálj pólót”, „új grafika”, „ötletek pólóra”, „nyomdakész”, „DTG”, „nézd át a grafikát”, „töltsd fel Printify-ra”.
 ---
 
 # grafika

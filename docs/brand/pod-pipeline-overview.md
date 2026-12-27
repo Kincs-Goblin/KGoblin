@@ -17,7 +17,7 @@ flowchart LR
 - **Stílus:** Semi-stylized dark fantasy comic streetwear, kézzel rajzolt tusvonalak változó vonalvastagsággal, kemény élű kétlépcsős cel-shading.
 - **DTG / DTF szabály:** 100% tömör (`opaque`) kitöltés, nincs félátlátszó füst, glow vagy gradiens; sötét textilen törtfehér külső sticker-kontúr választja le a grafikát.
 - **sRGB színpaletta:** Smaragd/zsályazöld (`#1F6E4A`), Antik arany (`#D4A024`), Elektromos mana-kék (`#1E90FF`), Rubinvörös (`#B81D3A`), Mély antracit/tusfekete (`#141619`).
-- **Kittl workspace:** `Mark's Team` (`enhanced` háttéreltávolítás + `upscale`).
+- **Kittl workspace:** az induló drop a `Mark's Team`-ben készült, az új grafikák a közös `KincsGoblin's Team`-ben (`enhanced` háttéreltávolítás + `upscale`).
 
 ## 3. Termék- és üzleti modell (OPT OnDemand CZ)
 
@@ -74,9 +74,9 @@ Előfeltétel: a cél Drive mappa (`1Si6ZnIURuJHA84ivgLbOqlQqFqGEWP6T`) meg legy
 
 ## 5. Kapcsolódó fájlok a repóban
 
-- [SKILL.md](file:///C:/Kódolás/KincsGoblin/.agents/skills/grafika/SKILL.md) és [grafika.md](file:///C:/Kódolás/KincsGoblin/.agents/workflows/grafika.md) — az automatizált 5 fázisú workflow
-- [style-bible.md](file:///C:/Kódolás/KincsGoblin/docs/brand/style-bible.md) — színek, stílus-kulcsszavak és karakter-biblia
+- [SKILL.md](../../.agents/skills/grafika/SKILL.md) és [grafika.md](../../.agents/workflows/grafika.md) — a grafikakészítés folyamata
+- [style-bible.md](./style-bible.md) — színek, stílus-kulcsszavak és karakter-biblia
 - `assets/master-reference.png` — végleges karakter referencia (`3072×4096 px`, lokális fájl, `.gitignore` kizárja a gitből)
-- [manifest.json](file:///C:/Kódolás/KincsGoblin/ready-for-print/manifest.json) — 300 DPI fájlok, Printify `product_id`-k és mockup URL-ek
-- [backup-pod-assets.ts](file:///C:/Kódolás/KincsGoblin/scripts/backup-pod-assets.ts) — Google Drive (`POD_BACKUP_DIR`) biztonsági mentő szkript
-- [upload-to-printify.ts](file:///C:/Kódolás/KincsGoblin/scripts/upload-to-printify.ts) — Printify REST API feltöltő szkript
+- [manifest.json](../../ready-for-print/manifest.json) — 300 DPI fájlok, Printify `product_id`-k és mockup URL-ek
+- [backup-pod-assets.ts](../../scripts/backup-pod-assets.ts) — Google Drive (`POD_BACKUP_DIR`) biztonsági mentő szkript
+- [upload-to-printify.ts](../../scripts/upload-to-printify.ts) — Printify REST API feltöltő szkript
