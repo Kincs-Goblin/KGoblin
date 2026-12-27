@@ -51,3 +51,6 @@ apps/web/playwright-report/
 .open-next/
 .wrangler/
 .dev.vars
+
+# Python-szkriptek gyorsítótára (scripts/grafika)
+__pycache__/

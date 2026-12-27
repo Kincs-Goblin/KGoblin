@@ -25,7 +25,8 @@ valaki. Előbb jön, mint a hibakeresés: gyenge ötletet nem javítunk, hanem e
 
 - Egy ötlethez **három vázlat** készül az olcsó modellel, szöveg nélkül. A három a jelenet megoldásában térjen el (kivágás, nézőpont,
   pillanat, felirat helye), ne a színekben: három színváltozat egy ötletnek számít.
-- A vázlatokat együtt, egy lapon nézd: teljes méret, kicsiben és szürkeárnyalatban, fekete alapon.
+- A vázlatokat együtt, egy lapon nézd: teljes méret, kicsiben és szürkeárnyalatban, fekete alapon
+  (`python scripts/grafika/grafika.py lap lap.png 1.png 2.png 3.png`).
 - **A kritika (4. pont) itt fut le, nem a kész képen.** Vázlatot eldobni olcsó, kész képet javítgatni drága.
 - A felhasználó választ. **A nyertes készül el a drága modellel, a többi megy.** Ha egyik sem jó, az ötlet esik ki, nem
   negyedik vázlat jön.

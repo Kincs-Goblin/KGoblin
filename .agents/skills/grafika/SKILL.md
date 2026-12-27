@@ -61,9 +61,11 @@ végzi; azt és a Printify-feltöltést csak külön kérésre csináld.
 4. **Választás:** egy lapon, sorszámozva mutasd meg, a saját ajánlásoddal. **Várd meg a választ.**
 5. **Végleges kép** csak a nyertesekből: a vázlat szerkesztésével, vagy ha a rajz gyenge, a drága modellel (kb. 50 token).
 6. **Képellenőrzés** a `kep-ellenorzes.md` szerint, egyetlen javítókör.
-7. **Felirat** a házi betűvel, a képpel egy tömbben.
-8. **Nyomdai fájl:** felskálázás (a Kittl standard módja ingyenes), háttér le, DTG-előkészítés, gépi ellenőrzés
-   (`style-bible.md` 4.).
+7. **Felirat és nyomdai fájl:** felskálázás a Kittl standard módjával (ingyenes), utána a szkript leveszi a hátteret, megszedi a
+   feliratot, egyetlen külső kontúrt rajzol, és ellenőriz. Példák: `scripts/grafika/README.md`.
+   `python scripts/grafika/grafika.py nyomda kep.png ki.png --sor "WE HAD TO;krem;0.72" --sor "BE SURE;krem;0.86"`
+8. **Nézd meg az eredményt** eredeti méretű kivágásokon is, fekete és világos alapon. A gépi „rendben” csak a mérhető pontokra szól.
+   Ami kézi foltozást kérne, az visszamegy az 5. lépésbe. Kockára a `scripts/grafika/d20.py` rajza kerül.
 9. **Átadás:** a kör mappájába kerül a kép és a jegyzet, a felhasználó kap egy áttekintő képet és a mappa linkjét. Mondd ki, mi
    nincs ellenőrizve (védjegykeresés, próbanyomat).
 

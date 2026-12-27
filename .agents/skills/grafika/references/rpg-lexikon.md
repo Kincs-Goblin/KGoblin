@@ -99,7 +99,8 @@ fel. Szomszédok **az óramutató járása szerint**, a lapra szemből nézve:
 - Minden látható lapon van szám, a szélsőkön is; egyszerre legfeljebb 10 lap látszik. Ha a modell több vagy torz lapot
   rajzol, az egész kockát cseréld szabályos rajzra.
 - Goblinos hátizsákból kilógó, apró kockára is ez érvényes. A `d20-referencia.png`-t add át referenciaként a generálásnál, és
-  utána lapról lapra hasonlítsd össze. A hibás számot kézi utómunkával cseréld, ne újragenerálással.
+  utána lapról lapra hasonlítsd össze. A hibás kockát a
+  `scripts/grafika/d20.py` szabályos rajzával cseréld, ne újragenerálással.
 - Más gyártó eltérhet, a spindown (visszaszámláló) kocka pedig sorban számozott; mi ezt a kiosztást használjuk.
 
 ## 3. Színkód
